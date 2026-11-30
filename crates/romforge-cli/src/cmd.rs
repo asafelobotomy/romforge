@@ -19,4 +19,5 @@ pub mod search;
 pub mod settings;
 pub mod steam;
 pub mod themes;
+pub mod threats;
 pub mod uq_search;

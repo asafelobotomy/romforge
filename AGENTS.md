@@ -33,10 +33,12 @@
    `--detect` and `--version`, MAME's `-listxml`, `-version` and
    `-createconfig`, RPCS3's `--installfw`), the programs romforge runs are
    `flatpak`, to start Flatpak emulators and to install emulators from
-   Flathub when the user asks (`obtain/flathub.rs`), and oysterAV's
-   `oyst-cli`, which only looks at files (`oysterav.rs`: downloads before
-   they are put in place when the user turned that on, and what romforge
-   keeps when asked); it never moves, renames or deletes what it flags.
+   Flathub when the user asks (`obtain/flathub.rs`), and the antivirus
+   (`av.rs`): oysterAV's `oyst-cli`, else ClamAV's `clamdscan`/`clamscan`,
+   which look at downloads, at files a scan or BIOS import sees for the
+   first time, and at what romforge keeps when asked. A scan never moves,
+   renames or deletes what they flag; only the user's Quarantine, Restore
+   or Delete on a flagged file does (`av/vault.rs`).
 8. **Matching is strict.** A match needs size + SHA1 or size + MD5. CRC32
    alone is only a candidate. Never fall back to a default system, never
    `LIMIT 1` over a hash that may belong to many games. A title the user

@@ -15,6 +15,7 @@
 //!   Saves/ States/ Screenshots/   what games save, per system
 //!   .romforge-staging/        scratch space for imports
 //!   .romforge-trash/<batch>/  originals until undone or emptied
+//!   .romforge-quarantine/     flagged files you quarantined (without oysterAV)
 //! ```
 //!
 //! A small pointer file, `$XDG_CONFIG_HOME/romforge/location`, says where
@@ -157,6 +158,9 @@ impl Home {
     }
     pub fn trash(&self) -> PathBuf {
         self.root.join(crate::layout::TRASH_DIR)
+    }
+    pub fn quarantine(&self) -> PathBuf {
+        self.root.join(crate::layout::QUARANTINE_DIR)
     }
 
     /// Whether `path` is inside this folder.

@@ -58,7 +58,8 @@ pub async fn firmware_import_plan(
     job: Option<u64>,
 ) -> Res<ImportPlan> {
     let mut job = crate::jobs::Job::start(&app, job);
-    read(&db, move |lib| {
+    // Writes: what the antivirus said about each file is kept.
+    with(&db, move |lib| {
         lib.firmware_import_plan(&paths, |n, all, f| job.count(n, all, named(f)))
     })
     .await

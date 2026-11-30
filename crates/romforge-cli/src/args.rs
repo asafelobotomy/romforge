@@ -259,8 +259,8 @@ pub enum Command {
         /// The app opens in its fullscreen mode (for a pad and a TV)
         #[arg(long)]
         start_fullscreen: Option<bool>,
-        /// Check each emulator and core romforge downloads with oysterAV
-        /// first, and refuse one with a threat in it
+        /// Check each emulator and core romforge downloads for malware
+        /// (oysterAV, else ClamAV) first, and refuse one with a threat in it
         #[arg(long)]
         scan_downloads: Option<bool>,
         /// Optional online-source credentials ("" clears). Values given here
@@ -355,6 +355,8 @@ pub enum Command {
     /// Have oysterAV look at what romforge keeps (emulators, games). Exit 1
     /// when it finds a threat; nothing is moved or deleted.
     Oysterav(crate::cmd::oysterav::OysterAvArgs),
+    /// Files the antivirus flagged on import, and what to do with them.
+    Threats(crate::cmd::threats::ThreatsArgs),
     /// What the library holds: games and platforms, recent additions, BIOS
     /// and game lists still missing. Reads only.
     Overview {

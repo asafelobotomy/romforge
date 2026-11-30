@@ -146,6 +146,7 @@ fn main() -> Result<()> {
                 std::process::exit(1);
             }
         }
+        Command::Threats(a) => cmd::threats::run(&mut lib, a)?,
         c @ Command::Saves(_) => cmd::saves::run(&mut lib, c)?,
         c @ Command::Manual(_) => cmd::manual::run(&mut lib, c)?,
         c @ Command::Settings { .. } => cmd::settings::run(&mut lib, c)?,

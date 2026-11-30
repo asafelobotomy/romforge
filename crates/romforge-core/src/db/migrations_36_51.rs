@@ -1,5 +1,5 @@
-//! Migrations from 36 on (36 to 50 so far; the file is named for the range
-//! it will hold, up to 51; see `MIGRATIONS`).
+//! Migrations 36 to 51 (full: the next one starts `migrations_52_67.rs`;
+//! see `MIGRATIONS`).
 
 pub(super) const MIGRATIONS_36_51: &[&str] = &[
     // 36: BIOS import journal (milestone 20): the files each import made,
@@ -195,4 +195,26 @@ pub(super) const MIGRATIONS_36_51: &[&str] = &[
         rules     TEXT NOT NULL
     );
     CREATE INDEX scan_stamps_root ON scan_stamps(root_id);",
+    // 51: the antivirus at import (`av`): each file oysterAV or ClamAV
+    // found clean, as it was then (size and modification time), so it is
+    // not looked at again; and each file it flagged, with what the user
+    // chose for it (`held` until then; `vault` is where Quarantine put it).
+    "CREATE TABLE av_checked (
+        path       TEXT PRIMARY KEY,
+        disk_size  INTEGER NOT NULL,
+        mtime      INTEGER NOT NULL,
+        engine     TEXT NOT NULL,
+        checked_at TEXT NOT NULL
+    );
+    CREATE TABLE av_threats (
+        threat_id INTEGER PRIMARY KEY,
+        path      TEXT NOT NULL UNIQUE,
+        disk_size INTEGER NOT NULL,
+        mtime     INTEGER NOT NULL,
+        threat    TEXT NOT NULL,
+        engine    TEXT NOT NULL,
+        found_at  TEXT NOT NULL,
+        state     TEXT NOT NULL,
+        vault     TEXT
+    );",
 ];

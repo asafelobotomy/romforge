@@ -6,6 +6,7 @@
 
 pub mod artsources;
 mod atomic;
+pub mod av;
 pub mod cache;
 pub mod chunks;
 pub mod cleanup;
@@ -120,7 +121,7 @@ pub enum Error {
     /// Getting an emulator, a core or an AppImage (said as it is).
     #[error("{0}")]
     Install(String),
-    #[error("oysterAV: {0}")]
+    #[error("antivirus: {0}")]
     Antivirus(String),
     #[error("manual: {0}")]
     Manual(String),

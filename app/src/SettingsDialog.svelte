@@ -11,6 +11,7 @@
   import { knowFsInfo } from "./fullscreen/fsinfo.js";
   import SteamSettings from "./SteamSettings.svelte";
   import UqSearchSettings from "./UqSearchSettings.svelte";
+  import MalwareSettings from "./MalwareSettings.svelte";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library (its Media/ paths change with a move).
@@ -279,13 +280,7 @@
         <p class="hint">Enrich also fetches a short gameplay clip per game (2–30 MB each; the Arcade Database for arcade games, ScreenScraper with its keys for the rest). It plays in Details and behind a game in the fullscreen mode.</p>
       </section>
       {:else if stab === "sources"}
-      <section class="setting">
-        <label class="toggle">
-          <input type="checkbox" bind:checked={draft.scan_downloads} />
-          Check downloads with oysterAV
-        </label>
-        <p class="hint">Each emulator and core romforge downloads is looked at by oysterAV before it is put in place. One with a threat in it, or that oysterAV couldn't check, is not installed. Needs oysterAV; it only looks and never moves your files. To look at what is already there: <code>romforge-cli oysterav</code>, or Game library in uQ Settings.</p>
-      </section>
+      <MalwareSettings bind:draft />
       <section class="setting">
         <h3 class="sub">Online sources <span class="hint">(optional)</span></h3>
         <p class="hint">Free sources that need no account are always used first. These fill only what they leave empty.</p>

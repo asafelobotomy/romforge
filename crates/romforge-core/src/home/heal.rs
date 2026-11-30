@@ -39,6 +39,9 @@ pub(super) const PATH_COLUMNS: &[(&str, &str)] = &[
     ("save_gather_files", "moved_to"),
     ("save_restores", "target"),
     ("save_restores", "trashed"),
+    ("av_checked", "path"),
+    ("av_threats", "path"),
+    ("av_threats", "vault"),
     // An emulator set up by hand may be a program in the folder.
     ("emulators", "program"),
     ("settings", "value"),

@@ -1,5 +1,6 @@
 //! Scanning a folder.
 
+mod av;
 mod store;
 mod visits;
 
@@ -278,6 +279,7 @@ impl Library {
             store.unstamp(&report)?;
             std::mem::take(&mut store.hashed_ids)
         };
+        report.antivirus = av::check(&tx, &mut seen, &mut patch_files, &mut progress)?;
         // Rows of this folder (and the folders inside it, walked too) for
         // files that are gone (or now skipped).
         let ids: std::collections::BTreeSet<i64> = std::iter::once(root_id)

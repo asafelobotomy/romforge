@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { overall as of } from "./jobmath.js";
+import { notice as noticeThreats } from "./threats.svelte.js";
 
 export { fraction } from "./jobmath.js";
 
@@ -109,7 +110,7 @@ function pump() {
   }
   jobs.active = next;
   invoke(next.cmd, { ...next.args, job: next.id })
-    .then((value) => next.resolve(value))
+    .then((value) => (noticeThreats(value), next.resolve(value)))
     .catch((e) => {
       // An edit's error goes back to whoever made it.
       if (next.edit) return next.reject(e);

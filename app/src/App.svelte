@@ -26,6 +26,7 @@
   import ImageViewer from "./ImageViewer.svelte";
   import JobsBar from "./JobsBar.svelte";
   import JobsDialog from "./JobsDialog.svelte";
+  import ThreatsDialog from "./ThreatsDialog.svelte";
   import Fullscreen from "./fullscreen/Fullscreen.svelte";
   import { fs, enter as enterFs, leave as leaveFs, toggle as toggleFs } from "./fullscreen/fs.svelte.js";
   import { desktopPad } from "./desktopKeys.js";
@@ -362,7 +363,7 @@
   <HomeDialog bind:this={home} bind:open={shown.home} bind:root={homeRoot} bind:note {load} />
   <NameDialog bind:this={naming} bind:open={shown.naming} bind:note {call} {load} />
   <SearchDialog bind:this={search} bind:open={shown.search} bind:busy bind:note {selected} {call} {load} />
-
+  <ThreatsDialog />
   <PatchDialog bind:this={patcher} bind:open={shown.patch} bind:note {call} {load} />
   <RunOptions bind:this={runOpts} bind:open={shown.runopts} />
   <ScanPreview bind:this={previewer} bind:open={shown.preview} {statusLabel} {scanned} />
@@ -370,7 +371,6 @@
 
   <ImageViewer {detail} {row} />
   <PlayPicker bind:this={playPicker} bind:open={shown.play} {call} />
-
   <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => selected && open(selected, true)} />
 
   <div class="body">
