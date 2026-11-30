@@ -141,7 +141,7 @@
 
 {#if f.description}
   {@const src = detail.field_sources?.description}
-  <h3>Overview{#if src}<span class="hint src"> · from {extdbLabel[src] ?? src}{#if src === "wikipedia" && f.description_licence} ({f.description_licence}){/if}</span>{/if}</h3>
+  <h3>Overview{#if src}{" "}<span class="hint src">· from {extdbLabel[src] ?? src}{#if src === "wikipedia" && f.description_licence} ({f.description_licence}){/if}</span>{/if}</h3>
   <p class="desc">{f.description}</p>
   {#if src === "wikipedia" && f.description_url}
     <p class="hint credit"><button class="linkish" onclick={() => openUrl(f.description_url)}>Read more on Wikipedia</button>; text under {f.description_licence ?? "CC BY-SA 4.0"}, shortened to its summary.</p>

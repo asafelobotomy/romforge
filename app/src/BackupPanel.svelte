@@ -71,7 +71,7 @@
     <ul class="items">
       {#each saves as s}
         <li>
-          <bdi>{s.save}</bdi>{#if !s.source}<span class="hint"> (gone from {label})</span>{/if}
+          <bdi>{s.save}</bdi>{#if !s.source}{" "}<span class="hint">(gone from {label})</span>{/if}
           {#if s.versions.length}
             <select bind:value={picked[s.save]} disabled={working}>
               {#each s.versions as v}<option value={v}>{when(v)}</option>{/each}

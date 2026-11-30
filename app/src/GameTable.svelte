@@ -72,7 +72,7 @@
     <div class="trow">
       {#if r.head}
         <button class="tr cat" style="padding-left: {0.7 + r.depth * 1.1}rem" onclick={() => toggle(r.key)} aria-expanded={isOpen(r.key)}>
-          <span class="title">{isOpen(r.key) ? "▾" : "▸"} {r.label}<span class="nver"> · {r.n}</span></span>
+          <span class="title">{isOpen(r.key) ? "▾" : "▸"} {r.label} <span class="nver">· {r.n}</span></span>
           {#if platformCol}<span class="plat"></span>{/if}
         </button>
       {:else}
@@ -86,7 +86,7 @@
         {/if}
         {@const plat = platformIcon(r)}
         <button class="tr" class:sel={picked ? picked.has(r.id) : r.id === selected} class:focus={r.id === selected} class:version={!r.main} class:missing={r.status === "missing"} onclick={(e) => open(r.id, e)}>
-          <span class="title" style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}>{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}<span class="nver"> · {r.versions}</span>{/if}</span>
+          <span class="title" style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}>{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}{" "}<span class="nver">· {r.versions}</span>{/if}</span>
           {#if platformCol}
             <span class="plat" title={plat?.name}>
               {#if plat?.src}

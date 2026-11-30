@@ -14,9 +14,11 @@
 
   // Boxes: every box the same height (BOX px) on one baseline, each at its
   // platform's and region's shape (`box_aspect`, width / height in
-  // hundredths; a 3D box shows its spine too, so a little wider). Every
-  // cell is as wide as the widest box in view. Scans of another shape fit
-  // inside whole, never cropped.
+  // hundredths; a 3D box shows its spine too, so a little wider). A line
+  // holds as many boxes as fit its width, each at its own width, so one
+  // wide box (a Super Famicom's) doesn't space out every line. Scans of
+  // another shape fit inside whole, never cropped, without the title
+  // showing around them once they load.
   const BOX = 170;
   const SPINE = 1.15;
   // Banners: one shape for all (wide, like SteamGridDB's heroes), the
@@ -31,35 +33,36 @@
   let scroller = $state(null);
 
   const aspect = (r) => ((r.box_aspect || 72) / 100) * (mode === "box3d" ? SPINE : 1);
-  const widest = $derived(Math.min(1.6, Math.max(0.55, ...rows.filter((r) => !r.head).map(aspect))));
+  const boxW = (r) => Math.round(BOX * Math.min(1.6, Math.max(0.55, aspect(r))));
   const size = $derived(
-    mode === "banner"
-      ? { w: 0, h: Math.round(Math.min(220, Math.max(90, (width - 2 * GAP) / BANNER))) }
-      : { w: Math.round(BOX * widest), h: BOX },
+    mode === "banner" ? { h: Math.round(Math.min(220, Math.max(90, (width - 2 * GAP) / BANNER))) } : { h: BOX },
   );
   // How tall a picture is drawn, so only that much is loaded (a thumbnail):
   // a banner's fanart covers the whole row's width, so it is as tall as a
   // 16:9 picture that wide.
   const drawn = $derived(mode === "banner" ? ((width - 2 * GAP) * 9) / 16 : BOX);
-  const cols = $derived(size.w ? Math.max(1, Math.floor((width - GAP) / (size.w + GAP))) : 1);
-
-  // Lines: a heading alone, or up to `cols` pictures; each with its offset.
+  // Lines: a heading alone, or as many pictures as fit (banners: one);
+  // each with its offset.
   const lines = $derived.by(() => {
     const out = [];
     let top = 0;
     let cards = null;
+    let used = 0;
     for (const r of rows) {
       if (r.head) {
         cards = null;
         out.push({ head: r, key: r.id, top, h: HEAD });
         top += HEAD;
       } else {
-        if (!cards || cards.items.length >= cols) {
+        const w = mode === "banner" ? width : boxW(r) + GAP;
+        if (!cards || used + w > width - GAP) {
           cards = { items: [], key: `l:${r.id}`, top, h: size.h + GAP };
           out.push(cards);
           top += size.h + GAP;
+          used = 0;
         }
         cards.items.push(r);
+        used += w;
       }
     }
     return { lines: out, total: top + GAP };
@@ -88,6 +91,7 @@
   // Only what needs saying is marked: a game you don't have, a patch file,
   // a file nothing identified.
   const broken = (e) => e.currentTarget.classList.add("broken");
+  const loaded = (e) => e.currentTarget.classList.add("loaded");
 </script>
 
 <div
@@ -102,10 +106,10 @@
     {#each visible as l (l.key)}
       {#if l.head}
         <button class="head" style="top: {l.top}px; padding-left: {0.6 + l.head.depth * 1.1}rem" onclick={() => toggle(l.head.key)} aria-expanded={isOpen(l.head.key)}>
-          {isOpen(l.head.key) ? "▾" : "▸"} {l.head.label}<span class="n"> · {l.head.n}</span>
+          {isOpen(l.head.key) ? "▾" : "▸"} {l.head.label} <span class="n">· {l.head.n}</span>
         </button>
       {:else}
-        <div class="line" style="top: {l.top + GAP}px; height: {size.h}px; gap: {GAP}px; padding: 0 {GAP}px; grid-template-columns: repeat({cols}, {size.w ? `${size.w}px` : "1fr"})">
+        <div class="line" style="top: {l.top + GAP}px; height: {size.h}px; gap: {GAP}px; padding: 0 {GAP}px; grid-template-columns: {mode === "banner" ? "1fr" : l.items.map(boxW).map((w) => `${w}px`).join(" ")}">
           {#each l.items as r (r.id)}
             {@const src = thumbSrc(picture(r), drawn)}
             {@const logo = mode === "banner" ? thumbSrc(r.pictures?.logo, size.h * 0.7) : null}
@@ -114,13 +118,13 @@
                 class="pic"
                 class:sel={picked ? picked.has(r.id) : r.id === selected} class:focus={r.id === selected}
                 class:missing={r.status === "missing"}
-                style={mode === "banner" ? "" : `height: ${BOX}px; width: ${Math.round(BOX * aspect(r))}px`}
+                style={mode === "banner" ? "" : `height: ${BOX}px; width: ${boxW(r)}px`}
                 onclick={(e) => open(r.id, e)}
                 title={tip(r)}
                 aria-label={tip(r)}
               >
                 <span class="placeholder">{listLabel(r, regionFlags)}</span>
-                {#if src}<img class="art" {src} alt="" loading="lazy" decoding="async" onerror={broken} />{/if}
+                {#if src}<img class="art" {src} alt="" loading="lazy" decoding="async" onload={loaded} onerror={broken} />{/if}
                 {#if logo}<img class="logo" src={logo} alt="" loading="lazy" onerror={broken} />{/if}
                 {#if flagged.has(r.status)}<span class="mark" aria-hidden="true">{markOf(r.status)}</span>{/if}
               </button>
@@ -155,6 +159,9 @@
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 0.5rem; font-size: 0.75rem; line-height: 1.25; color: var(--muted); text-align: center; background: repeating-linear-gradient(45deg, #0001 0 10px, #0002 10px 20px); overflow: hidden; }
   .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .art:global(.broken), .logo:global(.broken) { display: none; }
+  /* Loaded: the title and stripes would show around a scan of another
+     shape; a plain backing frames it instead. */
+  .pic:has(.art:global(.loaded)) .placeholder { color: transparent; background: #0002; }
   /* A 3D render has its own shadow and see-through edges. */
   .box3d .pic { box-shadow: none; }
   .box3d .pic:hover { box-shadow: none; }

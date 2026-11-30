@@ -31,7 +31,11 @@
       if (!report.systems.some((s) => s.key === key)) key = null;
     } catch (e) {
       report = null;
-      problem = String(e).replace(/^(launch|settings): /, "");
+      const msg = String(e).replace(/^(launch|settings): /, "");
+      // The core's wording names the CLI command; here it is the button.
+      problem = msg.startsWith("no BIOS list yet")
+        ? "No BIOS list yet: Download BIOS list fetches RetroBIOS's list of the files each emulator loads."
+        : msg;
     }
   }
 

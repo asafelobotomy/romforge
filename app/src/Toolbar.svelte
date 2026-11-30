@@ -60,7 +60,7 @@
   <button class="tool" onclick={fullscreen} title="The fullscreen mode, for a game pad and a TV (F11; Back to desktop is in its Start menu)">
     <UiIcon name="fullscreen" />Fullscreen
   </button>
-  <button class="tool" onclick={() => settings.openSettings()} disabled={!!busy} title="Source and Library folders, cleanup options">
+  <button class="tool" onclick={() => settings.openSettings()} disabled={!!busy} title="Folders, Rename &amp; Cleanup, display, online sources, Steam and uQ search">
     <UiIcon name="settings" />Settings
   </button>
   <button class="tool" onclick={() => emulators.openEmulatorSettings()} disabled={!!busy} title="Settings for every emulator at once, and for each installed one">
