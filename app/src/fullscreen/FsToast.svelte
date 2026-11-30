@@ -4,14 +4,17 @@
   // desktop shows these in its status bar, which the fullscreen mode
   // covers. Each shows for a while, an error longer.
   let { note = "", error = "" } = $props();
+  // The timer outlives the note: "Starting…" cleared at once still goes.
   let shown = $state(null);
+  let timer = null;
   $effect(() => {
     const text = error || note;
     if (!text) return;
     shown = { text, bad: !!error };
-    const t = setTimeout(() => (shown = null), error ? 8000 : 4000);
-    return () => clearTimeout(t);
+    clearTimeout(timer);
+    timer = setTimeout(() => (shown = null), error ? 8000 : 4000);
   });
+  $effect(() => () => clearTimeout(timer));
 </script>
 
 {#if shown}

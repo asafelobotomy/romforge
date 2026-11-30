@@ -39,7 +39,7 @@
   import { datsFirst } from "./datsFirst.js";
   import { ui, justBack } from "./ui.svelte.js";
   import { listen } from "@tauri-apps/api/event";
-  import { padAction } from "./padnav.js";
+  import { away, padAction } from "./padnav.js";
   import { click, key as selectKey, targets } from "./selection.js";
 
   // Which screen: the library (default), DATs, BIOS, or organize.
@@ -318,14 +318,14 @@
   // The open dialog Escape closes first (the art picker not while busy).
   const escapable = () => ["jobs", "settings", "emu", "clean", "search", "naming", "patch", "picker", "play", "preview", "runopts", "home"].find((d) => shown[d] && !(d === "picker" && busy));
 
-  // Game pads: the fullscreen mode's when it is on, else the library's.
+  // Game pads: the fullscreen mode's when it is on, else the library's (not while `away`).
   const padLibrary = (a) => desktopPad(a, { view, rows, row, busy, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), pick, play, listKeys, settings, emulators });
   const unPad = listen("pad", (e) => {
     const p = e.payload;
     if (p.kind === "connected") note = `Game pad connected: ${p.name}`;
     else if (p.kind === "disconnected") note = `Game pad disconnected: ${p.name}`;
-    else if (!playing && fs.on) ((fs.padSeen = true), fs.pad?.(p.action));
-    else if (!playing && !justBack()) padAction(p.action, padLibrary);
+    else if (fs.on && !away()) ((fs.padSeen = true), fs.pad?.(p.action));
+    else if (!playing && !justBack() && !away()) padAction(p.action, padLibrary);
   });
   onDestroy(() => unPad.then((f) => f()));
 

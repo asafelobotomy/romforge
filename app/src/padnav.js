@@ -4,6 +4,16 @@
 // d-pad moves the focus, A presses what has it and B closes the dialog;
 // elsewhere `library` gets the action.
 
+// romforge hears the pads in the background too (an emulator, uQ's
+// desktop or another app has the focus), and those presses aren't
+// romforge's. Away only once the window said so (a blur) and it still has
+// no focus, so a compositor that never says it is back can't lock the pad
+// out.
+let blurred = false;
+globalThis.addEventListener?.("blur", () => (blurred = true));
+globalThis.addEventListener?.("focus", () => (blurred = false));
+export const away = () => blurred && !document.hasFocus();
+
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
