@@ -54,7 +54,7 @@
                     <td>{f.name}{#if f.regions.length}<span class="hint">&nbsp;· {f.regions.join(", ")}</span>{/if}</td>
                     <td>{need(f)}</td>
                     <td class={f.state} class:incoming={f.state === "missing" && planned.has(f.place)} title={f.missing?.length ? `Lacks ${f.missing.join(", ")}` : undefined}>
-                      {matchedBy(f, planned.get(f.place))}{#if f.missing?.length}<span class="lacks"> · lacks {f.missing.length}</span>{/if}
+                      {matchedBy(f, planned.get(f.place))}{#if f.missing?.length}{" "}<span class="lacks">· lacks {f.missing.length}</span>{/if}
                     </td>
                     <td class="path" title={now(f)}>{now(f)}</td>
                     <td class="path" title={f.place}>{where(f.place)}</td>

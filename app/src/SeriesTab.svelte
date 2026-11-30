@@ -24,7 +24,7 @@
   </p>
   {#each [[sp.numbered.length ? "Main series" : "", sp.numbered], [sp.numbered.length ? "Other games in the series" : "Games", sp.others]] as [heading, es]}
     {#if es.length}
-      {#if heading}<h3>{heading}<span class="nver"> · {es.length}</span></h3>{/if}
+      {#if heading}<h3>{heading} <span class="nver">· {es.length}</span></h3>{/if}
       <ol class="serieslist">
         {#each es as e (e.title)}
           <li class:current={e.current} class:owned={e.mine.length}>

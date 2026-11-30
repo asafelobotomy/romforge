@@ -3,12 +3,12 @@ import { versionLines } from "./versions.js";
 import { displayTitle, statusRank } from "./labels.js";
 
 // How the library is shown: a list, or cards of box art, 3D boxes or
-// banners (kept for next time).
+// banners (kept for next time). Each one's icon is its key in uiicons.js.
 export const VIEWS = [
-  ["list", "List", "☰"],
-  ["boxart", "Box art", "▯"],
-  ["box3d", "3D box", "◩"],
-  ["banner", "Banner", "▬"],
+  ["list", "List"],
+  ["boxart", "Box art"],
+  ["box3d", "3D box"],
+  ["banner", "Banner"],
 ];
 
 // The view a list had last time (`name`: "library" or "versions").

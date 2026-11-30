@@ -97,7 +97,7 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .dialog { box-sizing: border-box; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-dialog); padding: 1.25rem 1.5rem; }
 .app .dialog h2 { font-size: 1.15rem; margin-bottom: 0.75rem; }
 .app .setting { padding: 0.6rem 0; border-top: 1px solid var(--line); }
-.app .setting > label { font-weight: 600; }
+.app .setting > label, .app .flabel { font-weight: 600; }
 .app .setting .hint { margin: 0.15rem 0 0.4rem; }
 .app .pick { display: flex; gap: 0.4rem; }
 .app .pick input { flex: 1; min-width: 0; }

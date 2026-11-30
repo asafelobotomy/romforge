@@ -3,6 +3,7 @@
   import { edit, run as runJob } from "./jobs.svelte.js";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import { artSrc } from "./lib.js";
+  import UiIcon from "./UiIcon.svelte";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library.
@@ -186,7 +187,7 @@
       <div class="spath">
         <span class="fpath" title={qDetail?.files?.[0]?.path}><bdi>{qDetail?.files?.[0]?.path ?? item.title}</bdi></span>
         <span class="badge {item.status}">{item.need === "wikidata" ? (item.wikidata === "ambiguous" ? "Wikidata: several match" : "Wikidata: no match") : item.status.replace("_", " ")}</span>
-        <button class="mini" onclick={reveal} title="Show in the file manager" aria-label="Show in the file manager">📂</button>
+        <button class="mini" onclick={reveal} title="Show in the file manager" aria-label="Show in the file manager"><UiIcon name="folder" size={16} /></button>
       </div>
 
       <div class="sform">
@@ -299,6 +300,7 @@
 <style>
   .qnav { display: flex; gap: 0.4rem; align-items: center; }
   .mini { padding: 0.1rem 0.45rem; }
+  .mini :global(.uiicon) { display: inline-block; vertical-align: -0.2em; }
   .spath { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.6rem; }
   .spath .fpath { flex: 1; font-size: 0.85rem; }
   .sform { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.6rem; align-items: center; margin-bottom: 0.6rem; }

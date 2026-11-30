@@ -15,4 +15,10 @@ export const UI_ICONS = {
   dats: "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7",
   bios: "M7 7h10v10H7z M10 10h4v4h-4z M10 4v3 M14 4v3 M10 17v3 M14 17v3 M4 10h3 M4 14h3 M17 10h3 M17 14h3",
   organize: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+  // The library's views (ViewSwitch) and the file manager.
+  list: "M4 6h16 M4 12h16 M4 18h16",
+  boxart: "M6 3h12v18H6z M9 7h6",
+  box3d: "M8 3h12v16H8z M8 3L5 5v16l3-2 M5 21h12l3-2",
+  banner: "M3 7h18v10H3z M6 12h5",
+  folder: "M3 6.5h6l2 2h10V19H3z",
 };
