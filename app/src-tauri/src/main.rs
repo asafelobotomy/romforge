@@ -35,6 +35,7 @@ mod start;
 mod steam;
 mod themes;
 mod tray;
+mod uq_osk;
 mod uq_search;
 mod uq_tokens;
 
@@ -180,6 +181,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             uq_tokens::uq_tokens,
+            uq_osk::uq_osk_state,
+            uq_osk::uq_osk_show,
             library::summary,
             library::dat_games,
             dats::download_dats,

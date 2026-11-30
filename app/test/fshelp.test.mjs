@@ -12,3 +12,11 @@ test("the help bar names what each screen's buttons do", () => {
   assert.deepEqual(game[0], ["accept", "Play"]);
   assert.deepEqual(game.at(-1), ["Select+Start", "Quits a game"]);
 });
+
+test("the help bar for uQ's keyboard, the results and a game running", () => {
+  assert.deepEqual(helpBar({ screen: "search", keyboard: "uq" }).at(-1), ["back", "Close keyboard"]);
+  assert.deepEqual(helpBar({ screen: "search", keyboard: "uq", searchOn: "results" })[1], ["accept", "Open"]);
+  assert.deepEqual(helpBar({ screen: "search" })[1], ["accept", "Type"]);
+  assert.deepEqual(helpBar({ screen: "game", playing: true, quitChord: "Select+Start" }), [["accept", "Stop the game"], ["Select+Start", "Quits a game"]]);
+  assert.deepEqual(helpBar({ screen: "game", playing: true, menu: {} })[1], ["accept", "Choose"], "the Stop question");
+});

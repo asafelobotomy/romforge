@@ -1375,7 +1375,9 @@ shelves and hero rows), `data-fs-row`, `data-fs-selected`,
 `played`, `derived`, `overview`; `backdrop` is the root's fanart),
 `data-fs-button`, `data-fs-menu`, `data-fs-help` and `data-fs-focus` (where
 the focus is); `data-fs-fav` (a favourite's star), `data-fs-search`,
-`data-fs-keyboard` and `data-fs-key` (the search screen), `data-fs-attract`
+`data-fs-keyboard` and `data-fs-key` (the search screen; `data-fs-keyboard-kind`
+is `romforge` or `uq`, `data-fs-uq-keyboard` the line shown while uQ's is up),
+`data-fs-playing` (a game running), `data-fs-attract`
 and `data-fs-screensaver`. The splashes outside the mode carry
 `data-fs-splash` (`start`, `exit`) and `data-fs-platform`. Class names are
 not part of the API and change.
@@ -1401,8 +1403,31 @@ or 8 MB in all, variables not named `--fs-…`.
   what Enrich gathers, so a refresh never touches them.
 - **Search:** Start → Search, or `/` on a keyboard. The d-pad moves over
   the on-screen keys, A types, Y a space, B deletes (and leaves when the
-  line is empty), Start goes to the results. Every word must be in a
-  title; titles starting with what you typed come first.
+  line is empty), Start (or down off the last row) goes to the results.
+  Every word must be in a title; titles starting with what you typed come
+  first.
+- **uQ's on-screen keyboard** (`romforge_core::uq::osk`): on
+  [uQ](https://github.com/asafelobotomy/uq) with its controller service
+  (`uqpad`), the search opens uQ's keyboard instead of its own when uQ
+  says the controller drives it over romforge (`osk_in_games` in
+  `uqpad`'s `status`), or when the search was opened by pointer or touch
+  (a tap on the query line brings it up too). uQ types into romforge as a
+  real keyboard does, without taking the focus; its Start is Enter (the
+  results), its B closes it (to the results, or out of the search when
+  nothing was found). romforge asks `$XDG_RUNTIME_DIR/uq/uqpad.sock` for
+  `status` and runs `uqctl osk show|hide`; `ROMFORGE_UQCTL` points
+  elsewhere (empty: none). Without uQ, or with a uQ whose controller
+  stands back for romforge, the search keeps romforge's keyboard.
+- **The pad and the focus:** romforge reads the pads itself, so it hears
+  them while another window has the focus; those presses are ignored
+  (both modes) until romforge is in front again.
+- **A game running:** looking at romforge while a game started from the
+  fullscreen mode runs shows the game, its emulator and how long it has
+  run, with **Stop** (A, then Yes): the emulator is asked to save and
+  quit first, as the desktop's Stop does.
+- **Mouse and touch:** everything is also a click: the help bar's buttons
+  do what they name, and a click beside a menu closes it. The shoulders
+  jump five items in a long menu.
 - **Attract mode and screensaver** (Settings → Display; off by default):
   after 3, 5 or 10 minutes untouched, games are shown in turn with their
   fanart or box art; 10 or 30 minutes after that the screen dims. Any

@@ -1,8 +1,9 @@
 <script>
   // A menu over the fullscreen mode (Start's, Select's, a game's options,
   // a question): a title and a list, the focused item marked. A list
-  // taller than the screen scrolls, keeping the focused item in view.
-  let { menu, press } = $props();
+  // taller than the screen scrolls, keeping the focused item in view. A
+  // click beside it closes it (`close`), as B does.
+  let { menu, press, close } = $props();
   let list = $state(null);
   $effect(() => {
     void menu.index;
@@ -10,7 +11,8 @@
   });
 </script>
 
-<div class="scrim" data-fs-menu role="presentation">
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div class="scrim" data-fs-menu role="presentation" onclick={(e) => e.target === e.currentTarget && close?.()}>
   <div class="menu" role="menu" aria-label={menu.title}>
     <h2>{menu.title}</h2>
     <div class="items" bind:this={list}>

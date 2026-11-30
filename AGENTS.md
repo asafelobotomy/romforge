@@ -33,7 +33,9 @@
    `--detect` and `--version`, MAME's `-listxml`, `-version` and
    `-createconfig`, RPCS3's `--installfw`), the programs romforge runs are
    `flatpak`, to start Flatpak emulators and to install emulators from
-   Flathub when the user asks (`obtain/flathub.rs`), and the antivirus
+   Flathub when the user asks (`obtain/flathub.rs`), uQ's `uqctl osk
+   show|hide`, to bring up uQ's on-screen keyboard for the fullscreen
+   search (`uq/osk.rs`), and the antivirus
    (`av.rs`): oysterAV's `oyst-cli`, else ClamAV's `clamdscan`/`clamscan`,
    which look at downloads, at files a scan or BIOS import sees for the
    first time, and at what romforge keeps when asked. A scan never moves,

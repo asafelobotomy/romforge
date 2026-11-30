@@ -1,11 +1,17 @@
 // The help bar's items for what is on screen: [key or action, what it
 // does]. Pure, so it is tested in Node.
 
-export function helpBar({ menu, screen, buttons = [], button = 0, quitChord = "", boxOpen, focus, layout, fav }) {
+// `keyboard` is the search's ("uq" while uQ's on-screen keyboard is up,
+// whose buttons uQ maps), `searchOn` where its focus is; `playing` a game
+// running from the mode.
+export function helpBar({ menu, screen, buttons = [], button = 0, quitChord = "", boxOpen, focus, layout, fav, keyboard, searchOn, playing }) {
+  const quit = quitChord ? [[quitChord, "Quits a game"]] : [];
   if (menu) return [["move", "Move"], ["accept", "Choose"], ["back", "Close"]];
+  if (playing) return [["accept", "Stop the game"], ...quit];
+  if (screen === "search" && searchOn === "results") return [["move", "Move"], ["accept", "Open"], ["back", "Keyboard"]];
+  if (screen === "search" && keyboard === "uq") return [["move", "Keys"], ["accept", "Type"], ["west", "Delete"], ["north", "Space"], ["menu", "Results"], ["back", "Close keyboard"]];
   if (screen === "search") return [["move", "Move"], ["accept", "Type"], ["north", "Space"], ["back", "Delete"], ["menu", "Results"]];
   if (screen === "game") {
-    const quit = quitChord ? [[quitChord, "Quits a game"]] : [];
     return [["accept", buttons[button]?.label ?? "Choose"], ["side", "Game"], ["west", "Favourite"], ["north", "Options"], ["back", "Back"], ...quit];
   }
   if (boxOpen) return [["side", "Turn"], ["accept", "Game"], ["north", "Options"], ["back", "Back"]];

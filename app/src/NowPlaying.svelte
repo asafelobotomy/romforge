@@ -18,6 +18,8 @@
 
   const win = getCurrentWindow();
   let splash = $state(null);
+  // The fullscreen mode doesn't act on the pad while a splash covers it.
+  $effect(() => void (ui.splash = !!splash));
   // Each platform's colour, for the splash (all_systems, once).
   let accents = {};
   invoke("all_systems")

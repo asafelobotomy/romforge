@@ -66,6 +66,14 @@ export function listMove(index, count, action) {
   return index;
 }
 
+// A menu: as a list, and the shoulders jump five items (a long list of
+// themes or versions), stopping at its ends.
+export function menuMove(index, count, action) {
+  if (action === "page_up") return Math.max(0, index - 5);
+  if (action === "page_down") return Math.max(0, Math.min(count - 1, index + 5));
+  return listMove(index, count, action);
+}
+
 // A grid of `count` cards in rows of `cols`, `rows` of them in view.
 // Returns the new index, or "out-up" when up leaves the top row (the
 // carousel takes the focus). Left/right go on to the row before or after;
