@@ -115,6 +115,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 .collect();
             let line = scan_line(&report, !quiet, "scanned", &counts.join(", "));
             println!("{line}");
+            super::threats::print_check(report.antivirus.as_ref());
         }
         Command::Refresh {
             quiet,
@@ -153,20 +154,29 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             };
             meter.finish();
             let mut failed = 0;
+            let mut antivirus: Option<romforge_core::av::record::AvCheck> = None;
             for r in results {
                 match r {
-                    Ok(report) => println!(
-                        "rescanned {}: {} entries hashed, {} files unchanged",
-                        report.root.display(),
-                        report.hashed,
-                        report.unchanged
-                    ),
+                    Ok(report) => {
+                        println!(
+                            "rescanned {}: {} entries hashed, {} files unchanged",
+                            report.root.display(),
+                            report.hashed,
+                            report.unchanged
+                        );
+                        match (&mut antivirus, report.antivirus) {
+                            (Some(all), Some(av)) => all.add(av),
+                            (all, av @ Some(_)) => *all = av,
+                            _ => {}
+                        }
+                    }
                     Err((path, e)) => {
                         failed += 1;
                         eprintln!("error: {}: {e}", path.display());
                     }
                 }
             }
+            super::threats::print_check(antivirus.as_ref());
             if failed > 0 {
                 bail!("{failed} folders could not be rescanned");
             }

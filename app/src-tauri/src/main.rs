@@ -284,6 +284,8 @@ fn main() {
             emulators::install_emulator,
             settings::get_settings,
             settings::save_settings,
+            settings::threats,
+            settings::threat_action,
             settings::set_fs_details,
             settings::set_fs_bookshelf,
             settings::settings_info,

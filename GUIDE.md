@@ -423,23 +423,50 @@ importing a setup are refused while the emulator is running (romforge's
 or one you started yourself: found by its program, AppImage or Flatpak).
 romforge never ships an emulator or a core.
 
-**oysterAV.** With **Check downloads with oysterAV** on (Settings →
-Online sources; `romforge-cli settings --scan-downloads true`; off by
-default), each core and each official AppImage is scanned by
-`oyst-cli scan --ndjson` after it is downloaded and verified and before it
-is put in place. A threat, or a scan that could not finish (oysterAV not
-installed, its engine down), removes romforge's own half-finished download
-and stops the install with the reason; it never installs unchecked while
-the setting is on. When oysterAV is busy with another job romforge asks
-again every 5 s for about five minutes. Flathub installs are Flatpak's own
-business and are not scanned. `romforge-cli oysterav [emulators|games|PATH…]
-[--ndjson]` looks at what is already there (the RomForge folder's
-`Emulators/` and `Games/`, the Library folder, or a path), whatever the
-setting says; it prints `start`, one `scanned` per place (state `clean`,
-`threat` or `error`, the files and threat names) and `done`, and exits 1
-on a threat. oysterAV only looks: nothing is moved, renamed or deleted
-(what to do with a file is chosen in oysterAV's Quarantine).
-`ROMFORGE_OYST_CLI` points at another `oyst-cli`, for tests.
+**oysterAV and ClamAV.** romforge looks for malware with oysterAV
+(`oyst-cli scan --ndjson`) when it is installed, else with ClamAV
+(`clamdscan --fdpass`, falling back to `clamscan` when the daemon isn't
+running); with neither, nothing is checked and romforge says so.
+
+*Imports.* The first time a scan, Refresh or BIOS import sees a file (or
+sees it changed), the antivirus looks at it once the folder has been read
+(progress: "checking for malware: n of m files"). A file found clean is
+remembered by its size and modification time (`av_checked`) and not looked
+at again. What happens to a flagged one is Settings → Online sources →
+**Check new games and BIOS files for malware** (`romforge-cli settings
+--scan-imports block|warn|off`): **block** (the default) holds it out of
+the library (and out of a BIOS import, the rest of the drop going ahead)
+until you choose; **warn** lets it in and says so; **off** looks at
+nothing. A file that couldn't be checked (the antivirus failed) is let in
+and looked at again next time. A scan's dry run doesn't check. Files over
+ClamAV's own size limits are passed over by ClamAV.
+
+*Flagged files* open as soon as a job finds any (also Settings →
+Flagged files…; `romforge-cli threats [--all] [--json]`). For each:
+**Quarantine** (`threats quarantine ID`) moves it out of reach, into
+oysterAV's vault (`oyst-cli quarantine add PATH --confirm`) when oysterAV
+is installed, else into the RomForge folder's `.romforge-quarantine/`
+(beside the database without one), read-only; **Restore** puts it back,
+held again; **Delete** (from quarantine only) removes it for good; **Allow**
+lets a false alarm in at the next scan of its folder. A scan itself never
+moves, renames or deletes a flagged file.
+
+*Downloads.* With **Check downloads for malware** on
+(`romforge-cli settings --scan-downloads true`; off by default), each core
+and each official AppImage is scanned after it is downloaded and verified
+and before it is put in place. A threat, or a scan that could not finish
+(no antivirus, its engine down), removes romforge's own half-finished
+download and stops the install with the reason; it never installs
+unchecked while the setting is on. When oysterAV is busy with another job
+romforge asks again every 5 s for about five minutes. Flathub installs are
+Flatpak's own business and are not scanned. `romforge-cli oysterav
+[emulators|games|PATH…] [--ndjson]` looks at what is already there (the
+RomForge folder's `Emulators/` and `Games/`, the Library folder, or a
+path), whatever the settings say; it prints `start`, one `scanned` per
+place (state `clean`, `threat` or `error`, the files and threat names) and
+`done`, and exits 1 on a threat; it only looks.
+`ROMFORGE_OYST_CLI`, `ROMFORGE_CLAMDSCAN` and `ROMFORGE_CLAMSCAN` point at
+other programs (empty: not installed), for tests.
 
 ## The RomForge folder
 
@@ -461,7 +488,7 @@ RomForge/
   Screenshots/<System>/
   Themes/<id>/               your fullscreen themes
   .romforge                  the marker: this folder is a RomForge folder
-  .romforge-staging/  .romforge-trash/
+  .romforge-staging/  .romforge-trash/  .romforge-quarantine/
 ```
 
 Every emulator romforge starts is pointed at `Saves/<System>/` where it
@@ -955,6 +982,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Moving old save states into `Saves/` | `saves merge-states [--apply \| --undo]`, `saves of GAME` | Saves |
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
+| Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
 
 The app's Refresh rescans the folders Settings names; the CLI's `refresh`
 every folder ever scanned, which the app has as Advanced → "Every folder
@@ -1630,8 +1658,8 @@ set by hand for each release (`updpkgsums`, then `makepkg --printsrcinfo
   `job` and `parallel` (long jobs: progress, stop, threads), `thumbs`
   (picture-view thumbnails), `firmware` (BIOS files), `manual` (manuals
   and OCR words), `emusettings` (Emulator Settings), `obtain` (cores and
-  Flathub installs), `oysterav` (looking at downloads and games with
-  oysterAV), `controller` and `hotkeys` (game pads and the hotkey
+  Flathub installs), `oysterav` and `av` (looking for malware in downloads and
+  imports with oysterAV or ClamAV, and flagged files), `controller` and `hotkeys` (game pads and the hotkey
   chords), `music`, `themes`, `user_games` (favourites, the emulator
   picked per game), `steam`, `uq` (uQ's launcher search and theme
   tokens); one table of systems (`systems/table.rs`),

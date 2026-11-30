@@ -72,6 +72,11 @@ pub struct Settings {
     /// that could not be checked). Off by default.
     #[serde(default)]
     pub scan_downloads: bool,
+    /// What a scan or a BIOS import does with a file the antivirus
+    /// (oysterAV, else ClamAV) flags the first time it sees it: `block`
+    /// (the default: kept out until you choose), `warn` or `off`.
+    #[serde(default = "default_scan_imports")]
+    pub scan_imports: String,
     /// List every DAT version of a game romforge can link, even ones you
     /// don't have (off by default: only what you own, plus a missing
     /// original when you only have a translation, hack or patch).
@@ -154,6 +159,13 @@ pub const SCREENSAVER_MINUTES: &[u32] = &[0, 10, 30];
 fn default_while_playing() -> String {
     "tray".into()
 }
+
+fn default_scan_imports() -> String {
+    "block".into()
+}
+
+/// The choices for [`Settings::scan_imports`].
+pub const SCAN_IMPORTS: &[&str] = &["block", "warn", "off"];
 
 /// The choices for [`Settings::while_playing`].
 pub const WHILE_PLAYING: &[&str] = &["tray", "minimise", "stay"];
@@ -292,6 +304,11 @@ impl Settings {
             show_empty_media: self.show_empty_media,
             region_flags: self.region_flags,
             scan_downloads: self.scan_downloads,
+            scan_imports: match self.scan_imports.trim() {
+                "" => default_scan_imports(),
+                w if SCAN_IMPORTS.contains(&w) => w.to_owned(),
+                w => return bad(format!("no malware choice {w:?} (block, warn or off)")),
+            },
             show_missing_versions: self.show_missing_versions,
             threads: match self.threads {
                 0..=64 => self.threads,

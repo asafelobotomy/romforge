@@ -53,6 +53,9 @@ pub struct ScanReport {
     /// Loose `.cue`/`.gdi` sheets and the track files they name that are
     /// missing.
     pub sheet_problems: Vec<(PathBuf, String)>,
+    /// What the antivirus said about the files seen for the first time
+    /// (`None`: Settings has it off, or nothing new to look at).
+    pub antivirus: Option<crate::av::record::AvCheck>,
 }
 
 /// Files a scan skipped for their extension, by extension.
@@ -118,6 +121,8 @@ pub struct Refreshed {
     /// The lists brought up to date first ("ScummVM's list (…)", "DATs
     /// and lists: SNES").
     pub lists: Vec<String>,
+    /// Every folder's antivirus check, added up.
+    pub antivirus: Option<crate::av::record::AvCheck>,
 }
 
 impl Refreshed {
@@ -142,6 +147,12 @@ impl Refreshed {
                             .map(|(p, m, e)| format!("{}#{m}: {e}", p.display())),
                     );
                     kinds.push(report.skipped_kinds);
+                    if let Some(av) = report.antivirus {
+                        match &mut out.antivirus {
+                            Some(all) => all.add(av),
+                            None => out.antivirus = Some(av),
+                        }
+                    }
                 }
                 Err((path, e)) => out.problems.push(format!("{}: {e}", path.display())),
             }
@@ -170,6 +181,9 @@ pub struct ScanProgress {
     /// single scan).
     pub folder: usize,
     pub folders: usize,
+    /// After hashing: files the antivirus is to look at, and has.
+    pub av_total: usize,
+    pub av_done: usize,
 }
 
 impl ScanProgress {
@@ -183,6 +197,12 @@ impl ScanProgress {
             t => 1000 * self.disk_done.min(t) / t,
         };
         let mut detail = format!("{} of {} files", self.units_done, self.units_total);
+        if self.av_total > 0 {
+            detail = format!(
+                "checking for malware: {} of {} files",
+                self.av_done, self.av_total
+            );
+        }
         if self.folders > 1 {
             detail = format!("folder {} of {}: {detail}", self.folder + 1, self.folders);
         }

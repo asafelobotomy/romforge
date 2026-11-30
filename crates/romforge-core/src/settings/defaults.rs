@@ -15,6 +15,7 @@ impl Default for Settings {
             show_empty_media: false,
             region_flags: true,
             scan_downloads: false,
+            scan_imports: default_scan_imports(),
             show_missing_versions: false,
             regions: Vec::new(),
             language: String::new(),

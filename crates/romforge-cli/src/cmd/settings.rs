@@ -55,6 +55,10 @@ pub struct MoreSettings {
     /// separated (logo, platform, released, genre, ...; "" for none)
     #[arg(long, value_delimiter = ',')]
     fs_details: Option<Vec<String>>,
+    /// A file a scan or BIOS import sees for the first time that oysterAV
+    /// (else ClamAV) flags: block (held out until you choose), warn or off
+    #[arg(long)]
+    scan_imports: Option<String>,
     /// Bookshelf layout: horizontal or vertical
     #[arg(long)]
     shelf_direction: Option<String>,
@@ -104,6 +108,7 @@ impl MoreSettings {
         set!(self.region_flags, s.region_flags);
         set!(self.platform_icons, s.platform_icons);
         set!(self.while_playing, s.while_playing);
+        set!(self.scan_imports, s.scan_imports);
         set!(self.attract_minutes, s.attract_minutes);
         set!(self.screensaver_minutes, s.screensaver_minutes);
         set!(self.music_volume, s.music_volume);
@@ -254,10 +259,8 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 "start fullscr.  {}",
                 if s.start_fullscreen { "yes" } else { "no" }
             );
-            println!(
-                "check downloads {}",
-                if s.scan_downloads { "yes (oysterAV)" } else { "no" }
-            );
+            println!("check downloads {}", if s.scan_downloads { "yes" } else { "no" });
+            println!("check imports   {} (oysterAV, else ClamAV)", s.scan_imports);
             println!(
                 "in place        {}",
                 if s.in_place {

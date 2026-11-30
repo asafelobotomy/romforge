@@ -45,6 +45,8 @@ pub const LOOSE_THEMES_DIR: &str = "themes";
 pub const STAGING_DIR: &str = ".romforge-staging";
 /// Originals kept for undo.
 pub const TRASH_DIR: &str = ".romforge-trash";
+/// Flagged files you quarantined when oysterAV is not installed (`av::vault`).
+pub const QUARANTINE_DIR: &str = ".romforge-quarantine";
 
 /// Art and details that go with a game: a folder inside its archive (or
 /// beside its files), and its details as Markdown.
@@ -66,10 +68,10 @@ pub fn side(name: &str) -> String {
     format!(".{name}.romforge-side")
 }
 
-/// Folders romforge keeps for itself (staging, trash): never scanned or
-/// searched for games.
+/// Folders romforge keeps for itself (staging, trash, quarantine): never
+/// scanned or searched for games.
 pub fn is_own_dir(name: &OsStr) -> bool {
-    name == TRASH_DIR || name == STAGING_DIR
+    name == TRASH_DIR || name == STAGING_DIR || name == QUARANTINE_DIR
 }
 
 /// A path (or archive member) that is a game's art or details, not ROM

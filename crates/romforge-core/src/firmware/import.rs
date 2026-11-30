@@ -81,6 +81,8 @@ pub struct ImportPlan {
     pub skipped: Vec<(String, String)>,
     /// Places an apply would fill.
     pub new_places: usize,
+    /// What the antivirus said; files it holds back are left out above.
+    pub antivirus: Option<crate::av::record::AvCheck>,
 }
 
 impl ImportPlan {

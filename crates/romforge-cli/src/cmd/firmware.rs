@@ -162,6 +162,7 @@ fn import(
     for (what, why) in &plan.skipped {
         println!("skipped {what}: {why}");
     }
+    super::threats::print_check(plan.antivirus.as_ref());
     if apply {
         let done = lib.firmware_import(paths, &also, |_, _, _| {})?;
         println!("wrote {} file(s), linked {} more", done.written, done.linked);

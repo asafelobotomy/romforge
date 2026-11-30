@@ -51,3 +51,20 @@ pub async fn settings_info() -> Res<SettingsInfo> {
         fs_bookshelf: romforge_core::settings::bookshelf_info(),
     })
 }
+
+/// Flagged files (Settings → Flagged files, and after a scan that found
+/// some): waiting, quarantined or warned about; `all`: past ones too.
+#[tauri::command]
+pub async fn threats(db: tauri::State<'_, Db>, all: bool) -> Res<Vec<romforge_core::av::record::Threat>> {
+    read(&db, move |lib| lib.threats(all)).await
+}
+
+/// Quarantine, restore, delete or allow one flagged file.
+#[tauri::command]
+pub async fn threat_action(
+    db: tauri::State<'_, Db>,
+    id: i64,
+    action: String,
+) -> Res<romforge_core::av::record::Threat> {
+    edit(&db, move |lib| lib.threat_action(id, &action)).await
+}

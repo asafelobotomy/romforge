@@ -94,7 +94,9 @@ impl Library {
         mut progress: impl FnMut(usize, usize, &std::path::Path),
     ) -> Result<firmware::ImportPlan, Error> {
         let (home, dir) = self.firmware_dirs()?;
-        firmware::plan(&dir, home, &self.env()?, paths, &mut progress)
+        let (paths, antivirus) = self.bios_av(paths)?;
+        let plan = firmware::plan(&dir, home, &self.env()?, &paths, &mut progress)?;
+        Ok(firmware::ImportPlan { antivirus, ..plan })
     }
 
     /// Import them: accepted files, and the name-only ones in `also`.
@@ -108,12 +110,13 @@ impl Library {
         let (home, dir) = self.firmware_dirs()?;
         let move_originals = !crate::settings::load(&self.conn)?.bios_leave_in_place;
         let env = self.env()?;
+        let (paths, _) = self.bios_av(paths)?;
         firmware::apply(
             &self.conn,
             &dir,
             home,
             &env,
-            paths,
+            &paths,
             also,
             move_originals,
             &mut progress,

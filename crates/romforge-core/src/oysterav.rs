@@ -9,18 +9,17 @@
 //! renames or deletes a file it flagged (a download that is refused is
 //! romforge's own half-finished file, never one of yours).
 //!
-//! The setting `scan_downloads` makes romforge look at each emulator
-//! AppImage and core it downloads before it is put in place; a threat, or a
-//! scan that could not finish, stops the install. `romforge-cli oysterav`
-//! looks at what is already there, whatever the setting says.
+//! [`crate::av`] picks oysterAV when it is installed (else ClamAV) for
+//! downloads and imports. `romforge-cli oysterav` looks at what is already
+//! there, whatever the settings say. Only when the user picks Quarantine on
+//! a flagged file does romforge ask oysterAV to move it
+//! (`oyst-cli quarantine add`, [`crate::av::vault`]); a scan never does.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use serde_json::Value;
-
-use crate::Error;
 
 const DEFAULT_CLI: &str = "/usr/bin/oyst-cli";
 /// oysterAV runs one job at a time; when it is busy, ask again this often,
@@ -65,7 +64,7 @@ pub struct Verdict {
 }
 
 impl Verdict {
-    fn error(why: impl Into<String>) -> Verdict {
+    pub(crate) fn error(why: impl Into<String>) -> Verdict {
         Verdict {
             state: State::Error,
             detail: why.into(),
@@ -187,25 +186,8 @@ pub fn scan_with(cli: &Path, paths: &[&Path], busy_delay: Duration, tries: u32) 
     Verdict::error("oysterAV stayed busy with another job")
 }
 
-/// Look at a file romforge has just downloaded, before it is put in
-/// place: `Ok` only when oysterAV says it is clean. A threat or a scan that
-/// could not finish is an error that says so, and the caller removes the
-/// file (its own half-finished download).
-pub fn check_download(file: &Path, label: &str) -> Result<(), Error> {
-    let v = scan(&[file]);
-    match v.state {
-        State::Clean => Ok(()),
-        State::Threat => Err(Error::Antivirus(format!(
-            "oysterAV found {} in {label}; it was not installed",
-            v.detail
-        ))),
-        State::Error => Err(Error::Antivirus(format!(
-            "{label} could not be checked ({}); it was not installed. \
-             Turn off \"Check downloads with oysterAV\" to install without checking",
-            v.detail
-        ))),
-    }
-}
+/// The download check, with whichever antivirus is installed.
+pub use crate::av::check_download;
 
 #[cfg(test)]
 #[path = "oysterav/tests.rs"]

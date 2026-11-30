@@ -3219,6 +3219,19 @@ purpose: scanning every ROM as it is imported (a library is thousands of
 files; `oysterav games` looks at all of them in one job), and scanning Flathub
 installs (Flatpak checks them).
 
+## Malware check on import (2026-11-30, built)
+
+Asked for by the owner, so the "not built on purpose" above is reversed for
+imports: the first time a scan, Refresh or BIOS import sees a file, oysterAV
+looks at it, or ClamAV (`clamdscan --fdpass`, else `clamscan`) when oysterAV
+isn't installed; with neither, romforge says how many files went unchecked.
+Clean files are remembered by size and time (`av_checked`), so a library is
+looked at once, not on every scan. A flagged file (`av_threats`) is held out
+of the library (Settings `scan_imports`: block, the default; warn; off) and
+opens Flagged files at once: Quarantine (oysterAV's vault via `oyst-cli
+quarantine add`, else `.romforge-quarantine/`), Restore, Delete, Allow;
+`romforge-cli threats` is the same. Detail in GUIDE.md ("oysterAV").
+
 ## Code review follow-ups (2026-10-18)
 
 A full review found about 90 items; all are fixed except one that waits
