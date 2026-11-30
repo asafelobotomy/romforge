@@ -26,6 +26,8 @@ export const ui = $state({
   // (a pad press in the moment after is the game's, not romforge's).
   playing: false,
   returned: 0,
+  // A game's splash is on screen (NowPlaying).
+  splash: false,
 });
 
 /// A pad action that arrives just after a game ends belongs to the game

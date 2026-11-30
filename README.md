@@ -68,7 +68,8 @@ like; romforge finds them on its own, Flatpaks too.
 The fullscreen mode lays your platforms along the top and their games
 below as large box art. **A** opens a game, **A** again plays it,
 **X** makes it a favourite, **Start** opens the menu (with **Search**, an
-on-screen keyboard for the pad, and **Music**). **Favourites**, **Recently
+on-screen keyboard for the pad, uQ's own keyboard on the uQ desktop, and
+**Music**). **Favourites**, **Recently
 played** and **Most played** sit beside All games. While a game runs,
 romforge goes to the tray and comes back when it ends.
 

@@ -2,24 +2,17 @@
   import { invoke } from "@tauri-apps/api/core";
   import { artSrc } from "../lib.js";
   import { isGame } from "../listing.js";
-  import { justBack } from "../ui.svelte.js";
+  import { justBack, ui } from "../ui.svelte.js";
   import FsToast from "./FsToast.svelte";
   import Wordmark from "../Wordmark.svelte";
   import { fs, leave, remembered, remember } from "./fs.svelte.js";
-  import { homeAction, keyAction, listMove } from "./fsnav.js";
+  import { homeAction, keyAction, listMove, menuMove } from "./fsnav.js";
   import { alwaysRunMenu, ask, contextMenu, emulatorMenu, mainMenu, optionsMenu, playMenu, storeMenu } from "./fsmenus.js";
   import { run } from "../jobs.svelte.js";
   import FsCarousel from "./FsCarousel.svelte";
-  import FsGrid from "./FsGrid.svelte";
-  import FsFlow from "./FsFlow.svelte";
-  import FsList from "./FsList.svelte";
-  import FsWheel from "./FsWheel.svelte";
-  import FsTiles from "./FsTiles.svelte";
-  import FsShelves from "./FsShelves.svelte";
-  import FsBookshelf from "./FsBookshelf.svelte";
   import FsBox from "./FsBox.svelte";
+  import FsHome from "./FsHome.svelte";
   import { theme, loadThemes, pickTheme, followTheme } from "./theme.svelte.js";
-  import FsInfo from "./FsInfo.svelte";
   import { SHOWN } from "./fsdetails.js";
   import { knowFsInfo } from "./fsinfo.js";
   import { helpBar } from "./fshelp.js";
@@ -28,6 +21,7 @@
   import FsHelp from "./FsHelp.svelte";
   import FsSearch from "./FsSearch.svelte";
   import FsAttract from "./FsAttract.svelte";
+  import FsPlaying from "./FsPlaying.svelte";
   import { idle, poke, setIdle, pauseIdle } from "./attract.svelte.js";
   import { music, startMusic, stopMusic, nextTrack, toggleMusic, setVolume, pauseMusic } from "./music.svelte.js";
   import { gameKey, gamesFor, shelvesFor, virtualPlatforms } from "./fshome.js";
@@ -254,6 +248,11 @@
   let attractGame = null;
 
   let finder = $state(null);
+  // How the last input came (the search's keyboard follows it), and the
+  // search's keyboard and focus (the help bar names their buttons).
+  let input = $state("pad");
+  let keyboard = $state("romforge");
+  let searchOn = $state("keys");
   // A search result: its platform, and its page.
   function openFound(g) {
     platformKey = "*";
@@ -274,17 +273,23 @@
     gameId = shelves[row]?.games[col]?.id ?? gameId;
   }
 
-  // One action from the pad or the keyboard.
+  // Stop the game running (asked first: No is focused).
+  const askStop = () => (menu = ask(`Stop ${playing?.game ?? "the game"}? It is asked to save and quit first.`, () => void invoke("stop_game").catch(() => {})));
+
+  // One action from the pad or the keyboard. While a game runs, only once
+  // romforge is in front again (the pad's presses are the game's while it
+  // is), and then only to stop it.
   function handle(action) {
-    if (playing || justBack()) return;
+    if (justBack() || (playing && (ui.splash || !document.hasFocus()))) return;
     if (poke()) return wokeOn(attractGame);
-    if (screen === "search" && !menu) return finder?.pad(action);
+    if (screen === "search" && !menu && !playing) return finder?.pad(action);
     if (menu) {
       if (action === "back") menu = null;
       else if (action === "accept") pressMenu(menu.index);
-      else menu.index = listMove(menu.index, menu.items.length, action);
+      else menu.index = menuMove(menu.index, menu.items.length, action);
       return;
     }
+    if (playing) return void (action === "accept" && askStop());
     if (action === "menu") {
       // Themes added to the folder since show up in Start → Theme.
       loadThemes();
@@ -333,7 +338,7 @@
   }
 
   $effect(() => {
-    fs.pad = handle;
+    fs.pad = (a) => ((input = "pad"), handle(a));
     return () => (fs.pad = null);
   });
 
@@ -343,16 +348,18 @@
     .then((v) => (quitChord = v.quit_chord))
     .catch(() => {});
 
-  let help = $derived(helpBar({ menu, screen, buttons, button, quitChord, boxOpen, focus, layout, fav: isFavourite(game) }));
+  let help = $derived(helpBar({ menu, screen, buttons, button, quitChord, boxOpen, focus, layout, fav: isFavourite(game), keyboard, searchOn, playing: playing && !ui.splash }));
 </script>
 
 <svelte:window
   bind:innerWidth={winW}
   bind:innerHeight={winH}
   onmousemove={() => poke() && wokeOn(attractGame)}
+  onpointerdown={() => (input = "pointer")}
   onkeydown={(e) => {
+    input = "key";
     if (idle.mode) return void (e.preventDefault(), poke(), wokeOn(attractGame));
-    if (screen === "search" && !menu) return finder?.key(e);
+    if (screen === "search" && !menu && !playing) return finder?.key(e);
     if (e.key === "/" && !menu) return void (e.preventDefault(), (screen = "search"));
     const a = keyAction(e.key);
     if (!a) return;
@@ -367,34 +374,19 @@
   {#if screen === "home"}
     <header class="top" data-fs-wordmark><Wordmark height="3.2vh" /></header>
     <FsCarousel {platforms} index={pIndex} focused={focus === "carousel" && !menu} {icons} {iconStyle} pick={(i) => ((platformKey = platforms[i].system), (gameId = null), (focus = "carousel"))} />
-    <main class="home">
-      {#if layout === "list"}
-        <FsList {games} index={gIndex} focused={focus === "grid" && !menu} {art} {icons} fav={marks.favourites} bind:rows pick={(i) => ((gameId = games[i].id), (focus = "grid"))} open={() => handle("accept")} />
-      {:else if layout === "wheel"}
-        <FsWheel {games} index={gIndex} focused={focus === "grid" && !menu} fav={marks.favourites} bind:rows pick={(i) => ((gameId = games[i].id), (focus = "grid"))} open={() => handle("accept")} />
-      {:else if layout === "hero" || layout === "hero-bottom"}
-        <FsTiles {games} index={gIndex} focused={focus === "grid" && !menu} {art} {icons} fav={marks.favourites} bind:rows pick={(i) => ((gameId = games[i].id), (focus = "grid"))} open={() => handle("accept")} />
-      {:else if layout === "bookshelf"}
-        <FsBookshelf {shelves} {accents} row={sRow} col={sCol} focused={focus === "grid" && !menu && !boxOpen} fav={marks.favourites} bind:rows pick={(r, c) => (pickShelf(r, c), (focus = "grid"))} open={() => handle("accept")} />
-      {:else if layout === "shelves"}
-        <FsShelves {dark} {shelves} row={sRow} col={sCol} focused={focus === "grid" && !menu} {art} {icons} fav={marks.favourites} bind:rows pick={(r, c) => (pickShelf(r, c), (focus = "grid"))} open={() => handle("accept")} />
-      {:else if layout === "cover-flow"}
-        <FsFlow {dark} {games} index={gIndex} focused={focus === "grid" && !menu} {art} {icons} fav={marks.favourites} bind:rows pick={(i) => ((gameId = games[i].id), (focus = "grid"))} open={() => handle("accept")} />
-      {:else}
-        <FsGrid {dark} {games} index={gIndex} focused={focus === "grid" && !menu} {art} {icons} fav={marks.favourites} bind:cols bind:rows pick={(i) => ((gameId = games[i].id), (focus = "grid"))} open={() => handle("accept")} />
-      {/if}
-      <FsInfo {game} {detail} {shown} />
-    </main>
+    <FsHome {layout} {games} index={gIndex} focused={focus === "grid" && !menu && !boxOpen} {art} {icons} fav={marks.favourites} {shelves} row={sRow} col={sCol} {accents} {dark} {game} {detail} {shown} bind:cols bind:rows
+      pick={(i) => ((gameId = games[i].id), (focus = "grid"))} pickShelf={(r, c) => (pickShelf(r, c), (focus = "grid"))} open={() => handle("accept")} />
   {:else if screen === "search"}
     <header class="top" data-fs-wordmark><Wordmark height="3.2vh" /></header>
-    <FsSearch bind:this={finder} {all} open={openFound} close={() => (screen = "home")} />
+    <FsSearch bind:this={finder} {all} {input} bind:keyboard bind:on={searchOn} open={openFound} close={() => (screen = "home")} />
   {:else if game}
     <FsGame {game} {detail} {buttons} focus={button} press={(i) => buttons[i]?.run()} />
   {/if}
-  <FsHelp items={help} pad={fs.padSeen} />
+  <FsHelp items={help} pad={fs.padSeen} press={handle} />
   {#if boxOpen && layout === "bookshelf" && screen === "home" && game}
     <FsBox {game} {detail} turn={boxTurn} accent={accents[game.system]} turnBy={(d) => (boxTurn += d)} close={() => (boxOpen = false)} open={openBox} />
   {/if}
-  {#if menu}<FsMenu {menu} press={pressMenu} />{/if}
+  {#if playing && !ui.splash}<FsPlaying {playing} stop={askStop} />{/if}
+  {#if menu}<FsMenu {menu} press={pressMenu} close={() => (menu = null)} />{/if}
   {#if idle.mode}<FsAttract {all} saver={idle.mode === "saver"} shown={(g) => (attractGame = g)} />{/if}
 </div>

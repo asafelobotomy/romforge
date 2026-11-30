@@ -1,32 +1,98 @@
 <script>
+  import { untrack } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import { listLabel } from "../listLabel.js";
   import { LABELS, ROWS, keyAt, keyMove, search, typed } from "./fskeys.js";
   import { listMove } from "./fsnav.js";
+  import { uqPad, wantsUq } from "./fsosk.js";
 
   // Quick search in the fullscreen mode (stage 2, step 6): an on-screen
-  // keyboard for the pad, results as you type, across every platform. A
-  // real keyboard types straight in. `open(row)` shows a game's page;
-  // `close()` goes back home.
-  let { all, open, close } = $props();
+  // keyboard, results as you type, across every platform. A real keyboard
+  // types straight in. With uQ, its own on-screen keyboard (fsosk.js)
+  // types here as a real one does, and romforge's stands aside while it is
+  // up. `open(row)` shows a game's page; `close()` goes back home; `input`
+  // is how the search was opened ("pad", "key" or "pointer"); `keyboard`
+  // and `on` say which keyboard is up and where the focus is (help bar).
+  let { all, open, close, input = "pad", keyboard = $bindable("romforge"), on = $bindable("keys") } = $props();
   let query = $state("");
   let pos = $state({ row: 0, col: 0 });
-  let on = $state("keys");
   let pick = $state(0);
   let found = $derived(search(all, query));
 
+  // uQ's keyboard: what it last said, and whether this search showed it.
+  let uq = $state(null);
+  let shownByUs = false;
+  let gone = false;
+  // How uQ's keyboard last came up, to bring it back after the results.
+  let uqHow = null;
+  async function showUq(how) {
+    const s = await invoke("uq_osk_state").catch(() => null);
+    if (gone || !wantsUq(s, how) || on !== "keys") return;
+    const now = await invoke("uq_osk_show", { show: true }).catch(() => undefined);
+    if (now === undefined) return;
+    shownByUs = true;
+    uqHow = how;
+    keyboard = "uq";
+    uq = now ?? s;
+    // Left while it was coming up.
+    if (gone) hideUq();
+  }
+  function hideUq() {
+    if (keyboard !== "uq") return;
+    keyboard = "romforge";
+    if (shownByUs) invoke("uq_osk_show", { show: false }).catch(() => {});
+    shownByUs = false;
+  }
+  // Once, as the search opens (by how it was opened then).
+  $effect(() => {
+    untrack(() => ((on = "keys"), (keyboard = "romforge"), showUq(input)));
+    return () => ((gone = true), hideUq());
+  });
+  // Closed on uQ's side (its B, or its own close): on to the results, or
+  // out of the search when nothing was found. Asked a few times a second
+  // while it is up.
+  $effect(() => {
+    if (keyboard !== "uq") return;
+    const t = setInterval(async () => {
+      const s = await invoke("uq_osk_state").catch(() => null);
+      if (keyboard !== "uq") return;
+      uq = s;
+      if (s?.open) return;
+      shownByUs = false;
+      keyboard = "romforge";
+      found.length ? results() : close();
+    }, 400);
+    return () => clearInterval(t);
+  });
+
+  function results() {
+    if (!found.length) return;
+    hideUq();
+    on = "results";
+    pick = 0;
+  }
+
+  // Back to typing: uQ's keyboard again if it was up before.
+  function keys() {
+    on = "keys";
+    if (uqHow) showUq(uqHow);
+  }
+
   function press(key) {
-    if (key === "done") {
-      if (found.length) (on = "results"), (pick = 0);
-      return;
-    }
+    if (key === "done") return results();
     query = typed(query, key);
   }
 
   // One pad action.
   export function pad(action) {
+    if (keyboard === "uq") {
+      if (uqPad(uq) === "ignore") return;
+      uqHow = null;
+      hideUq();
+    }
     if (on === "results") {
       if (action === "accept") return found[pick] && open(found[pick]);
-      if (action === "back" || (action === "up" && pick === 0)) return void (on = "keys");
+      if (action === "back" || (action === "up" && pick === 0)) return keys();
       pick = listMove(pick, found.length, action === "left" ? "up" : action === "right" ? "down" : action);
       return;
     }
@@ -34,10 +100,12 @@
     else if (action === "back") query ? (query = typed(query, "delete")) : close();
     else if (action === "north") press("space");
     else if (action === "menu") press("done");
+    else if (action === "down" && pos.row === ROWS.length - 1 && found.length) results();
     else pos = keyMove(pos, action);
   }
 
-  // One key from a real keyboard: letters and digits type, the rest steer.
+  // One key from a real keyboard (or uQ's): letters and digits type, the
+  // rest steer.
   export function key(e) {
     if (e.key.length === 1 && /[\p{L}\p{N} '&:-]/u.test(e.key)) {
       query = typed(query, e.key === " " ? "space" : e.key);
@@ -45,7 +113,9 @@
     } else if (e.key === "Backspace") query = typed(query, "delete");
     else if (e.key === "Escape") close();
     else if (e.key === "Enter") on === "results" ? pad("accept") : press("done");
-    else if (e.key === "ArrowDown" && on === "keys" && found.length && pos.row === ROWS.length - 1) (on = "results"), (pick = 0);
+    // uQ's keyboard moves its own cursor; romforge's isn't on screen.
+    else if (keyboard === "uq" && on === "keys") return;
+    else if (e.key === "ArrowDown" && on === "keys" && found.length && pos.row === ROWS.length - 1) results();
     else {
       const a = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
       if (!a) return;
@@ -55,20 +125,25 @@
   }
 </script>
 
-<section class="search" data-fs-search>
-  <div class="line" aria-live="polite">
+<section class="search" data-fs-search data-fs-keyboard-kind={keyboard}>
+  <!-- A tap on the line brings uQ's keyboard up (a touch screen). -->
+  <button class="line" aria-live="polite" onclick={() => keyboard !== "uq" && ((on = "keys"), showUq("pointer"))}>
     <span class="q">{query || "Type a title"}</span><span class="caret">▏</span>
     <span class="n">{query ? `${found.length}${found.length === 40 ? "+" : ""} found` : ""}</span>
-  </div>
-  <div class="keyboard" data-fs-keyboard>
-    {#each ROWS as row, r}
-      <div class="row">
-        {#each row as k, c}
-          <button class="key" class:wide={k.length > 1} class:on={on === "keys" && pos.row === r && pos.col === c} data-fs-key={k} onclick={() => ((pos = { row: r, col: c }), press(k))}>{LABELS[k] ?? k}</button>
-        {/each}
-      </div>
-    {/each}
-  </div>
+  </button>
+  {#if keyboard === "uq"}
+    <p class="uq" data-fs-uq-keyboard>Type with uQ's keyboard{uq?.drives ? "" : " (tap its keys)"}</p>
+  {:else}
+    <div class="keyboard" data-fs-keyboard>
+      {#each ROWS as row, r}
+        <div class="row">
+          {#each row as k, c}
+            <button class="key" class:wide={k.length > 1} class:on={on === "keys" && pos.row === r && pos.col === c} data-fs-key={k} onclick={() => ((on = "keys"), (pos = { row: r, col: c }), press(k))}>{LABELS[k] ?? k}</button>
+          {/each}
+        </div>
+      {/each}
+    </div>
+  {/if}
   <ol class="results">
     {#each found as g, i (g.id)}
       <li>
@@ -82,10 +157,11 @@
 
 <style>
   .search { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 2.4vh; min-height: 0; padding: 4vh 8vw 2vh; }
-  .line { display: flex; align-items: baseline; gap: 1vw; padding: 1.4vh 1.6vw; border-radius: var(--fs-radius); background: var(--fs-panel); border: 1px solid var(--fs-line); font-size: calc(3.4vh * var(--fs-scale)); }
+  .line { display: flex; align-items: baseline; gap: 1vw; padding: 1.4vh 1.6vw; border-radius: var(--fs-radius); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font: inherit; font-size: calc(3.4vh * var(--fs-scale)); text-align: left; cursor: text; }
   .q { font-family: var(--fs-title-font); }
   .caret { color: var(--fs-accent); animation: blink 1s steps(1) infinite; }
   .n { margin-left: auto; color: var(--fs-muted); font-size: 0.6em; }
+  .uq { margin: 0; text-align: center; color: var(--fs-muted); font-size: calc(2.2vh * var(--fs-scale)); }
   .keyboard { display: grid; gap: 1vh; justify-content: center; }
   .row { display: flex; gap: 0.8vw; justify-content: center; }
   .key { min-width: 6.2vh; height: 6.2vh; padding: 0 1vw; border: 1px solid var(--fs-line); border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); color: var(--fs-text); font: inherit; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; cursor: pointer; }
