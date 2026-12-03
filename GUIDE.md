@@ -1637,17 +1637,10 @@ colour. Without uQ (or with a broken file) nothing changes.
 
 Each [release](https://github.com/asafelobotomy/romforge/releases) has:
 
-- `romforge_<version>_amd64.deb` (Debian, Ubuntu) and
-  `romforge-<version>-1.x86_64.rpm` (Fedora, openSUSE): the app and
-  `romforge-cli`, using the system's WebKitGTK; RetroArch, ScummVM,
-  gtk-layer-shell and GStreamer's good and libav plugins (for music in
-  the fullscreen mode) are recommended. The rpm's package names are
-  Fedora's; on openSUSE some may differ (the tray's libayatana package
-  included), so install those by hand if zypper can't find them;
 - a `PKGBUILD` for `romforge-bin` (Arch, Manjaro; build it with
-  `makepkg -si`), with the emulators as optional dependencies;
-- `romforge_<version>_amd64.AppImage`: one portable file for any distro
-  (bigger: it carries its own WebKitGTK; needs FUSE);
+  `makepkg -si`), with the emulators as optional dependencies, and the
+  `romforge_<version>_amd64.deb` it is made from (the app,
+  `romforge-cli`, `romforge-provider` and the `uq/` files);
 - `romforge-cli-<version>-x86_64-linux.tar.gz`: the CLI alone;
 - `SHA256SUMS`.
 
@@ -1660,9 +1653,9 @@ runs the tests, builds the packages, tags the commit `vX.Y.Z` and
 releases them. Pushing a tag `vX.Y.Z` by hand does the same.
 To build the packages yourself: `cd app && npm ci && npx tauri build`
 (they land in `target/release/bundle/`). `tauri build` builds
-`romforge-cli` and `romforge-provider` first; the .deb and .rpm carry both
-and the `uq/` files (the AppImage the app and `romforge-provider`, which
-Settings → uQ search can add to your own folders: see "Launcher provider").
+`romforge-cli` and `romforge-provider` first; the .deb carries both and
+the `uq/` files. The AUR is the only install route: there are no .rpm,
+AppImage or Flatpak builds.
 
 `packaging/aur/PKGBUILD` is the AUR's `romforge`, built from a release's
 source tarball: `tauri build --no-bundle`, then the app, `romforge-cli`,

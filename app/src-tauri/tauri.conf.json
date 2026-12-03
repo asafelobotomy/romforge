@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "romforge",
-  "version": "0.22.2",
+  "version": "0.22.3",
   "identifier": "dev.romforge.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -24,9 +24,7 @@
   "bundle": {
     "active": true,
     "targets": [
-      "deb",
-      "rpm",
-      "appimage"
+      "deb"
     ],
     "icon": [
       "icons/32x32.png",
@@ -41,11 +39,6 @@
     "license": "MIT",
     "homepage": "https://github.com/asafelobotomy/romforge",
     "linux": {
-      "appimage": {
-        "files": {
-          "/usr/bin/romforge-provider": "../../target/release/romforge-provider"
-        }
-      },
       "deb": {
         "files": {
           "/usr/bin/romforge-cli": "../../target/release/romforge-cli",
@@ -80,40 +73,6 @@
           "gstreamer1.0-libav"
         ],
         "section": "games"
-      },
-      "rpm": {
-        "files": {
-          "/usr/bin/romforge-cli": "../../target/release/romforge-cli",
-          "/usr/bin/romforge-provider": "../../target/release/romforge-provider",
-          "/usr/share/applications/romforge-open.desktop": "../../packaging/romforge-open.desktop",
-          "/usr/share/metainfo/dev.romforge.app.metainfo.xml": "../../packaging/dev.romforge.app.metainfo.xml",
-          "/usr/share/uq/launcher/romforge.provider": "../../uq/launcher/romforge.provider",
-          "/usr/share/dbus-1/services/org.romforge.Provider.service": "../../uq/dbus/org.romforge.Provider.service",
-          "/usr/share/uq/integrations/romforge/rules.toml": "../../uq/integrations/romforge/rules.toml",
-          "/usr/share/uq/settings/pages/romforge/AntivirusSection.qml": "../../uq/pages/romforge/AntivirusSection.qml",
-          "/usr/share/uq/settings/pages/romforge/av.js": "../../uq/pages/romforge/av.js",
-          "/usr/share/uq/settings/pages/romforge/BiosSection.qml": "../../uq/pages/romforge/BiosSection.qml",
-          "/usr/share/uq/settings/pages/romforge/FoldersSection.qml": "../../uq/pages/romforge/FoldersSection.qml",
-          "/usr/share/uq/settings/pages/romforge/GamesSection.qml": "../../uq/pages/romforge/GamesSection.qml",
-          "/usr/share/uq/settings/pages/romforge/LibrarySection.qml": "../../uq/pages/romforge/LibrarySection.qml",
-          "/usr/share/uq/settings/pages/romforge/ListsSection.qml": "../../uq/pages/romforge/ListsSection.qml",
-          "/usr/share/uq/settings/pages/romforge/Page.qml": "../../uq/pages/romforge/Page.qml",
-          "/usr/share/uq/settings/pages/romforge/RecentSection.qml": "../../uq/pages/romforge/RecentSection.qml",
-          "/usr/share/uq/settings/pages/romforge/logic.js": "../../uq/pages/romforge/logic.js",
-          "/usr/share/uq/settings/pages/romforge/page.toml": "../../uq/pages/romforge/page.toml",
-          "/usr/share/uq/diag/romforge.toml": "../../uq/diag/romforge.toml",
-          "/usr/share/licenses/romforge/LICENSE": "../../LICENSE"
-        },
-        "depends": [
-          "libayatana-appindicator-gtk3"
-        ],
-        "recommends": [
-          "retroarch",
-          "scummvm",
-          "gtk-layer-shell",
-          "gstreamer1-plugins-good",
-          "gstreamer1-plugin-libav"
-        ]
       }
     },
     "publisher": "asafelobotomy"

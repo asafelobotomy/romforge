@@ -225,7 +225,7 @@ test("the packages install the whole page folder", () => {
   const pkgbuild = readFileSync(join(repo, "packaging", "aur", "PKGBUILD"), "utf8");
   assert.ok(pkgbuild.includes('install -Dm644 -t "$pkgdir/usr/share/uq/settings/pages/romforge" uq/pages/romforge/*'));
   const conf = JSON.parse(readFileSync(join(repo, "app", "src-tauri", "tauri.conf.json"), "utf8"));
-  for (const kind of ["deb", "rpm"]) {
+  for (const kind of ["deb"]) {
     const installed = conf.bundle.linux[kind].files;
     for (const f of readdirSync(pageDir)) {
       assert.equal(installed[`/usr/share/uq/settings/pages/romforge/${f}`], `../../uq/pages/romforge/${f}`, `${kind}: ${f}`);
@@ -318,7 +318,7 @@ test("the open-with entry is installed and lists only ROM types", () => {
   const pkgbuild = readFileSync(join(repo, "packaging", "aur", "PKGBUILD"), "utf8");
   assert.ok(pkgbuild.includes("packaging/romforge-open.desktop"));
   const conf = JSON.parse(readFileSync(join(repo, "app", "src-tauri", "tauri.conf.json"), "utf8"));
-  for (const kind of ["deb", "rpm"]) {
+  for (const kind of ["deb"]) {
     assert.equal(conf.bundle.linux[kind].files["/usr/share/applications/romforge-open.desktop"], "../../packaging/romforge-open.desktop", kind);
   }
 });

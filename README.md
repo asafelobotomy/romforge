@@ -36,14 +36,9 @@ be undone.
 
 ## Install
 
-Download from the [latest release](https://github.com/asafelobotomy/romforge/releases/latest):
-
-| Your system | Download |
-|---|---|
-| Debian, Ubuntu, Mint | `romforge_<version>_amd64.deb` |
-| Fedora, openSUSE | `romforge-<version>-1.x86_64.rpm` |
-| Arch, Manjaro | the `PKGBUILD` (`romforge-bin`): `makepkg -si`; or build it from source with [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD) (`romforge`) |
-| Anything else | `romforge_<version>_amd64.AppImage` (portable, needs FUSE) |
+romforge is packaged for Arch Linux on the AUR: `romforge` (built from
+source, [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)) or
+`romforge-bin` (the release build). On uQ, Bindle installs it for you.
 
 Install **RetroArch** (with a few cores) and any standalone emulators you
 like; romforge finds them on its own, Flatpaks too.

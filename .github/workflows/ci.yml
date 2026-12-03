@@ -29,13 +29,13 @@ jobs:
       - run: scripts/check-uq-native.sh
       # Every source file is within 400 lines of code (uQ's uq-loc)
       - run: scripts/check-loc.sh
-      # The .deb and .rpm (and so romforge-bin) ship every uQ file the source
+      # The .deb (and so romforge-bin) ships every uQ file the source
       # package installs: launcher, D-Bus, rules, Settings page, problem codes.
       - name: Packages carry all of uq/
         run: |
           fail=0
           for f in $(find uq -type f ! -name README.md ! -name native.toml | sort); do
-            for kind in deb rpm; do
+            for kind in deb; do
               jq -e --arg f "../../$f" --arg k "$kind" \
                 '.bundle.linux[$k].files | to_entries | any(.value == $f)' \
                 app/src-tauri/tauri.conf.json >/dev/null \
