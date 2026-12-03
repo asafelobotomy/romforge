@@ -5,7 +5,7 @@ members = ["crates/romforge-core", "crates/romforge-cli", "crates/romforge-provi
 default-members = ["crates/romforge-core", "crates/romforge-cli", "crates/romforge-provider"]
 
 [workspace.package]
-version = "0.22.2"
+version = "0.22.3"
 edition = "2024"
 license = "MIT"
 rust-version = "1.93"
@@ -15,3 +15,9 @@ romforge-core = { path = "crates/romforge-core" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Smaller, faster binaries (the same profile across uQ and its apps).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
