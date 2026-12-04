@@ -25,9 +25,18 @@ fn idle() -> Duration {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    if std::env::args().nth(1).is_some_and(|a| a == "--version") {
-        println!("romforge-provider {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
+    match std::env::args().nth(1).as_deref() {
+        Some("--version" | "-V") => {
+            println!("romforge-provider {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        Some("--help" | "-h") => {
+            println!("Usage: romforge-provider [--version]\n");
+            println!("Serves romforge's games to uQ's launcher on the session bus.");
+            println!("The bus starts it when the launcher opens; it exits when idle.");
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
     }
     let games = Arc::new(Games::new(romforge_core::db_path()));
     let touched = Arc::new(Notify::new());
