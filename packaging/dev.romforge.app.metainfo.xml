@@ -30,6 +30,11 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.22.4" date="2026-12-04">
+      <description>
+        <p>romforge-app answers --version and --help without a display; romforge-provider --help exits 0.</p>
+      </description>
+    </release>
     <release version="0.22.3" date="2026-12-03">
       <description>
         <p>romforge installs from the AUR only: the .rpm and AppImage builds are gone (romforge-bin still uses the release .deb). Smaller, faster release build.</p>

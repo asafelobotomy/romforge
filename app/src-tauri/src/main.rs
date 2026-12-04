@@ -46,9 +46,32 @@ use romforge_core::Library;
 use crate::art::{ArtPool, ArtRoots, serve_art};
 use crate::db::{Db, db_path};
 
+const HELP: &str = "Usage: romforge-app [OPTION]
+
+romforge's window (the `romforge` command works from a terminal).
+
+  -f, --fullscreen      start in the fullscreen, controller-first view
+  --overlay[=EMULATOR]  only the radial menu's overlay over a running game
+  -V, --version         print the version
+  -h, --help            print this help
+";
+
+/// `--version` and `--help` answer on the terminal, before anything needs a display.
+fn answer_version_or_help() {
+    for a in std::env::args_os().skip(1) {
+        match a.to_str() {
+            Some("--version" | "-V") => println!("romforge-app {}", env!("CARGO_PKG_VERSION")),
+            Some("--help" | "-h") => print!("{HELP}"),
+            _ => continue,
+        }
+        std::process::exit(0);
+    }
+}
+
 fn main() {
     // A crash leaves a record that uQ lists on Settings › Problems.
     romforge_core::uq_diag::install_panic_hook("romforge");
+    answer_version_or_help();
     let context = tauri::generate_context!();
     // `--overlay`: only the radial menu's overlay, for a game uQ's launcher
     // provider started (`companion.rs`); no library, no main window.
