@@ -71,6 +71,8 @@ fn answer_version_or_help() {
 fn main() {
     // A crash leaves a record that uQ lists on Settings › Problems.
     romforge_core::uq_diag::install_panic_hook("romforge");
+    // In a Flatpak, use the host's folders, shared with the AUR install.
+    romforge_core::host::adopt_host_dirs();
     answer_version_or_help();
     let context = tauri::generate_context!();
     // `--overlay`: only the radial menu's overlay, for a game uQ's launcher

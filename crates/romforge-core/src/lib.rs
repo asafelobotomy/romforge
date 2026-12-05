@@ -22,6 +22,7 @@ pub mod firmware;
 pub mod hash;
 pub mod headers;
 pub mod home;
+pub mod host;
 pub mod hotkeys;
 pub mod ident;
 mod identify;

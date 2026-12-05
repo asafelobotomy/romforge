@@ -40,6 +40,19 @@ romforge is packaged for Arch Linux on the AUR: `romforge` (built from
 source, [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)) or
 `romforge-bin` (the release build). On uQ, Bindle installs it for you.
 
+On other distributions each release also has:
+
+- `romforge.flatpak` (Flathub's GNOME runtime): `flatpak install --user romforge.flatpak`.
+  It finds the emulators, RetroArch cores and the antivirus installed on your system and
+  starts them outside the sandbox (`flatpak-spawn --host`), and it shares your RomForge
+  folder and settings with a packaged install. `packaging/flatpak/` holds the manifest.
+- `romforge-x86_64.AppImage`: one file that runs on any x86_64 distribution (built on Arch
+  with every library it needs). Make it executable and run it. `packaging/appimage/` holds
+  the build.
+
+CI builds both on every pull request and checks that each opens a window and follows a
+uQ theme change.
+
 Install **RetroArch** (with a few cores) and any standalone emulators you
 like; romforge finds them on its own, Flatpaks too.
 

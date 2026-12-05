@@ -147,9 +147,7 @@ pub struct LaunchOptions {
 impl Env {
     pub fn detect() -> Self {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let path = std::env::var_os("PATH")
-            .map(|p| std::env::split_paths(&p).collect())
-            .unwrap_or_default();
+        let path = crate::host::path_dirs();
         // XDG's folders where they are moved, else under the home folder.
         let xdg = |var: &str, under_home: &str| {
             std::env::var_os(var)
@@ -168,7 +166,7 @@ impl Env {
             "/usr/lib/x86_64-linux-gnu/libretro",
             "/usr/local/lib/libretro",
         ] {
-            core_dirs.push(PathBuf::from(d));
+            core_dirs.push(crate::host::seen(std::path::Path::new(d)));
         }
         let mut flatpak_dirs = vec![PathBuf::from("/var/lib/flatpak/app")];
         // The user installation: `FLATPAK_USER_DIR`, else XDG's data folder.

@@ -41,6 +41,9 @@
    first time, and at what romforge keeps when asked. A scan never moves,
    renames or deletes what they flag; only the user's Quarantine, Restore
    or Delete on a flagged file does (`av/vault.rs`).
+   In the Flatpak build every one of these programs is found in the host's
+   system folders (`/run/host`) and started on the host with
+   `flatpak-spawn --host` (`host.rs`); nothing else leaves the sandbox.
 8. **Matching is strict.** A match needs size + SHA1 or size + MD5. CRC32
    alone is only a candidate. Never fall back to a default system, never
    `LIMIT 1` over a hash that may belong to many games. A title the user

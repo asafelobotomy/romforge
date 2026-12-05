@@ -124,8 +124,10 @@ pub fn library_name(db_dir: Option<&Path>, core: &str) -> Option<String> {
     let from_zip = info_of(zip.as_mut(), core).remove("corename");
     from_zip
         .or_else(|| {
-            let text =
-                std::fs::read_to_string(Path::new(SYSTEM_INFO).join(format!("{core}_libretro.info"))).ok()?;
+            let text = std::fs::read_to_string(
+                crate::host::seen(Path::new(SYSTEM_INFO)).join(format!("{core}_libretro.info")),
+            )
+            .ok()?;
             text.lines().find_map(|l| {
                 let (k, v) = l.split_once('=')?;
                 (k.trim() == "corename").then(|| v.trim().trim_matches('"').to_owned())

@@ -48,7 +48,7 @@ pub fn install_flatpak(env: &Env, name: &str) -> Result<String, Error> {
         .find(|p| p.is_file())
         .ok_or_else(|| Error::Install("Flatpak isn't installed on this computer".into()))?;
     let run = |args: &[&str]| -> Result<(), Error> {
-        let out = std::process::Command::new(&flatpak)
+        let out = crate::host::wrap(std::process::Command::new(&flatpak))
             .args(args)
             .stdin(std::process::Stdio::null())
             .output()

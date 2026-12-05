@@ -57,7 +57,7 @@ fn set(conn: &Connection, id: i64, state: &str, vault: Option<&str>) -> Result<T
 /// Run `oyst-cli quarantine ARGS --confirm --json`: its JSON answer.
 fn oyst(args: &[&str]) -> Result<Value, Error> {
     let cli = crate::oysterav::oyst_cli();
-    let out = Command::new(&cli)
+    let out = crate::host::wrap(Command::new(&cli))
         .arg("quarantine")
         .args(args)
         .args(["--confirm", "--json"])

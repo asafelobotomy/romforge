@@ -147,3 +147,21 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 \
             || gh release create "$TAG" --target "$GITHUB_SHA" --title "romforge $VERSION" --generate-notes
           gh release upload "$TAG" out/* --clobber
+
+  # The Flatpak and the AppImage of this release (flatpak.yml, appimage.yml), each built,
+  # launch-tested and attached to it.
+  flatpak:
+    needs: [version, packages]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}
+
+  appimage:
+    needs: [version, packages]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/appimage.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}

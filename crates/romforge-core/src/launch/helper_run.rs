@@ -68,7 +68,8 @@ impl Drain {
 /// Run `cmd` to completion with its output read, killing it if it hasn't
 /// ended within `limit` (a `TimedOut` error then). stderr's last few KiB
 /// are kept, for [`stderr_tail`].
-pub fn output_within(mut cmd: Command, limit: Duration) -> std::io::Result<Output> {
+pub fn output_within(cmd: Command, limit: Duration) -> std::io::Result<Output> {
+    let mut cmd = crate::host::wrap(cmd);
     let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
     // Read as it comes, so a long output doesn't fill the pipe and stall it.
     let stdout = Drain::start(child.stdout.take(), None);
