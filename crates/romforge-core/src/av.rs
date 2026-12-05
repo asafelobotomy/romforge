@@ -60,11 +60,10 @@ fn tool(var: &str, name: &str) -> Option<PathBuf> {
     match std::env::var_os(var) {
         Some(v) if v.is_empty() => None,
         Some(v) => Some(PathBuf::from(v)).filter(|p| p.is_file()),
-        None => std::env::var_os("PATH").and_then(|path| {
-            std::env::split_paths(&path)
-                .map(|d| d.join(name))
-                .find(|p| p.is_file())
-        }),
+        None => crate::host::path_dirs()
+            .into_iter()
+            .map(|d| d.join(name))
+            .find(|p| p.is_file()),
     }
 }
 

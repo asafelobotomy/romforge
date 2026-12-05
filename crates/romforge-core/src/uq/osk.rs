@@ -60,11 +60,10 @@ fn uqctl() -> Option<PathBuf> {
     match std::env::var_os("ROMFORGE_UQCTL") {
         Some(v) if v.is_empty() => None,
         Some(v) => Some(PathBuf::from(v)).filter(|p| p.is_file()),
-        None => std::env::var_os("PATH").and_then(|path| {
-            std::env::split_paths(&path)
-                .map(|d| d.join("uqctl"))
-                .find(|p| p.is_file())
-        }),
+        None => crate::host::path_dirs()
+            .into_iter()
+            .map(|d| d.join("uqctl"))
+            .find(|p| p.is_file()),
     }
 }
 
@@ -89,7 +88,7 @@ impl Osk {
 
     /// Show the keyboard (`true`) or hide it.
     pub fn show(&self, on: bool) -> Result<(), String> {
-        let out = Command::new(&self.uqctl)
+        let out = crate::host::wrap(Command::new(&self.uqctl))
             .args(["osk", if on { "show" } else { "hide" }])
             .stdin(Stdio::null())
             .output()

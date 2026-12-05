@@ -15,3 +15,6 @@ node_modules/
 *.iso
 *.rvz
 !/fixtures/**
+.flatpak-builder/
+packaging/flatpak/cargo-sources.json
+packaging/flatpak/node-sources.json

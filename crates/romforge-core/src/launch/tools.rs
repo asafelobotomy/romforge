@@ -129,9 +129,9 @@ pub fn mame_listxml(env: &Env) -> Result<(Vec<u8>, String), Error> {
 pub fn spawn(spec: &LaunchSpec) -> Result<u32, Error> {
     running::not_twice(spec)?;
     prepare(&spec.prepare)?;
-    let mut child = std::process::Command::new(&spec.program)
-        .args(&spec.args)
-        .envs(spec.env.iter().map(|(k, v)| (k, v)))
+    let mut cmd = std::process::Command::new(&spec.program);
+    cmd.args(&spec.args).envs(spec.env.iter().map(|(k, v)| (k, v)));
+    let mut child = crate::host::wrap(cmd)
         .stdin(std::process::Stdio::null())
         .spawn()
         .map_err(|e| Error::Launch(format!("{}: {e}", spec.program.display())))?;

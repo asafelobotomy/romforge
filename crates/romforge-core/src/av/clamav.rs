@@ -12,7 +12,7 @@ use super::{Finding, State, Verdict};
 
 /// Run one scanner over `files`: `None` when it could not be started.
 fn run(cli: &Path, extra: &[&str], files: &[&Path]) -> Option<(Option<i32>, String, String)> {
-    let out = Command::new(cli)
+    let out = crate::host::wrap(Command::new(cli))
         .args(["--no-summary", "--infected"])
         .args(extra)
         .args(files)

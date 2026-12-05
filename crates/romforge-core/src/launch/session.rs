@@ -64,9 +64,9 @@ impl Session {
         super::running::not_twice(spec)?;
         prepare(&spec.prepare)?;
         let mut cmd = std::process::Command::new(&spec.program);
-        cmd.args(&spec.args)
-            .envs(spec.env.iter().map(|(k, v)| (k, v)))
-            .stdin(std::process::Stdio::null());
+        cmd.args(&spec.args).envs(spec.env.iter().map(|(k, v)| (k, v)));
+        let mut cmd = crate::host::wrap(cmd);
+        cmd.stdin(std::process::Stdio::null());
         // Again a few times while it is "text file busy": a program only
         // just written (an emulator being installed or updated, a test's
         // stand-in) can be held open for writing by another thread's fork

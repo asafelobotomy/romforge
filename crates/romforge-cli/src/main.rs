@@ -22,6 +22,8 @@ fn main() -> Result<()> {
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
+    // In a Flatpak, use the host's folders, shared with the AUR install.
+    romforge_core::host::adopt_host_dirs();
     let cli = Cli::parse();
     let home = romforge_core::home::Home::locate();
     let db = cli

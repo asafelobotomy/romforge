@@ -75,7 +75,8 @@ impl Verdict {
 
 /// `$ROMFORGE_OYST_CLI` (for tests and odd installs), else `/usr/bin/oyst-cli`.
 pub fn oyst_cli() -> PathBuf {
-    std::env::var_os("ROMFORGE_OYST_CLI").map_or_else(|| DEFAULT_CLI.into(), PathBuf::from)
+    std::env::var_os("ROMFORGE_OYST_CLI")
+        .map_or_else(|| crate::host::seen(Path::new(DEFAULT_CLI)), PathBuf::from)
 }
 
 enum Answer {
@@ -166,7 +167,7 @@ pub fn scan_with(cli: &Path, paths: &[&Path], busy_delay: Duration, tries: u32) 
     }
     let tries = tries.max(1);
     for attempt in 0..tries {
-        let out = match Command::new(cli)
+        let out = match crate::host::wrap(Command::new(cli))
             .args(["scan", "--ndjson"])
             .args(paths)
             .stdin(Stdio::null())

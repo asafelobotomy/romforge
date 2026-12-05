@@ -1,0 +1,92 @@
+# romforge as a Flatpak, on the GNOME runtime (WebKitGTK 4.1 for Tauri). Built in CI
+# (.github/workflows/flatpak.yml) and attached to each release as romforge.flatpak. The crates
+# and npm packages come from cargo-sources.json and node-sources.json, which prepare.sh writes
+# from Cargo.lock and app/package-lock.json (flatpak-builder builds offline). The tray needs
+# libayatana-appindicator (Flathub's shared module, copied under shared-modules/).
+# The Flatpak's app ID is io.github.asafelobotomy.romforge (Flathub takes no new dev.* IDs
+# without the domain); the AUR package keeps dev.romforge.app.
+app-id: io.github.asafelobotomy.romforge
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node22
+command: romforge-app
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Game pads (the controller mode reads them through evdev; --device=input needs flatpak 1.15.6).
+  - --device=all
+  # ROM collections, BIOS files and emulator folders live anywhere under the home folder.
+  - --filesystem=home
+  # uQ's theme (tokens.json). The folder above theme/: uqd swaps theme/ on every change.
+  - --filesystem=~/.local/state/uq:ro
+  # The tray icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Emulators, RetroArch cores, oysterAV/ClamAV and uqctl are found in the host's system folders
+  # (seen under /run/host) and in its Flatpak installation, and started on the host through
+  # flatpak-spawn --host (crates/romforge-core/src/host.rs).
+  - --filesystem=host-os:ro
+  - --filesystem=/var/lib/flatpak/app:ro
+  - --talk-name=org.freedesktop.Flatpak
+# Libraries in /app/lib (older flatpak-builders default CMake to lib64, off the library path).
+build-options:
+  libdir: /app/lib
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/man
+  - '*.la'
+  - '*.a'
+modules:
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  - name: romforge
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+      env:
+        CARGO_HOME: /run/build/romforge/cargo
+        CARGO_NET_OFFLINE: 'true'
+        npm_config_cache: /run/build/romforge/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+        XDG_CACHE_HOME: /run/build/romforge/flatpak-node/cache
+    build-commands:
+      - cd app && npm ci --offline --no-audit --no-fund
+      - cd app && npm run build
+      - cargo build --offline --release -p romforge-cli -p romforge-provider
+      # What `tauri build` adds: the web UI served from inside the binary, not a dev server.
+      - cargo build --offline --release -p romforge-app --features tauri/custom-protocol
+      - install -Dm755 -t /app/bin target/release/romforge-app target/release/romforge-cli target/release/romforge-provider
+      - |
+        id=io.github.asafelobotomy.romforge
+        install -d /app/share/applications
+        printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=romforge' \
+          'Comment=Identify, tidy and play your ROM collection' 'Exec=romforge-app' "Icon=$id" \
+          'Categories=Game;' 'Terminal=false' 'StartupWMClass=dev.romforge.app' \
+          > /app/share/applications/$id.desktop
+        sed -e "s|<id>dev.romforge.app</id>|<id>$id</id>|" \
+            -e "s|<launchable type=\"desktop-id\">romforge.desktop</launchable>|<launchable type=\"desktop-id\">$id.desktop</launchable>|" \
+            -e "s|<icon type=\"stock\">romforge</icon>|<icon type=\"stock\">$id</icon>|" \
+          packaging/dev.romforge.app.metainfo.xml | install -Dm644 /dev/stdin /app/share/metainfo/$id.metainfo.xml
+        for size in 32 64 128 256; do
+          install -Dm644 app/src-tauri/icons/${size}x${size}.png /app/share/icons/hicolor/${size}x${size}/apps/$id.png
+        done
+        install -Dm644 app/src-tauri/icons/romforge.svg /app/share/icons/hicolor/scalable/apps/$id.svg
+        install -Dm644 LICENSE /app/share/licenses/$id/LICENSE
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - app/node_modules
+          - app/dist
+          - .flatpak-builder
+          - packaging/flatpak
+      - cargo-sources.json
+      - node-sources.json
