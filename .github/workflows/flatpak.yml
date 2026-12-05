@@ -21,7 +21,7 @@ permissions:
 
 env:
   APP_ID: io.github.asafelobotomy.romforge
-  BUNDLE: romforge.flatpak.flatpak
+  BUNDLE: romforge.flatpak
 
 jobs:
   flatpak:
