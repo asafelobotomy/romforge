@@ -34,6 +34,6 @@ pkgbase = romforge
 	conflicts = uq<0.3.41
 	options = !lto
 	source = romforge-0.23.0.tar.gz::https://github.com/asafelobotomy/romforge/archive/refs/tags/v0.23.0.tar.gz
-	sha256sums = d7d02071adc1983b89354a5ec544b030fab8428e19b4e7655fab8535a020d799
+	sha256sums = 3083ec54c7e93df0b0e28de2a9657ffa0fc6eabbd75c83816df7e60e4e2447e7
 
 pkgname = romforge
