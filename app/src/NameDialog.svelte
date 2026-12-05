@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { run } from "./jobs.svelte.js";
 
   // Search's "Name as suggested": the selected rows that need naming, each
@@ -67,7 +68,7 @@
           </li>
         {/each}
       </ul>
-      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      {#if error}<ErrorLine text={error} cls="error" />{/if}
       <div class="actions">
         <button onclick={() => (open = false)} disabled={!!busy}>Close</button>
         <button class="primary" onclick={name} disabled={!n || !!busy}>{busy || `Name ${n}`}</button>
@@ -82,5 +83,4 @@
   .choices li.weak { color: var(--muted); }
   .file, .to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sys, .band { color: var(--muted); font-size: 0.75rem; }
-  .error { color: var(--bad); }
 </style>

@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open as pickFile } from "@tauri-apps/plugin-dialog";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -128,7 +129,7 @@
         </dl>
         {#each plan.notes as n}<p class="hint">{n}</p>{/each}
       {/if}
-      {#if patchError}<p class="err" role="alert">{patchError}</p>{/if}
+      {#if patchError}<ErrorLine text={patchError} />{/if}
       <div class="actions">
         <span class="spacer"></span>
         <button onclick={() => (open = false)} disabled={!!busy}>Close</button>

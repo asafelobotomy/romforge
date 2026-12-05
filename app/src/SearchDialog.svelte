@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { edit, run as runJob } from "./jobs.svelte.js";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -286,7 +287,7 @@
         <label class="toggle"><input type="checkbox" bind:checked={noOverwrite} /> Do not overwrite existing data</label>
       </section>
 
-      {#if qError}<p class="err" role="alert">{qError}</p>{/if}
+      {#if qError}<ErrorLine text={qError} />{/if}
       <div class="actions">
         <button onclick={() => step(1)} disabled={qi >= queue.length - 1 || !!busy}>Skip</button>
         <span class="spacer"></span>

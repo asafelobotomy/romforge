@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open as pickFiles } from "@tauri-apps/plugin-dialog";
 
@@ -80,7 +81,7 @@
     <span class="flabel">No-Intro's DATs</span>
     <p class="hint">Asks No-Intro which DATs exist for the platforms romforge knows, and compares them with yours. It downloads nothing: Download DATs refreshes the mirror's, the others come from No-Intro's download page.</p>
     <button onclick={check} disabled={!!busy || checking}>{checking ? "Asking…" : "Check for newer DATs"}</button>
-    {#if failure}<p class="err" role="alert">{failure}</p>{/if}
+    {#if failure}<ErrorLine text={failure} />{/if}
     {#if status}
       {#if shown.length}
         <ul>

@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import SortButton from "./SortButton.svelte";
   import { sorted } from "./sort.js";
   import { basename } from "./lib.js";
@@ -90,7 +91,7 @@
           </details>
         {/if}
       {/if}
-      {#if failure}<p class="err" role="alert">{failure}</p>{/if}
+      {#if failure}<ErrorLine text={failure} />{/if}
       <div class="actions">
         <span class="spacer"></span>
         <button onclick={() => (open = false)} disabled={!!busy}>Don't scan</button>

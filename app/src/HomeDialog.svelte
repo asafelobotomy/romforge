@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open as pickFolder } from "@tauri-apps/plugin-dialog";
   import Wordmark from "./Wordmark.svelte";
@@ -65,7 +66,7 @@
       {#if existing}
         <p class="hint">Your current library (its database, art and downloaded databases) moves into it. Your ROMs stay where they are until you import them.</p>
       {/if}
-      {#if homeError}<p class="err" role="alert">{homeError}</p>{/if}
+      {#if homeError}<ErrorLine text={homeError} />{/if}
       <div class="actions">
         <button onclick={() => (open = false)} disabled={creating} title="Continue without a RomForge folder; you can create one later in Settings">Not now</button>
         <span class="spacer"></span>

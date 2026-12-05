@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import BiosSetting from "./BiosSetting.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open as pickFolder } from "@tauri-apps/plugin-dialog";
@@ -353,7 +354,7 @@
       {/if}
       </div>
 
-      {#if settingsError}<p class="err" role="alert">{settingsError}</p>{/if}
+      {#if settingsError}<ErrorLine text={settingsError} />{/if}
       <div class="actions">
         <button onclick={() => (open = false)}>Cancel</button>
         <button class="primary" onclick={saveSettings}>Save</button>

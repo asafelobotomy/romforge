@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import SortButton from "./SortButton.svelte";
   import Batches from "./Batches.svelte";
@@ -97,7 +98,7 @@
       {/if}
     </div>
     <Batches kind="organize" {busy} {run} done={(m) => { note = m; replan(); return load(); }} />
-    {#if planError}<p class="err" role="alert">{planError}</p>{/if}
+    {#if planError}<ErrorLine text={planError} />{/if}
     {#if plan}
       <p class="meta">Nothing has moved yet. {plan.moves.length} files would move; {plan.skipped.length} stay where they are.</p>
       <table>

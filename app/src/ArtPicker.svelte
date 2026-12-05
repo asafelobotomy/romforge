@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { edit } from "./jobs.svelte.js";
   import { artSrc } from "./lib.js";
@@ -104,7 +105,7 @@
           </details>
         {/if}
       {/if}
-      {#if failure}<p class="err" role="alert">{failure}</p>{/if}
+      {#if failure}<ErrorLine text={failure} />{/if}
       <div class="actions">
         <span class="spacer"></span>
         <button onclick={() => (open = false)} disabled={!!busy}>Close</button>
