@@ -21,4 +21,7 @@ export const UI_ICONS = {
   box3d: "M8 3h12v16H8z M8 3L5 5v16l3-2 M5 21h12l3-2",
   banner: "M3 7h18v10H3z M6 12h5",
   folder: "M3 6.5h6l2 2h10V19H3z",
+  // uQ's "Copy to clipboard" (uq-copy): two sheets, and the tick it shows after a copy.
+  copy: "M14.5 6V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h1 M8.5 8.5h11.5v11.5H8.5z",
+  copied: "M6 12.5l4.5 4.5L18 7.5",
 };

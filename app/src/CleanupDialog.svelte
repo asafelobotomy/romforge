@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import SortButton from "./SortButton.svelte";
   import Batches from "./Batches.svelte";
@@ -193,7 +194,7 @@
         {/if}
       {/if}
       <Batches kind="cleanup" {busy} {run} done={(m) => { note = m; open = false; return load(); }} />
-      {#if cleanError}<p class="err" role="alert">{cleanError}</p>{/if}
+      {#if cleanError}<ErrorLine text={cleanError} />{/if}
       <div class="actions">
         {#if cleanBatches.length}
           {#if confirmCleanUndo}

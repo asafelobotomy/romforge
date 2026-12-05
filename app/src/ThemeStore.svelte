@@ -1,4 +1,6 @@
 <script>
+  import CopyButton from "./CopyButton.svelte";
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { run } from "./jobs.svelte.js";
@@ -62,7 +64,7 @@
     <div class="dialog wide-dialog" role="dialog" aria-modal="true" aria-labelledby="store-title">
       <h2 id="store-title">Get themes</h2>
       <p class="hint">Themes made by the community, from <a href="https://github.com/asafelobotomy/romforge-themes" onclick={(e) => (e.preventDefault(), openUrl("https://github.com/asafelobotomy/romforge-themes"))}>romforge-themes</a>. Each is checked before it goes in, and keeps its own licence.</p>
-      {#if error}<p class="hint bad">{error}</p>{/if}
+      {#if error}<ErrorLine text={error} cls="hint bad" />{/if}
       {#if list && !list.themes.length}<p class="hint">No themes in the list yet.</p>{/if}
       {#each list?.themes ?? [] as t (t.id)}
         <article class="theme">
@@ -99,7 +101,7 @@
                 {:else if t.status.state === "taken"}
                   <span class="hint">A theme of yours (or a built-in one) already has this name.</span>
                 {:else}
-                  <span class="hint bad">Can't be installed: {t.status.problem}</span>
+                  <span class="hint bad">Can't be installed: {t.status.problem}<CopyButton text={`${t.id}: can't be installed: ${t.status.problem}`} /></span>
                 {/if}
               </div>
             {/if}

@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { flagged, act, showFlagged } from "./threats.svelte.js";
 
   // Flagged files: what the antivirus found as a scan or BIOS import first
@@ -24,7 +25,7 @@
         The antivirus flagged these when romforge first looked at them. Quarantine moves a file out of reach (into oysterAV's quarantine when oysterAV is installed,
         else romforge's own); Allow lets a false alarm into your library at the next scan.
       </p>
-      {#if flagged.error}<p class="err">{flagged.error}</p>{/if}
+      {#if flagged.error}<ErrorLine text={flagged.error} />{/if}
       {#if flagged.list.length}
         <ul class="list">
           {#each flagged.list as t (t.id)}

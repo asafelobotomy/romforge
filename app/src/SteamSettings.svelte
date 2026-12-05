@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
 
   // Settings → Steam (stage 2, step 7): romforge as one non-Steam game,
@@ -94,12 +95,11 @@
     {/if}
   {/if}
   {#if message}<p class="hint">{message}</p>{/if}
-  {#if error}<p class="hint bad">{error}</p>{/if}
+  {#if error}<ErrorLine text={error} cls="hint bad" />{/if}
 </section>
 
 <style>
   .plan { padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
   .plan ul { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.8rem; }
   .warn { color: var(--warn); }
-  .bad { color: var(--bad); }
 </style>

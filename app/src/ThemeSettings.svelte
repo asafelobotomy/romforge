@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { theme, loadThemes, pickTheme, themeChoices, withTheme } from "./fullscreen/theme.svelte.js";
   import ThemeStore from "./ThemeStore.svelte";
@@ -60,7 +61,7 @@
       </p>
     {/if}
     {#each refused as t}
-      <p class="hint bad">{t.id}: {t.problem}</p>
+      <ErrorLine text={`${t.id}: ${t.problem}`} cls="hint bad" />
     {/each}
   </section>
 {/if}
@@ -68,5 +69,4 @@
 
 <style>
   .grid { display: grid; grid-template-columns: auto minmax(10rem, 18rem); gap: 0.35rem 0.8rem; align-items: center; margin: 0.3rem 0; }
-  .bad { color: var(--bad); }
 </style>

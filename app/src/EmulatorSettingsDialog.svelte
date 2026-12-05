@@ -1,4 +1,5 @@
 <script>
+  import ErrorLine from "./ErrorLine.svelte";
   import GameDataPanel from "./GameDataPanel.svelte";
   import SavesPanel from "./SavesPanel.svelte";
   import BackupPanel from "./BackupPanel.svelte";
@@ -276,7 +277,7 @@
       {/if}
       </div>
 
-      {#if error}<p class="err" role="alert">{error}</p>{/if}
+      {#if error}<ErrorLine text={error} />{/if}
       <div class="actions">
         <button onclick={() => (open = false)}>Cancel</button>
         <button class="primary" onclick={save}>Save</button>
