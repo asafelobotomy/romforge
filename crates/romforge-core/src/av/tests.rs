@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::clamav::read;
-use super::{State, owner, without};
+use super::{State, chunks, owner, without};
 
 #[test]
 fn clamav_found_lines_name_the_file_and_the_threat() {
@@ -52,4 +52,19 @@ fn a_drop_without_its_flagged_files_keeps_the_rest() {
     assert_eq!(without(std::slice::from_ref(&drop), &[]), vec![drop.clone()]);
     let all: Vec<PathBuf> = super::files_under(std::slice::from_ref(&drop));
     assert_eq!(all.len(), 3);
+}
+
+#[test]
+fn runs_hold_a_few_gigabytes_or_two_hundred_files_and_at_least_one() {
+    let files: Vec<PathBuf> = (0..450).map(|i| PathBuf::from(format!("/r/{i:03}"))).collect();
+    let small = chunks(&files, |_| 1);
+    assert_eq!(small.iter().map(|c| c.len()).collect::<Vec<_>>(), [200, 200, 50]);
+    let big = chunks(&files[..5], |_| 3 << 30);
+    assert_eq!(big.iter().map(|c| c.len()).collect::<Vec<_>>(), [1, 1, 1, 1, 1]);
+    let mixed = chunks(
+        &files[..4],
+        |p| if p.ends_with("001") { 5 << 30 } else { 1 << 30 },
+    );
+    assert_eq!(mixed.iter().map(|c| c.len()).collect::<Vec<_>>(), [1, 1, 2]);
+    assert!(chunks(&[], |_| 1).is_empty());
 }

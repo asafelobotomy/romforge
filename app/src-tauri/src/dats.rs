@@ -123,14 +123,14 @@ pub async fn download_dats(
                     })
                     .collect::<Result<Vec<_>, _>>()?;
                 let cancel = job.cancel.clone();
-                let progress = |n, total| job.count(n, total, format!("{n} of {total} DATs"));
+                let progress = |s| job.step(s);
                 lib.download_systems_with(&keys, extras, &cancel, progress, |key, source, r| {
                     count(key, source, r)
                 })?;
             }
             None => {
                 let cancel = job.cancel.clone();
-                let progress = |n, total| job.count(n, total, format!("{n} of {total} DATs"));
+                let progress = |s| job.step(s);
                 lib.download_all_with(extras, &cancel, progress, count)?;
             }
         }

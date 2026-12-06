@@ -38,7 +38,9 @@
    search (`uq/osk.rs`), and the antivirus
    (`av.rs`): oysterAV's `oyst-cli`, else ClamAV's `clamdscan`/`clamscan`,
    which look at downloads, at files a scan or BIOS import sees for the
-   first time, and at what romforge keeps when asked. A scan never moves,
+   first time, and at what romforge keeps when asked (and `oyst-cli job
+   cancel`, to stop romforge's own oysterAV scan when the user stops the
+   job). A scan never moves,
    renames or deletes what they flag; only the user's Quarantine, Restore
    or Delete on a flagged file does (`av/vault.rs`).
    In the Flatpak build every one of these programs is found in the host's

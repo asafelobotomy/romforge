@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::Error;
+use crate::job::Cancel;
 use crate::scan::Stamp;
 
 /// One file the antivirus flagged.
@@ -114,12 +115,19 @@ fn threat_at(conn: &Connection, path: &str) -> Result<Option<(Threat, Stamp)>, E
 /// Look at the `files` not looked at before (or changed since), as
 /// Settings' `mode` says (`off`: `None`). `None` too when every file was
 /// already known clean: nothing to say. `progress(done, all)` as the
-/// antivirus goes.
+/// antivirus goes; once `cancel` is set the run stops and this is
+/// `Err(Cancelled)`.
+///
+/// What each run says is written as it ends: inside a transaction (a
+/// scan's), that is committed and the transaction goes on, so a stop or a
+/// crash keeps the files already looked at and the write lock is let go
+/// between runs.
 pub fn check(
     conn: &Connection,
     files: &[PathBuf],
     mode: &str,
-    progress: impl FnMut(usize, usize),
+    cancel: &Cancel,
+    mut progress: impl FnMut(usize, usize),
 ) -> Result<Option<AvCheck>, Error> {
     if mode == "off" {
         return Ok(None);
@@ -171,54 +179,27 @@ pub fn check(
             Some(engine) => {
                 out.engine = Some(engine.name().to_owned());
                 let state = if mode == "warn" { "warned" } else { "held" };
-                for (chunk, v) in super::scan_chunks(&engine, &todo, progress) {
-                    if v.state == super::State::Error {
-                        out.unchecked += chunk.len();
-                        out.error.get_or_insert(v.detail);
-                        continue;
-                    }
-                    out.checked += chunk.len();
+                let all = todo.len();
+                let mut done = 0;
+                for chunk in super::chunks(&todo, |p| stamps[p].size) {
                     let paths: Vec<&Path> = chunk.iter().map(PathBuf::as_path).collect();
-                    let mut hits: Vec<(&Path, &str)> = Vec::new();
-                    for f in &v.findings {
-                        if let Some(owner) = super::owner(&f.path, &paths)
-                            && !hits.iter().any(|(p, _)| *p == owner)
-                        {
-                            hits.push((owner, &f.threat));
-                        }
+                    let n = chunk.len();
+                    let v = engine.scan_watched(&paths, cancel, &mut |pct| {
+                        progress(done + (pct / 100.0 * n as f64) as usize, all)
+                    });
+                    cancel.check()?;
+                    done += n;
+                    if v.state == super::State::Error {
+                        out.unchecked += n;
+                        out.error.get_or_insert(v.detail);
+                    } else {
+                        out.checked += n;
+                        record(conn, &engine, state, &paths, &v, &stamps, &mut flagged)?;
                     }
-                    for p in &paths {
-                        let s = stamps[*p];
-                        let key = p.to_string_lossy();
-                        match hits.iter().find(|(h, _)| h == p) {
-                            Some((_, threat)) => {
-                                conn.execute(
-                                    concat!(
-                                        "INSERT OR REPLACE INTO av_threats
-                                         (path, disk_size, mtime, threat, engine, found_at, state)
-                                         VALUES (?1, ?2, ?3, ?4, ?5, ",
-                                        crate::db::now!(),
-                                        ", ?6)"
-                                    ),
-                                    params![key, s.size, s.mtime, threat, engine.name(), state],
-                                )?;
-                                conn.execute("DELETE FROM av_checked WHERE path = ?1", [&key])?;
-                                flagged.push(key.into_owned());
-                            }
-                            None => {
-                                conn.execute(
-                                    concat!(
-                                        "INSERT OR REPLACE INTO av_checked
-                                         (path, disk_size, mtime, engine, checked_at)
-                                         VALUES (?1, ?2, ?3, ?4, ",
-                                        crate::db::now!(),
-                                        ")"
-                                    ),
-                                    params![key, s.size, s.mtime, engine.name()],
-                                )?;
-                            }
-                        }
+                    if !conn.is_autocommit() {
+                        conn.execute_batch("COMMIT; BEGIN IMMEDIATE")?;
                     }
+                    progress(done, all);
                 }
             }
         }
@@ -231,4 +212,57 @@ pub fn check(
         }
     }
     Ok(Some(out))
+}
+
+/// Write what the antivirus said about one run's `paths`.
+fn record(
+    conn: &Connection,
+    engine: &super::Engine,
+    state: &str,
+    paths: &[&Path],
+    v: &super::Verdict,
+    stamps: &std::collections::HashMap<PathBuf, Stamp>,
+    flagged: &mut Vec<String>,
+) -> Result<(), Error> {
+    let mut hits: Vec<(&Path, &str)> = Vec::new();
+    for f in &v.findings {
+        if let Some(owner) = super::owner(&f.path, paths)
+            && !hits.iter().any(|(p, _)| *p == owner)
+        {
+            hits.push((owner, &f.threat));
+        }
+    }
+    for p in paths {
+        let s = stamps[*p];
+        let key = p.to_string_lossy();
+        match hits.iter().find(|(h, _)| h == p) {
+            Some((_, threat)) => {
+                conn.execute(
+                    concat!(
+                        "INSERT OR REPLACE INTO av_threats
+                             (path, disk_size, mtime, threat, engine, found_at, state)
+                             VALUES (?1, ?2, ?3, ?4, ?5, ",
+                        crate::db::now!(),
+                        ", ?6)"
+                    ),
+                    params![key, s.size, s.mtime, threat, engine.name(), state],
+                )?;
+                conn.execute("DELETE FROM av_checked WHERE path = ?1", [&key])?;
+                flagged.push(key.into_owned());
+            }
+            None => {
+                conn.execute(
+                    concat!(
+                        "INSERT OR REPLACE INTO av_checked
+                             (path, disk_size, mtime, engine, checked_at)
+                             VALUES (?1, ?2, ?3, ?4, ",
+                        crate::db::now!(),
+                        ")"
+                    ),
+                    params![key, s.size, s.mtime, engine.name()],
+                )?;
+            }
+        }
+    }
+    Ok(())
 }

@@ -3232,6 +3232,25 @@ opens Flagged files at once: Quarantine (oysterAV's vault via `oyst-cli
 quarantine add`, else `.romforge-quarantine/`), Restore, Delete, Allow;
 `romforge-cli threats` is the same. Detail in GUIDE.md ("oysterAV").
 
+*Stalled Refresh (2026-12-06, fixed).* The first Refresh after this came
+in sat at "88 of 88 files" for about 20 minutes: every file was new to the
+antivirus, all 88 archives (31 GB) went to oysterAV in one run, progress
+was only reported when a run ended, Stop wasn't heard until then, and the
+verdicts were committed only with the whole scan (a stop or quit threw them
+away). Now runs are at most 200 files or 4 GiB, oysterAV's progress lines
+move the count and the bar, each run is committed as it ends, and Stop
+stops oysterAV's scan (`oyst-cli job cancel`).
+
+*Stalled DAT download (2026-12-06, fixed).* "Downloading DATs" sat at 105
+of 264 for many minutes: the count was by source, and one system's TOSEC
+source is hundreds of DATs (Commodore C64's alone), each its own commit,
+and each commit synced the database to a busy hard disk (btrfs, about half
+a second each). Now the count moves within a TOSEC pack and the database
+syncs at checkpoints only (`synchronous = NORMAL`). Stop still waits for
+the system's TOSEC DATs to finish: stopping inside one would need a "this
+release is all in" marker, as the skip check only asks whether any DAT of
+it is there.
+
 ## Auto-identify (2026-12-06, built)
 
 Asked for by the owner: name unidentified files on their own where many

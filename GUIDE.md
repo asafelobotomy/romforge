@@ -70,7 +70,12 @@ because DAT-o-MATIC only hands DATs out through its download form. Disc
 systems (`[redump]`) get Redump's game and BIOS DATs from redump.org. Home
 computers (`[tosec]`) get TOSEC's DATs from the latest pack on
 [tosecdev.org](https://www.tosecdev.org) (one ~100 MB download, skipped once
-that release is imported). `--extras` adds libretro's ROM hack and homebrew
+that release is imported; one system's share can be hundreds of DATs, so
+the app's progress counts them inside the pack: "105 of 264 DATs; TOSEC
+Commodore C64: 120 of 480"). The database syncs to disk at checkpoints, not
+on every commit (`synchronous = NORMAL` with WAL: a crash loses nothing, a
+power cut at most the last commits), so the commit per DAT stays cheap on a
+hard disk. `--extras` adds libretro's ROM hack and homebrew
 DATs (`[hacks]`, `[homebrew]`). Run it again to update; an unchanged DAT is
 left alone. Downloads are spaced
 out per site and never saved to disk; the DAT ends up in the database.
@@ -430,9 +435,16 @@ running); with neither, nothing is checked and romforge says so.
 
 *Imports.* The first time a scan, Refresh or BIOS import sees a file (or
 sees it changed), the antivirus looks at it once the folder has been read
-(progress: "checking for malware: n of m files"). A file found clean is
-remembered by its size and modification time (`av_checked`) and not looked
-at again. What happens to a flagged one is Settings → Online sources →
+(progress: "checking for malware: n of m files", the bar following it). A
+file found clean is remembered by its size and modification time
+(`av_checked`) and not looked at again. A library's first check can take a
+while (oysterAV runs ClamAV file by file: about 20 minutes for 90 archives
+of 31 GB), so the files go to the antivirus in runs of at most 200 files or
+4 GiB; oysterAV's own progress lines move the count within a run, each
+run's verdicts are committed as it ends (the scan's write lock is let go
+between runs), and Stop asks oysterAV to stop (`oyst-cli job cancel`, the
+run ended 20 s later if it hasn't) and keeps what was already looked at,
+so the next scan asks only about the rest. What happens to a flagged one is Settings → Online sources →
 **Check new games and BIOS files for malware** (`romforge-cli settings
 --scan-imports block|warn|off`): **block** (the default) holds it out of
 the library (and out of a BIOS import, the rest of the drop going ahead)

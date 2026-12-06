@@ -192,6 +192,8 @@ impl ScanProgress {
     pub fn step(&self) -> crate::job::Step {
         let folders = self.folders.max(1) as u64;
         let within = match self.disk_total {
+            // The malware check, after hashing: its own files fill the bar.
+            _ if self.av_total > 0 => 1000 * self.av_done.min(self.av_total) as u64 / self.av_total as u64,
             0 if self.units_total > 0 => 1000 * self.units_done as u64 / self.units_total as u64,
             0 => 0,
             t => 1000 * self.disk_done.min(t) / t,

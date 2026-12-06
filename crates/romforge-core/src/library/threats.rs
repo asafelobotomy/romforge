@@ -35,7 +35,7 @@ impl Library {
         progress: impl FnMut(usize, usize),
     ) -> Result<Option<AvCheck>, Error> {
         let mode = crate::settings::load(&self.conn)?.scan_imports;
-        record::check(&self.conn, files, &mode, progress)
+        record::check(&self.conn, files, &mode, &crate::job::Cancel::default(), progress)
     }
 
     /// A BIOS drop as the antivirus leaves it: `paths` without the files
