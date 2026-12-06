@@ -53,7 +53,7 @@
   let shown = $state({ jobs: false, preview: false, runopts: false, home: false, settings: false, emu: false, clean: false, search: false, naming: false, patch: false, picker: false, play: false });
   reportTo((e) => (error = e), (n) => (note = n));
 
-  let lib = $state({ platforms: [], rows: [] });
+  let lib = $state.raw({ platforms: [], rows: [] }); // replaced whole, never changed: no proxy per row
   let platform = $state("*"); // "*" all, "" unidentified, else system key
   let filter = $state("");
   let selected = $state(null); // row id: the one Details shows

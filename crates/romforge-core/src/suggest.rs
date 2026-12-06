@@ -21,6 +21,7 @@ use crate::{Error, titles, view};
 mod aliases;
 mod assess;
 mod facts;
+mod names;
 mod sure;
 #[cfg(test)]
 mod tests;
@@ -29,7 +30,7 @@ pub(crate) use facts::verified_copy;
 pub use sure::{MIN_FACTS, because, sure};
 
 use assess::assess;
-use facts::{applies, by_serial, dat_names, facts};
+use facts::{applies, by_serial, facts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -156,7 +157,7 @@ type Names = (BTreeMap<String, Vec<i64>>, titles::TitleIndex);
 /// Suggestions for many rows, keeping each set of systems' title index.
 #[derive(Default)]
 pub struct Suggester {
-    indexes: BTreeMap<Vec<i64>, Names>,
+    indexes: BTreeMap<Vec<i64>, std::sync::Arc<Names>>,
     /// Folders and archives listed for patches, once each.
     patches: crate::patch::PatchFinder,
     aliases: Option<aliases::Aliases>,
@@ -181,11 +182,10 @@ impl Suggester {
     ) -> Result<Vec<Suggestion>, Error> {
         let f = facts(conn, d, text, system, &mut self.patches)?;
         if !self.indexes.contains_key(&f.systems) {
-            let names = dat_names(conn, &f.systems)?;
-            let index = titles::TitleIndex::new(names.keys().cloned());
-            self.indexes.insert(f.systems.clone(), (names, index));
+            let names = names::names_for(conn, &f.systems)?;
+            self.indexes.insert(f.systems.clone(), names);
         }
-        let (names, index) = &self.indexes[&f.systems];
+        let (names, index) = &*self.indexes[&f.systems];
         let aliased = match self.aliases.as_mut() {
             Some(a) => aliases::dat_titles(a, &f.systems, &f.text, names, index)?,
             None => BTreeMap::new(),

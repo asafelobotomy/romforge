@@ -16,7 +16,7 @@
 
   let summary = $state({ files_by_status: [], dats: [] });
   let datId = $state(null);
-  let datGames = $state([]);
+  let datGames = $state.raw([]); // a whole DAT, replaced whole
   let gameFilter = $state("all");
   let extras = $state(false);
 

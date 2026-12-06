@@ -14,7 +14,7 @@
   // contradicts and no other game fits as well. The rest say why.
   let { open = $bindable(false), note = $bindable(""), call, load } = $props();
   let busy = $state("");
-  let items = $state([]);
+  let items = $state.raw([]);
   let ticked = $state({});
   let error = $state("");
   let auto = $state(false);
