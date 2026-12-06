@@ -26,6 +26,21 @@ pub fn download_with(
 ) -> Result<u64, Error> {
     let url = req.url;
     let err = |m: String| Error::Http(format!("{}: {m}", short(url)));
+    if req.body.is_none() {
+        let mut follow = |done, total| {
+            progress(done, total);
+            super::watch::report(done, total)
+        };
+        if let Some(handed) = super::hauler::fetch(url, &req.headers, to, &mut follow) {
+            handed?;
+            let size = std::fs::metadata(to)?.len();
+            if size > max {
+                let _ = std::fs::remove_file(to);
+                return Err(err(format!("more than the {max} bytes allowed")));
+            }
+            return Ok(size);
+        }
+    }
     let _one = one_at_a_time(url);
     let mut response = respond(req)?.ok_or_else(|| err("HTTP 404".into()))?;
     let total = response

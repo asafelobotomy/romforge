@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.25.0" date="2026-12-06">
+      <description><p>Big downloads (emulators, cores, AppImages, the external database, trailers) go through Hauler, uQ's download manager, when it is installed and takes app downloads. They show in Hauler's list as from romforge, and stopping them in romforge stops them in Hauler. Without Hauler, romforge downloads as before.</p></description>
+    </release>
     <release version="0.24.0" date="2026-12-06">
       <description><p>Auto-identify names unidentified files where at least three facts agree, one read from the file, and none contradicts. Refresh's first malware check shows its progress, can be stopped and keeps what it checked; downloading DATs counts the DATs inside a TOSEC pack and saves them faster on hard disks.</p></description>
     </release>
