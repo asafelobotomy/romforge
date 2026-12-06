@@ -28,7 +28,10 @@ pub fn ended_message(e: &Ended) -> Option<(String, String)> {
 /// Send a notification and log it; never fails.
 pub async fn send(conn: &zbus::Connection, summary: &str, body: &str) {
     eprintln!("romforge-provider: {summary}: {body}");
-    let hints: std::collections::HashMap<&str, zbus::Variant> = Default::default();
+    // Every notification here is a game that failed: the error sound (uQ's packs, or the
+    // sound theme's).
+    let hints: std::collections::HashMap<&str, zbus::Variant> =
+        [("sound-name", zbus::Variant::from("dialog-error"))].into();
     let _ = conn
         .call_method(
             Some("org.freedesktop.Notifications"),
