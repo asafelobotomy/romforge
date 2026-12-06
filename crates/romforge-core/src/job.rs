@@ -86,6 +86,12 @@ pub(crate) fn stop_asked() -> bool {
     WATCHED.with(|w| w.borrow().is_set())
 }
 
+/// The flag of the job this thread is reading for (none outside
+/// [`watching`]): for work that takes a [`Cancel`], such as the antivirus.
+pub(crate) fn watched() -> Cancel {
+    WATCHED.with(|w| w.borrow().clone())
+}
+
 /// [`stop_asked`] as `Err(Error::Cancelled)`.
 pub(crate) fn check_stop() -> Result<(), Error> {
     if stop_asked() {

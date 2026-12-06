@@ -35,13 +35,18 @@ impl Library {
         progress: impl FnMut(usize, usize),
     ) -> Result<Option<AvCheck>, Error> {
         let mode = crate::settings::load(&self.conn)?.scan_imports;
-        record::check(&self.conn, files, &mode, &crate::job::Cancel::default(), progress)
+        record::check(&self.conn, files, &mode, &crate::job::watched(), progress)
     }
 
     /// A BIOS drop as the antivirus leaves it: `paths` without the files
-    /// it holds back, and what it said.
-    pub(crate) fn bios_av(&self, paths: &[PathBuf]) -> Result<(Vec<PathBuf>, Option<AvCheck>), Error> {
-        let check = self.av_check(&crate::av::files_under(paths), |_, _| {})?;
+    /// it holds back, and what it said. `progress(done, all)` as the
+    /// antivirus goes (files it already found clean are not counted).
+    pub(crate) fn bios_av(
+        &self,
+        paths: &[PathBuf],
+        progress: impl FnMut(usize, usize),
+    ) -> Result<(Vec<PathBuf>, Option<AvCheck>), Error> {
+        let check = self.av_check(&crate::av::files_under(paths), progress)?;
         let held = check.as_ref().map(AvCheck::held).unwrap_or_default();
         Ok((crate::av::without(paths, &held), check))
     }

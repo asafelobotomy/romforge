@@ -2,6 +2,10 @@
 
 use crate::{Error, Library, emusettings, firmware, launch, obtain};
 
+/// What a BIOS import's progress names while the antivirus looks at the
+/// drop, in place of a file.
+const AV_STEP: &str = "Checking for malware";
+
 impl Library {
     /// Where to look for emulators and how to start them: the real
     /// environment, the RomForge folder's `Emulators/`, and Emulator
@@ -87,14 +91,16 @@ impl Library {
     }
 
     /// What importing the BIOS files in `paths` would do; nothing is written.
-    /// `progress(n, total, file)` before each file on disk is read.
+    /// `progress(n, total, file)` before each file on disk is read (and,
+    /// first, as the antivirus looks at files it hasn't found clean yet).
     pub fn firmware_import_plan(
         &self,
         paths: &[std::path::PathBuf],
         mut progress: impl FnMut(usize, usize, &std::path::Path),
     ) -> Result<firmware::ImportPlan, Error> {
         let (home, dir) = self.firmware_dirs()?;
-        let (paths, antivirus) = self.bios_av(paths)?;
+        let (paths, antivirus) =
+            self.bios_av(paths, |n, all| progress(n, all, std::path::Path::new(AV_STEP)))?;
         let plan = firmware::plan(&dir, home, &self.env()?, &paths, &mut progress)?;
         Ok(firmware::ImportPlan { antivirus, ..plan })
     }
@@ -110,7 +116,7 @@ impl Library {
         let (home, dir) = self.firmware_dirs()?;
         let move_originals = !crate::settings::load(&self.conn)?.bios_leave_in_place;
         let env = self.env()?;
-        let (paths, _) = self.bios_av(paths)?;
+        let (paths, _) = self.bios_av(paths, |n, all| progress(n, all, std::path::Path::new(AV_STEP)))?;
         firmware::apply(
             &self.conn,
             &dir,

@@ -1,6 +1,7 @@
-//! ClamAV, when oysterAV is not installed: `clamdscan --fdpass` (the
-//! daemon, signatures already loaded), else `clamscan` (loads them each
-//! run). Both print `<path>: <signature> FOUND` for each threat with
+//! ClamAV, when oysterAV is not installed: `clamdscan --fdpass
+//! --multiscan` (the daemon, signatures already loaded, several files at
+//! once on its threads), else `clamscan` (loads them each run, one file
+//! at a time). Both print `<path>: <signature> FOUND` for each threat with
 //! `--infected --no-summary`, and exit 0 clean, 1 threats found, 2 error.
 //! Files over ClamAV's own size limits are passed over by it, as ClamAV
 //! does everywhere.
@@ -79,7 +80,7 @@ pub fn scan(daemon: Option<&Path>, scanner: Option<&Path>, files: &[&Path]) -> V
     }
     let mut last = Verdict::error("ClamAV is not installed (clamscan not found)");
     if let Some(d) = daemon {
-        match run(d, &["--fdpass"], files) {
+        match run(d, &["--fdpass", "--multiscan"], files) {
             Some((code, out, err)) => {
                 let v = read(code, &out, &err);
                 if v.state != State::Error {

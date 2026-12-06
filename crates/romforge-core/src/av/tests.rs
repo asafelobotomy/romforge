@@ -55,16 +55,19 @@ fn a_drop_without_its_flagged_files_keeps_the_rest() {
 }
 
 #[test]
-fn runs_hold_a_few_gigabytes_or_two_hundred_files_and_at_least_one() {
-    let files: Vec<PathBuf> = (0..450).map(|i| PathBuf::from(format!("/r/{i:03}"))).collect();
+fn runs_hold_a_few_gigabytes_or_a_short_command_line_and_at_least_one() {
+    // 128 bytes a path with its separator: 1024 paths to a run.
+    let files: Vec<PathBuf> = (0..2500)
+        .map(|i| PathBuf::from(format!("/r/{i:0>124}")))
+        .collect();
     let small = chunks(&files, |_| 1);
-    assert_eq!(small.iter().map(|c| c.len()).collect::<Vec<_>>(), [200, 200, 50]);
+    assert_eq!(
+        small.iter().map(|c| c.len()).collect::<Vec<_>>(),
+        [1024, 1024, 452]
+    );
     let big = chunks(&files[..5], |_| 3 << 30);
     assert_eq!(big.iter().map(|c| c.len()).collect::<Vec<_>>(), [1, 1, 1, 1, 1]);
-    let mixed = chunks(
-        &files[..4],
-        |p| if p.ends_with("001") { 5 << 30 } else { 1 << 30 },
-    );
+    let mixed = chunks(&files[..4], |p| if p == files[1] { 5 << 30 } else { 1 << 30 });
     assert_eq!(mixed.iter().map(|c| c.len()).collect::<Vec<_>>(), [1, 1, 2]);
     assert!(chunks(&[], |_| 1).is_empty());
 }
