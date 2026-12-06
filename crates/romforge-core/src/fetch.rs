@@ -39,6 +39,7 @@ use crate::systems::System;
 
 mod dats;
 mod download;
+mod hauler;
 mod kinds;
 mod request;
 mod small;
