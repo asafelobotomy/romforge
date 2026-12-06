@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.24.0" date="2026-12-06">
+      <description><p>Auto-identify names unidentified files where at least three facts agree, one read from the file, and none contradicts. Refresh's first malware check shows its progress, can be stopped and keeps what it checked; downloading DATs counts the DATs inside a TOSEC pack and saves them faster on hard disks.</p></description>
+    </release>
     <release version="0.23.0" date="2026-12-05">
       <description><p>Builds for other distributions: a Flatpak (which starts your emulators on the system, outside its sandbox) and an AppImage attached to each release, both launch-tested in CI and following uQ's theme.</p></description>
     </release>
