@@ -84,3 +84,41 @@ fn missing_things_are_errors_not_panics() {
         State::Error
     );
 }
+
+#[test]
+fn progress_lines_reach_the_caller_as_they_come() {
+    let d = tempfile::tempdir().unwrap();
+    let cli = fake(
+        d.path(),
+        r#"echo '{"event":"progress","stage":"clamav","percent":40}'
+echo 'not json'
+echo '{"event":"progress","stage":"clamav","percent":250}'
+echo '{"event":"result","clean":true,"findings":[],"pack_errors":[]}'"#,
+    );
+    let mut seen = Vec::new();
+    let v = scan_watched(&cli, &[d.path()], T, 1, &Cancel::default(), &mut |p| seen.push(p));
+    assert_eq!(v.state, State::Clean);
+    assert_eq!(seen, [40.0, 100.0]);
+}
+
+#[test]
+fn a_stopped_job_stops_the_scan_in_oysterav() {
+    let d = tempfile::tempdir().unwrap();
+    let asked = d.path().join("cancel-asked");
+    let cli = fake(
+        d.path(),
+        &format!(
+            r#"if [ "$1" = job ]; then touch '{0}'; exit 0; fi
+echo '{{"event":"progress","stage":"clamav","percent":10}}'
+while [ ! -f '{0}' ]; do sleep 0.05; done
+exit 2"#,
+            asked.display()
+        ),
+    );
+    let cancel = Cancel::new();
+    let started = std::time::Instant::now();
+    let v = scan_watched(&cli, &[d.path()], T, 1, &cancel, &mut |_| cancel.cancel());
+    assert_eq!(v.state, State::Error);
+    assert!(asked.exists(), "oysterAV was asked to stop");
+    assert!(started.elapsed() < Duration::from_secs(10));
+}

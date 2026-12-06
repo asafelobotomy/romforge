@@ -430,9 +430,16 @@ running); with neither, nothing is checked and romforge says so.
 
 *Imports.* The first time a scan, Refresh or BIOS import sees a file (or
 sees it changed), the antivirus looks at it once the folder has been read
-(progress: "checking for malware: n of m files"). A file found clean is
-remembered by its size and modification time (`av_checked`) and not looked
-at again. What happens to a flagged one is Settings → Online sources →
+(progress: "checking for malware: n of m files", the bar following it). A
+file found clean is remembered by its size and modification time
+(`av_checked`) and not looked at again. A library's first check can take a
+while (oysterAV runs ClamAV file by file: about 20 minutes for 90 archives
+of 31 GB), so the files go to the antivirus in runs of at most 200 files or
+4 GiB; oysterAV's own progress lines move the count within a run, each
+run's verdicts are committed as it ends (the scan's write lock is let go
+between runs), and Stop asks oysterAV to stop (`oyst-cli job cancel`, the
+run ended 20 s later if it hasn't) and keeps what was already looked at,
+so the next scan asks only about the rest. What happens to a flagged one is Settings → Online sources →
 **Check new games and BIOS files for malware** (`romforge-cli settings
 --scan-imports block|warn|off`): **block** (the default) holds it out of
 the library (and out of a BIOS import, the rest of the drop going ahead)

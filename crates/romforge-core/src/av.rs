@@ -18,11 +18,15 @@ pub mod vault;
 use std::path::{Path, PathBuf};
 
 use crate::Error;
+use crate::job::Cancel;
 pub use crate::oysterav::{Finding, State, Verdict};
 
-/// Files handed to one scanner run: keeps the command line short and
-/// gives progress something to count.
+/// Files handed to one scanner run, at most: keeps the command line short.
 const CHUNK: usize = 200;
+/// Bytes handed to one scanner run, at most (a run holds at least one
+/// file): a library's first check is many runs of a few minutes each, so
+/// a stop waits for little and what was checked is kept as it goes.
+const CHUNK_BYTES: u64 = 4 << 30;
 
 /// The scanner romforge found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,10 +50,22 @@ impl Engine {
 
     /// Look at these files (absolute paths): one verdict for all of them.
     pub fn scan(&self, files: &[&Path]) -> Verdict {
+        self.scan_watched(files, &Cancel::default(), &mut |_| {})
+    }
+
+    /// [`Engine::scan`], telling `percent` how far it is (oysterAV says;
+    /// ClamAV doesn't) and stopping once `cancel` is set (oysterAV stops at
+    /// once; ClamAV finishes the run).
+    pub fn scan_watched(&self, files: &[&Path], cancel: &Cancel, percent: &mut dyn FnMut(f64)) -> Verdict {
         match self {
-            Engine::OysterAv(cli) => {
-                crate::oysterav::scan_with(cli, files, std::time::Duration::from_secs(5), 60)
-            }
+            Engine::OysterAv(cli) => crate::oysterav::scan_watched(
+                cli,
+                files,
+                std::time::Duration::from_secs(5),
+                60,
+                cancel,
+                percent,
+            ),
             Engine::ClamAv { daemon, scanner } => clamav::scan(daemon.as_deref(), scanner.as_deref(), files),
         }
     }
@@ -148,20 +164,21 @@ pub fn without(paths: &[PathBuf], held: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
-/// Look at many files, [`CHUNK`] at a time; `progress(done, all)` after
-/// each run. Returns each run's files with its verdict.
-pub fn scan_chunks<'a>(
-    engine: &Engine,
-    files: &'a [PathBuf],
-    mut progress: impl FnMut(usize, usize),
-) -> Vec<(&'a [PathBuf], Verdict)> {
+/// `files` in the runs a scanner is given: [`CHUNK`] files or
+/// [`CHUNK_BYTES`] (by `size`) at most each, in order.
+pub fn chunks(files: &[PathBuf], size: impl Fn(&Path) -> u64) -> Vec<&[PathBuf]> {
     let mut out = Vec::new();
-    let mut done = 0;
-    for chunk in files.chunks(CHUNK) {
-        let paths: Vec<&Path> = chunk.iter().map(PathBuf::as_path).collect();
-        out.push((chunk, engine.scan(&paths)));
-        done += chunk.len();
-        progress(done, files.len());
+    let (mut start, mut bytes) = (0, 0u64);
+    for (i, f) in files.iter().enumerate() {
+        let s = size(f);
+        if i > start && (i - start >= CHUNK || bytes.saturating_add(s) > CHUNK_BYTES) {
+            out.push(&files[start..i]);
+            (start, bytes) = (i, 0);
+        }
+        bytes = bytes.saturating_add(s);
+    }
+    if start < files.len() {
+        out.push(&files[start..]);
     }
     out
 }

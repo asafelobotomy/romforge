@@ -3232,6 +3232,15 @@ opens Flagged files at once: Quarantine (oysterAV's vault via `oyst-cli
 quarantine add`, else `.romforge-quarantine/`), Restore, Delete, Allow;
 `romforge-cli threats` is the same. Detail in GUIDE.md ("oysterAV").
 
+*Stalled Refresh (2026-12-06, fixed).* The first Refresh after this came
+in sat at "88 of 88 files" for about 20 minutes: every file was new to the
+antivirus, all 88 archives (31 GB) went to oysterAV in one run, progress
+was only reported when a run ended, Stop wasn't heard until then, and the
+verdicts were committed only with the whole scan (a stop or quit threw them
+away). Now runs are at most 200 files or 4 GiB, oysterAV's progress lines
+move the count and the bar, each run is committed as it ends, and Stop
+stops oysterAV's scan (`oyst-cli job cancel`).
+
 ## Code review follow-ups (2026-10-18)
 
 A full review found about 90 items; all are fixed except one that waits

@@ -14,12 +14,17 @@
 //! there, whatever the settings say. Only when the user picks Quarantine on
 //! a flagged file does romforge ask oysterAV to move it
 //! (`oyst-cli quarantine add`, [`crate::av::vault`]); a scan never does.
+//! A scan the user stops is stopped in oysterAV too (`oyst-cli job
+//! cancel`, [`run`]).
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use serde_json::Value;
+
+use crate::job::Cancel;
+
+mod run;
 
 const DEFAULT_CLI: &str = "/usr/bin/oyst-cli";
 /// oysterAV runs one job at a time; when it is busy, ask again this often,
@@ -156,6 +161,20 @@ pub fn scan(paths: &[&Path]) -> Verdict {
 }
 
 pub fn scan_with(cli: &Path, paths: &[&Path], busy_delay: Duration, tries: u32) -> Verdict {
+    scan_watched(cli, paths, busy_delay, tries, &Cancel::default(), &mut |_| {})
+}
+
+/// [`scan_with`], telling `percent` how far oysterAV is (0 to 100) as it
+/// goes, and stopping the scan once `cancel` is set (then the verdict is
+/// an error, and the caller sees the flag).
+pub fn scan_watched(
+    cli: &Path,
+    paths: &[&Path],
+    busy_delay: Duration,
+    tries: u32,
+    cancel: &Cancel,
+    percent: &mut dyn FnMut(f64),
+) -> Verdict {
     if paths.iter().any(|p| !p.is_absolute()) {
         return Verdict::error("the place to scan is not known");
     }
@@ -167,20 +186,19 @@ pub fn scan_with(cli: &Path, paths: &[&Path], busy_delay: Duration, tries: u32) 
     }
     let tries = tries.max(1);
     for attempt in 0..tries {
-        let out = match crate::host::wrap(Command::new(cli))
-            .args(["scan", "--ndjson"])
-            .args(paths)
-            .stdin(Stdio::null())
-            .output()
-        {
-            Ok(o) => o,
+        let out = match run::scan(cli, paths, cancel, percent) {
+            Ok(Some(o)) => o,
+            Ok(None) => return Verdict::error("stopped"),
             Err(e) => return Verdict::error(format!("could not start oysterAV: {e}")),
         };
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        match read_answer(out.status.code(), &stdout, &stderr) {
+        match read_answer(out.code, &out.stdout, &out.stderr) {
             Answer::Done(v) => return v,
-            Answer::Busy if attempt + 1 < tries => std::thread::sleep(busy_delay),
+            Answer::Busy if attempt + 1 < tries => {
+                if cancel.is_set() {
+                    return Verdict::error("stopped");
+                }
+                std::thread::sleep(busy_delay)
+            }
             Answer::Busy => {}
         }
     }
