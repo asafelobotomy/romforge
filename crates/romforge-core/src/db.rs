@@ -237,6 +237,12 @@ fn init(mut conn: Connection) -> Result<Connection, Error> {
     conn.set_transaction_behavior(rusqlite::TransactionBehavior::Immediate);
     conn.pragma_update(None, "foreign_keys", true)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
+    // With WAL, NORMAL syncs at checkpoints only, not on every commit: a
+    // crash of romforge loses nothing, a power cut at most the last
+    // commits, and the database stays whole either way. FULL's sync per
+    // commit cost about half a second each on a busy hard disk, so a DAT
+    // download (a commit per DAT, hundreds of them) crawled.
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if version > SCHEMA_VERSION {
         return Err(Error::Schema(version));

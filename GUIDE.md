@@ -70,7 +70,12 @@ because DAT-o-MATIC only hands DATs out through its download form. Disc
 systems (`[redump]`) get Redump's game and BIOS DATs from redump.org. Home
 computers (`[tosec]`) get TOSEC's DATs from the latest pack on
 [tosecdev.org](https://www.tosecdev.org) (one ~100 MB download, skipped once
-that release is imported). `--extras` adds libretro's ROM hack and homebrew
+that release is imported; one system's share can be hundreds of DATs, so
+the app's progress counts them inside the pack: "105 of 264 DATs; TOSEC
+Commodore C64: 120 of 480"). The database syncs to disk at checkpoints, not
+on every commit (`synchronous = NORMAL` with WAL: a crash loses nothing, a
+power cut at most the last commits), so the commit per DAT stays cheap on a
+hard disk. `--extras` adds libretro's ROM hack and homebrew
 DATs (`[hacks]`, `[homebrew]`). Run it again to update; an unchanged DAT is
 left alone. Downloads are spaced
 out per site and never saved to disk; the DAT ends up in the database.

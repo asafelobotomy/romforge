@@ -275,13 +275,7 @@ impl Library {
             &due,
             false,
             &opts.cancel,
-            |n, total| {
-                progress(Step::new(
-                    n as u64,
-                    total as u64,
-                    format!("lists: {}", due.join(", ")),
-                ))
-            },
+            |s| progress(Step::new(s.done, s.total, format!("lists: {}", due.join(", ")))),
             |key, source, r| {
                 if let Err(e) = r {
                     failed.insert(key);

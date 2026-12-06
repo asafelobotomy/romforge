@@ -82,6 +82,17 @@ impl Library {
         system_key: &str,
         source: fetch::Source,
     ) -> Result<Vec<ImportedDat>, Error> {
+        self.download_dat_with(system_key, source, &mut |_, _| {})
+    }
+
+    /// [`Library::download_dat`], with `each(i, n)` after each of the `n`
+    /// DATs of a source that holds many (a TOSEC pack's).
+    pub fn download_dat_with(
+        &mut self,
+        system_key: &str,
+        source: fetch::Source,
+        each: &mut dyn FnMut(usize, usize),
+    ) -> Result<Vec<ImportedDat>, Error> {
         if let fetch::Source::Serials(_) | fetch::Source::SerialDat(_) = source {
             self.download_serials(system_key, source)?;
             return Ok(Vec::new());
@@ -121,13 +132,15 @@ impl Library {
                 let total = dats.len();
                 let mut imported = Vec::new();
                 let mut failed = Vec::new();
-                for d in dats {
+                each(0, total);
+                for (i, d) in dats.into_iter().enumerate() {
                     let member = d.member.unwrap_or_default();
                     let source = format!("{url}#{member}");
                     match lib.import_dat_bytes(&d.bytes, &source, Some(system_key)) {
                         Ok(i) => imported.push(i),
                         Err(e) => failed.push(format!("{member}: {e}")),
                     }
+                    each(i + 1, total);
                 }
                 if failed.is_empty() {
                     if forget_older_tosec(&mut lib.conn, &url, name)? > 0 {
