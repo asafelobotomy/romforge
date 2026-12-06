@@ -28,6 +28,7 @@
     regionFlags = true,
     icons = {},
     iconStyle = "",
+    autoIdentify = null,
   } = $props();
 
   // What is typed reaches the list a moment after the last letter (each
@@ -74,6 +75,9 @@
   {#if lib.rows.length}
     <p class="foot">
       {platform === "" ? `${rows.filter((r) => r.main).length} not matched yet: Search can identify them` : `${rows.filter((r) => r.main).length} of ${games} games`}
+      {#if platform === "" && autoIdentify}
+        · <button class="link" onclick={autoIdentify} title="Name the unidentified files where several facts agree and nothing contradicts (never verified); you see the list first">Auto-identify…</button>
+      {/if}
       <span class="picked" title="Ctrl+click or Shift+click to pick more; Ctrl+A picks everything listed, Ctrl+Shift+A nothing, Ctrl+I the others">{chosen ? ` · ${chosen} selected` : " · none selected"}</span>
     </p>
   {/if}
@@ -86,6 +90,7 @@
   .list :global(.sortbar) { margin: 0 0.5rem 0.4rem; justify-content: flex-start; }
   .foot { margin: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); }
   .picked { color: var(--accent); }
+  .foot .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
   .empty h2 { color: var(--text); }
   .list > .empty { flex: 1; }
 </style>

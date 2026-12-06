@@ -28,6 +28,25 @@ pub async fn search_accept(
     .await
 }
 
+/// Search's Auto-identify: name rows (every row no hash identified, when
+/// `only` is `None`) where their suggestion is sure.
+#[tauri::command]
+pub async fn search_auto(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, Db>,
+    only: Option<Vec<String>>,
+    job: Option<u64>,
+) -> Res<Vec<romforge_core::search::Accepted>> {
+    let mut job = crate::jobs::Job::start(&app, job);
+    with(&db, move |lib| {
+        let cancel = job.cancel.clone();
+        lib.search_auto_with(only.as_deref(), &cancel, |n, total| {
+            job.count(n, total, format!("{n} of {total} games"))
+        })
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn forget_identity(db: tauri::State<'_, Db>, row_id: String) -> Res<()> {
     edit(&db, move |lib| lib.forget_identity(&row_id)).await

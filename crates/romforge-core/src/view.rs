@@ -212,6 +212,9 @@ pub struct GameDetail {
     /// For a derivative romforge named itself: the patch beside it that,
     /// applied to your verified copy of the base game, gives exactly it.
     pub proof: Option<String>,
+    /// Named by Search's Auto-identify (never verified): the facts it
+    /// rests on.
+    pub auto: Option<String>,
     /// Who made it (Wikidata): studios and people, with their pictures.
     pub credits: Vec<Credit>,
 }

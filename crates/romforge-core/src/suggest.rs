@@ -21,10 +21,12 @@ use crate::{Error, titles, view};
 mod aliases;
 mod assess;
 mod facts;
+mod sure;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use facts::verified_copy;
+pub use sure::{MIN_FACTS, because, sure};
 
 use assess::assess;
 use facts::{applies, by_serial, dat_names, facts};
@@ -117,6 +119,10 @@ struct Facts {
     sizes: Vec<u64>,
     ids: Vec<GameId>,
     systems: Vec<i64>,
+    /// The systems the files' headers name (their kind).
+    header_systems: Vec<i64>,
+    /// The systems whose ROMs use the first file's extension.
+    ext_systems: Vec<i64>,
     /// (system id, DAT game) a CRC32 hit.
     crc: BTreeSet<(i64, String)>,
     /// (system id, DAT game) a patch beside a file was made from.

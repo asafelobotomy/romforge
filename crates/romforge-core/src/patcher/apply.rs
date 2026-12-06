@@ -82,7 +82,7 @@ pub fn apply(conn: &mut Connection, plan: &PatchPlan, staging_root: &Path) -> Re
             crate::db::now!(),
             ", ?5, ?6, ?7)
              ON CONFLICT(sha1, size) DO UPDATE SET system_id = excluded.system_id, title = excluded.title,
-               base = excluded.base, relation = excluded.relation, tag = excluded.tag, proof = NULL"
+               base = excluded.base, relation = excluded.relation, tag = excluded.tag, proof = NULL, auto = NULL"
         ),
         params![
             sha1,
