@@ -71,7 +71,7 @@ pub async fn read_net<T: Send + 'static>(
     f: impl FnOnce(&mut Library) -> Result<T, romforge_core::Error> + Send + 'static,
 ) -> Res<T> {
     let (read, detached) = (db.read.clone(), db.detached.clone());
-    blocking(move || apart(&read, &detached, |at| f(&mut Library::open_beside(at)?))).await
+    blocking(move || apart(&read, &detached, |at| f(&mut beside(at, &read)?))).await
 }
 
 /// For writes that mostly wait on the network (Search's fetch after a
@@ -83,7 +83,7 @@ pub async fn write_net<T: Send + 'static>(
     f: impl FnOnce(&mut Library) -> Result<T, romforge_core::Error> + Send + 'static,
 ) -> Res<T> {
     let (read, detached) = (db.read.clone(), db.detached.clone());
-    blocking(move || apart(&read, &detached, |at| f(&mut Library::open_beside(at)?))).await
+    blocking(move || apart(&read, &detached, |at| f(&mut beside(at, &read)?))).await
 }
 
 /// For quick edits (forget a match, pick art, save settings...): their
@@ -97,7 +97,30 @@ pub async fn edit<T: Send + 'static>(
     f: impl FnOnce(&mut Library) -> Result<T, romforge_core::Error> + Send + 'static,
 ) -> Res<T> {
     let (read, detached) = (db.read.clone(), db.detached.clone());
-    blocking(move || apart(&read, &detached, |at| Library::edit(at, f))).await
+    blocking(move || {
+        apart(&read, &detached, |at| {
+            Library::edit(at, |lib| {
+                share_view(&read, lib);
+                f(lib)
+            })
+        })
+    })
+    .await
+}
+
+/// A connection of its own beside `read`, with `read`'s list view.
+fn beside(at: &Path, read: &Mutex<Library>) -> Result<Library, romforge_core::Error> {
+    let lib = Library::open_beside(at)?;
+    share_view(read, &lib);
+    Ok(lib)
+}
+
+/// Give `lib` the list view `read` has (checked current), so a call on a
+/// connection of its own doesn't build or load it again. A view that
+/// can't be shared only costs that.
+fn share_view(read: &Mutex<Library>, lib: &Library) {
+    let read = read.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = lib.share_view(&read);
 }
 
 /// For file work in the RomForge folder that needs no connection

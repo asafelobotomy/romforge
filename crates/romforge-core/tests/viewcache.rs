@@ -106,3 +106,24 @@ fn the_cached_view_is_always_a_fresh_one() {
     assert_eq!(g, lib.view_generation().unwrap());
     assert!(lib.library_view_since(Some(g - 1)).unwrap().1.is_some());
 }
+
+/// A connection opened for one call takes the view of the one beside it,
+/// and still sees what any connection writes afterwards.
+#[test]
+fn a_shared_view_follows_later_writes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = tmp.path().join("library.db");
+    let mut lib = Library::open(&db).unwrap();
+    lib.import_dat(fixtures().join("dats/gb.dat"), None).unwrap();
+    lib.scan(fixtures().join("roms/gb"), Scope::All).unwrap();
+    let beside = Library::open_beside(&db).unwrap();
+    beside.share_view(&lib).unwrap();
+    assert_eq!(beside.library_view().unwrap(), lib.library_view_fresh().unwrap());
+    lib.import_dat(fixtures().join("dats/nes.dat"), None).unwrap();
+    lib.scan(fixtures().join("roms/nes"), Scope::All).unwrap();
+    assert_eq!(
+        beside.library_view().unwrap(),
+        lib.library_view_fresh().unwrap(),
+        "after another connection's writes"
+    );
+}

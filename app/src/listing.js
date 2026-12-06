@@ -66,7 +66,7 @@ export function libraryRows({ all, members }, platform, filter, isOpen) {
     // isn't matched yet (unknown files, CRC-only candidates, other
     // platforms' matches, patches for no game), whatever its platform.
     (platform === "*" ? !r.unmatched : platform === "" ? r.unmatched : r.system === platform && !r.unmatched) &&
-    (!f || r.title.toLowerCase().includes(f) || (r.name?.title || "").toLowerCase().includes(f));
+    (!f || lowered(r).includes(f));
   const out = [];
   for (const r of all) {
     if (!r.main) continue;
@@ -76,6 +76,18 @@ export function libraryRows({ all, members }, platform, filter, isOpen) {
     if (r.group && isOpen(r.group)) out.push(...versionLines(r.group, group.filter((m) => !m.main), isOpen));
   }
   return out;
+}
+
+// A row's titles as the filter reads them, worked out once per row (kept
+// while the row is), not on each letter typed.
+const filterText = new WeakMap();
+function lowered(r) {
+  let t = filterText.get(r);
+  if (t === undefined) {
+    t = `${r.title.toLowerCase()}\n${(r.name?.title || "").toLowerCase()}`;
+    filterText.set(r, t);
+  }
+  return t;
 }
 
 // Whether a row is one of a platform's (its game's group, folded or not).

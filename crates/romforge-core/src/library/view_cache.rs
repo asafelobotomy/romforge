@@ -39,8 +39,7 @@ impl Library {
     /// (what SQLite says about writes, the view's fingerprint): the
     /// fingerprint is worked out again only after a write.
     fn view_key(&self) -> Result<((i64, u64), u64), Error> {
-        let version: i64 = self.conn.pragma_query_value(None, "data_version", |r| r.get(0))?;
-        let writes = (version, self.conn.total_changes());
+        let writes = self.writes()?;
         {
             let cache = self.view_cache.lock().unwrap_or_else(|e| e.into_inner());
             if let Some((w, f, _)) = cache.as_ref()
@@ -52,16 +51,42 @@ impl Library {
         Ok((writes, view::fingerprint(&self.conn)?))
     }
 
+    /// What SQLite says about writes on this connection: `data_version`
+    /// (another connection's commits) and this one's own changes.
+    fn writes(&self) -> Result<(i64, u64), Error> {
+        let version: i64 = self.conn.pragma_query_value(None, "data_version", |r| r.get(0))?;
+        Ok((version, self.conn.total_changes()))
+    }
+
+    /// Take `from`'s list view as this connection's own, so a connection
+    /// opened for one call (a search, a preview, a quick edit) doesn't
+    /// work out the fingerprint and read the snapshot again. This
+    /// connection's writes are noted before `from` checks its view, so a
+    /// write by anyone in between makes this one look again.
+    pub fn share_view(&self, from: &Library) -> Result<(), Error> {
+        let writes = self.writes()?;
+        from.cached_view()?;
+        let shared = from.view_cache.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if let Some((_, fingerprint, v)) = shared {
+            *self.view_cache.lock().unwrap_or_else(|e| e.into_inner()) = Some((writes, fingerprint, v));
+        }
+        Ok(())
+    }
+
     /// The library view if its generation isn't `known` (with the
     /// generation either way): an app asks again after each action and
     /// gets the whole view only when it changed.
-    pub fn library_view_since(&self, known: Option<i64>) -> Result<(i64, Option<view::LibraryView>), Error> {
+    /// The view is the cached one itself (a big library's is megabytes:
+    /// it is sent as it is, not copied first).
+    pub fn library_view_since(
+        &self,
+        known: Option<i64>,
+    ) -> Result<(i64, Option<std::sync::Arc<view::LibraryView>>), Error> {
         let generation = self.view_generation()?;
         if known == Some(generation) {
             return Ok((generation, None));
         }
-        let v = self.cached_view()?;
-        Ok((generation, Some((*v).clone())))
+        Ok((generation, Some(self.cached_view()?)))
     }
 
     /// The library view built afresh, ignoring every cache (to check them).

@@ -42,7 +42,13 @@ pub async fn all_systems() -> Res<Vec<SystemChoice>> {
 pub struct ViewSince {
     generation: i64,
     /// `None` when the page's `known` generation is still the current one.
-    view: Option<LibraryView>,
+    #[serde(serialize_with = "shared")]
+    view: Option<std::sync::Arc<LibraryView>>,
+}
+
+/// The cached view, sent without a copy.
+fn shared<S: serde::Serializer>(v: &Option<std::sync::Arc<LibraryView>>, s: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&v.as_deref(), s)
 }
 
 /// The library list, only when it changed since the generation the page

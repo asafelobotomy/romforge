@@ -13,7 +13,7 @@
   // Search dialog, after tinyMediaManager's: one queue item at a time, a
   // scraper and search text on top, results | picture | details, then what
   // to fetch once a result is taken.
-  let queue = $state([]);
+  let queue = $state.raw([]);
   let qi = $state(0);
   let qDetail = $state(null);
   let scraper = $state("dat");
