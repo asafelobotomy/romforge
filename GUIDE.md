@@ -430,8 +430,11 @@ romforge never ships an emulator or a core.
 
 **oysterAV and ClamAV.** romforge looks for malware with oysterAV
 (`oyst-cli scan --ndjson`) when it is installed, else with ClamAV
-(`clamdscan --fdpass`, falling back to `clamscan` when the daemon isn't
-running); with neither, nothing is checked and romforge says so.
+(`clamdscan --fdpass --multiscan`, the daemon looking at several files at
+once, falling back to `clamscan` when the daemon isn't running: much
+slower, since it loads ClamAV's signatures again on every run and looks
+at one file at a time, so running `clamd` is worth it); with neither,
+nothing is checked and romforge says so.
 
 *Imports.* The first time a scan, Refresh or BIOS import sees a file (or
 sees it changed), the antivirus looks at it once the folder has been read
@@ -439,8 +442,9 @@ sees it changed), the antivirus looks at it once the folder has been read
 file found clean is remembered by its size and modification time
 (`av_checked`) and not looked at again. A library's first check can take a
 while (oysterAV runs ClamAV file by file: about 20 minutes for 90 archives
-of 31 GB), so the files go to the antivirus in runs of at most 200 files or
-4 GiB; oysterAV's own progress lines move the count within a run, each
+of 31 GB), so the files go to the antivirus in runs of at most 4 GiB or
+128 KiB of paths on the command line (about a thousand files, so
+`clamscan` loads its signatures as few times as it can); oysterAV's own progress lines move the count within a run, each
 run's verdicts are committed as it ends (the scan's write lock is let go
 between runs), and Stop asks oysterAV to stop (`oyst-cli job cancel`, the
 run ended 20 s later if it hasn't) and keeps what was already looked at,
@@ -683,6 +687,11 @@ name-only file. The plan lists the files by system (PlayStation, Saturn,
 Game Boy Advance…), in the order of the page's platform list: each file
 under the systems whose emulators load it (`ImportFile::systems`), the
 files no emulator loads apart at the end.
+Importing right after the plan reads each file only once more, to copy
+it: the plan's hashes are kept for that drop while no file under it
+changes size or modification time (`firmware/import.rs`, `LAST_READ`).
+The antivirus's part of the plan shows as its own progress ("Checking
+for malware").
 
 romforge keeps every BIOS file in `RomForge/Bios/`. **Find BIOS on this
 computer** (on the page, or `firmware find`) looks in the usual places

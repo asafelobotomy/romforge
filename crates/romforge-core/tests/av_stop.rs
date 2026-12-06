@@ -32,9 +32,12 @@ fn a_stopped_check_keeps_what_it_looked_at() {
     unsafe { std::env::set_var("ROMFORGE_OYST_CLI", fake_oyst(d.path(), &log)) };
     let roms = d.path().join("roms");
     std::fs::create_dir(&roms).unwrap();
-    // One run takes 200 files: 201 make two runs.
-    for i in 0..201 {
-        std::fs::write(roms.join(format!("game {i:03}.nes")), format!("NES\x1a{i}")).unwrap();
+    // A run takes at most 128 KiB of paths on the command line: long
+    // names, all of one length, so one more file than fits makes two runs.
+    let name = |i: usize| format!("game {i:0>240}.nes");
+    let per = (128 << 10) / (roms.join(name(0)).as_os_str().len() + 1);
+    for i in 0..=per {
+        std::fs::write(roms.join(name(i)), format!("NES\x1a{i}")).unwrap();
     }
     let mut lib = Library::open(d.path().join("romforge.db")).unwrap();
     let cancel = Cancel::new();
@@ -46,14 +49,14 @@ fn a_stopped_check_keeps_what_it_looked_at() {
     let stopped = lib.scan_with(&roms, Scope::All, &opts, |p| {
         if p.av_total > 0 {
             steps.push(p.av_done);
-            if p.av_done >= 200 {
+            if p.av_done >= per {
                 cancel.cancel();
             }
         }
     });
     assert!(matches!(stopped, Err(Error::Cancelled)), "{stopped:?}");
     // Halfway through the first run (oysterAV said 50%), then its end.
-    assert_eq!(&steps[..2], [100, 200]);
+    assert_eq!(&steps[..2], [per / 2, per]);
 
     let again = lib.scan(&roms, Scope::All).unwrap();
     let asked: Vec<String> = std::fs::read_to_string(&log)
@@ -61,7 +64,7 @@ fn a_stopped_check_keeps_what_it_looked_at() {
         .lines()
         .map(str::to_owned)
         .collect();
-    assert_eq!(asked.first().map(String::as_str), Some("200"));
+    assert_eq!(asked.first(), Some(&per.to_string()));
     assert_eq!(
         asked.last().map(String::as_str),
         Some("1"),

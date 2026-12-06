@@ -21,8 +21,11 @@ use crate::Error;
 use crate::job::Cancel;
 pub use crate::oysterav::{Finding, State, Verdict};
 
-/// Files handed to one scanner run, at most: keeps the command line short.
-const CHUNK: usize = 200;
+/// Bytes of paths handed to one scanner run, at most: keeps the command
+/// line well under the system's limit while giving ClamAV's `clamscan`,
+/// which loads its signatures again on every run (tens of seconds), as
+/// few runs as it can (about a thousand files each).
+const CHUNK_ARGS: usize = 128 << 10;
 /// Bytes handed to one scanner run, at most (a run holds at least one
 /// file): a library's first check is many runs of a few minutes each, so
 /// a stop waits for little and what was checked is kept as it goes.
@@ -164,18 +167,20 @@ pub fn without(paths: &[PathBuf], held: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
-/// `files` in the runs a scanner is given: [`CHUNK`] files or
+/// `files` in the runs a scanner is given: [`CHUNK_ARGS`] of paths or
 /// [`CHUNK_BYTES`] (by `size`) at most each, in order.
 pub fn chunks(files: &[PathBuf], size: impl Fn(&Path) -> u64) -> Vec<&[PathBuf]> {
     let mut out = Vec::new();
-    let (mut start, mut bytes) = (0, 0u64);
+    let (mut start, mut bytes, mut args) = (0, 0u64, 0usize);
     for (i, f) in files.iter().enumerate() {
         let s = size(f);
-        if i > start && (i - start >= CHUNK || bytes.saturating_add(s) > CHUNK_BYTES) {
+        let a = f.as_os_str().len() + 1;
+        if i > start && (args + a > CHUNK_ARGS || bytes.saturating_add(s) > CHUNK_BYTES) {
             out.push(&files[start..i]);
-            (start, bytes) = (i, 0);
+            (start, bytes, args) = (i, 0, 0);
         }
         bytes = bytes.saturating_add(s);
+        args += a;
     }
     if start < files.len() {
         out.push(&files[start..]);

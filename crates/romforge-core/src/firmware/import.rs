@@ -139,19 +139,9 @@ pub fn plan(
     let slots = slots(&profiles, home, env);
     let places = places(&slots);
     let mut out = ImportPlan::default();
-    let mut found = Vec::new();
     let sets = sets(&places);
-    walk(
-        paths,
-        &|name| is_zip(name),
-        &mut |id, r, size| {
-            let d = crate::hash::hash_stream(r, size)?.raw;
-            found.push((id.clone(), d));
-            Ok(())
-        },
-        &mut out.skipped,
-        progress,
-    );
+    let (found, skipped) = super::read::read(paths, progress);
+    out.skipped = skipped;
     // Each zip's members, for a BIOS zip matched by what it holds.
     let mut members_of: BTreeMap<SourceId, Vec<(String, crate::hash::Digest)>> = BTreeMap::new();
     for (id, d) in &found {

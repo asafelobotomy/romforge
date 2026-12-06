@@ -212,8 +212,9 @@ fn a_drop_is_matched_by_contents_and_placed_once() {
     let mut seen = |n, all, _: &Path| steps.push((n, all));
     let done = apply(&conn, &dir, &home, &env, &paths, &[ps1], false, &mut seen).unwrap();
     assert_eq!((done.written, done.linked), (2, 1));
-    // Four files on disk, each read to plan, then again to copy.
-    assert_eq!(steps, (0..8).map(|n| (n, 8)).collect::<Vec<_>>());
+    // Four files on disk, read to plan; unchanged since, so read once more
+    // only to copy.
+    assert_eq!(steps, (4..8).map(|n| (n, 8)).collect::<Vec<_>>());
     assert_eq!(std::fs::read(&ra).unwrap(), us);
     assert_eq!(std::fs::read(&duck).unwrap(), us);
     assert_eq!(
