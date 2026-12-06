@@ -1013,6 +1013,12 @@ platforms down the left, one row per game with columns for what has been
 gathered (identified, metadata, box art, title screen, snap), and a detail
 panel with Details, Manual, Development, Series, Versions and Links tabs.
 
+While the window opens, a start screen (romforge's icon, "Opening your
+library…") covers it until the library's list has come the first time,
+then fades. It is plain HTML and CSS in `app/index.html`, so it shows
+before any script runs; `starting.js` takes it away, also when the list
+fails to load (the error then shows on the status line as usual).
+
 The toolbar:
 
 - **Refresh** rescans the folders Settings names (Source and Library) and
