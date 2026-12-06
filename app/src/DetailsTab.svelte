@@ -89,6 +89,7 @@
         <div class="fact"><dt>Community</dt><dd>{#if st}<span class="stars" title="{st.value} out of {st.max}" aria-label="{st.value} out of {st.max} stars"><span class="on" style="width: {st.pct}%">★★★★★</span>★★★★★</span> <span class="score">{st.value}{st.votes ? ` · ${st.votes.toLocaleString()} votes` : ""}</span>{:else}{f.community_rating}{/if}</dd></div>
       {/if}
       {#if detail.derived}<div class="fact"><dt>{detail.derived.relation === "translation" ? "Translation of" : "Hack of"}</dt><dd>{detail.derived.base}{detail.derived.tag ? ` (${detail.derived.tag})` : ""}</dd></div>{/if}
+      {#if detail.auto && !detail.proof}<div class="fact"><dt>Named by</dt><dd title="Not verified: {detail.auto.split('; ').join('\n')}">romforge, Auto-identify ({detail.auto.split("; ").length} facts agree)</dd></div>{/if}
       {#if detail.proof}<div class="fact"><dt>Named by</dt><dd title="Not verified: {detail.proof}, beside it, applied to your verified {detail.derived?.base} gives exactly this file">romforge, from {detail.proof}</dd></div>{/if}
       {#if regionFlags(detail.name).length || edition(detail.name, true)}
         <div class="fact"><dt>Edition</dt><dd class="icons">

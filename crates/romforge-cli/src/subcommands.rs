@@ -165,6 +165,15 @@ pub enum SearchCommand {
     /// Name rows by their strongest suggestion, when it is a name match or
     /// better (a translation or hack as one, when its name says so)
     Accept { rows: Vec<String> },
+    /// Name the rows no hash identified (all of them, or ROWS) where
+    /// several facts agree (name, header title and platform, serial, size,
+    /// CRC32, region, a patch beside it), none contradicts and no other
+    /// game fits as well; never verified. `--dry-run` only lists
+    Auto {
+        rows: Vec<String>,
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Name a row's files yourself ("identified by you"), or as a
     /// translation or hack of a DAT game ("translation of X")
     Name {

@@ -121,6 +121,21 @@ impl Library {
         search::accept(&mut self.conn, &v, ids, dbs.as_deref(), cancel, progress)
     }
 
+    /// Search's Auto-identify: name `ids` (every row no hash identified,
+    /// when `None`) by their suggestions where they are sure
+    /// ([`crate::suggest::sure`]); never verified. Can be stopped between
+    /// rows, with `progress(done, total)`.
+    pub fn search_auto_with(
+        &mut self,
+        ids: Option<&[String]>,
+        cancel: &crate::job::Cancel,
+        progress: impl FnMut(usize, usize),
+    ) -> Result<Vec<search::Accepted>, Error> {
+        let v = self.cached_view()?;
+        let dbs = self.extdb_dir();
+        search::auto(&mut self.conn, &v, ids, dbs.as_deref(), cancel, progress)
+    }
+
     /// Name a row's files yourself ("identified by you").
     pub fn identify_as(&mut self, row_id: &str, system: &str, title: &str) -> Result<(), Error> {
         let v = self.cached_view()?;

@@ -3,6 +3,12 @@
 //! better (a "possible" one is never taken unasked), named as the owner
 //! would in Search: identified by you, or a translation or hack of the DAT
 //! game when the file's name says so. Never verified (house rule 8).
+//!
+//! Auto-identify ([`auto`]) takes only the suggestions that are sure
+//! ([`crate::suggest::sure`]): several facts agree, one read from the file
+//! itself, none contradicts and no other game fits as well. It keeps the
+//! facts with the name, and a name it gave that you Forget isn't given
+//! again.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -34,9 +40,47 @@ pub fn accept(
     ids: &[String],
     databases: Option<&Path>,
     cancel: &crate::job::Cancel,
-    mut progress: impl FnMut(usize, usize),
+    progress: impl FnMut(usize, usize),
 ) -> Result<Vec<Accepted>, Error> {
-    let items = queue(conn, v, Some(ids), databases)?;
+    take(conn, v, Some(ids), databases, cancel, progress, false)
+}
+
+/// Auto-identify: name each of `ids` (every row no hash identified, when
+/// `None`) by its suggestion when it is sure; the others are left, each
+/// saying why. Files whose name from romforge you Forgot are left too.
+pub fn auto(
+    conn: &mut Connection,
+    v: &view::LibraryView,
+    ids: Option<&[String]>,
+    databases: Option<&Path>,
+    cancel: &crate::job::Cancel,
+    progress: impl FnMut(usize, usize),
+) -> Result<Vec<Accepted>, Error> {
+    take(conn, v, ids, databases, cancel, progress, true)
+}
+
+fn take(
+    conn: &mut Connection,
+    v: &view::LibraryView,
+    ids: Option<&[String]>,
+    databases: Option<&Path>,
+    cancel: &crate::job::Cancel,
+    mut progress: impl FnMut(usize, usize),
+    sure_only: bool,
+) -> Result<Vec<Accepted>, Error> {
+    let items = queue(conn, v, ids, databases)?;
+    let all: Vec<String>;
+    let ids = match ids {
+        Some(ids) => ids,
+        None => {
+            all = items
+                .iter()
+                .filter(|q| q.need == Need::Identify)
+                .map(|q| q.row_id.clone())
+                .collect();
+            &all
+        }
+    };
     let to_name: HashMap<&str, _> = items
         .iter()
         .filter(|q| q.need == Need::Identify)
@@ -59,7 +103,17 @@ pub fn accept(
             named: None,
             why_not: None,
         };
+        let doubt = item.and_then(|q| q.doubt.as_ref()).filter(|_| sure_only);
+        let auto = item.and_then(|q| q.sure.as_deref()).filter(|_| sure_only);
+        let declined = if sure_only {
+            let d = view::detail_in(&tx, v, id)?;
+            declined(&tx, &d)?
+        } else {
+            false
+        };
         match item.and_then(|q| q.suggestion.as_ref()) {
+            _ if declined => done.why_not = Some("you forgot the name romforge gave it".into()),
+            Some(_) if doubt.is_some() => done.why_not = doubt.cloned(),
             Some(s) if s.band.acceptable() => {
                 let title = s
                     .derived
@@ -68,7 +122,7 @@ pub fn accept(
                 let d = view::detail_in(&tx, v, id)?;
                 // A row that can't be named this way says why; the others
                 // are still named.
-                match name(&tx, &d, &s.system, &title, s.derived.as_ref()) {
+                match name(&tx, &d, &s.system, &title, s.derived.as_ref(), auto) {
                     Ok(()) => done.named = Some(title),
                     Err(Error::Search(why)) => done.why_not = Some(why),
                     Err(e) => return Err(e),
@@ -83,4 +137,15 @@ pub fn accept(
     crate::identify::identify(&tx, crate::identify::Relook::Nothing)?;
     tx.commit()?;
     Ok(out)
+}
+
+/// Whether you forgot a name romforge gave one of the row's files.
+fn declined(conn: &Connection, d: &view::GameDetail) -> Result<bool, Error> {
+    let mut stmt = conn.prepare_cached("SELECT 1 FROM proofs_declined WHERE sha1 = ?1 AND size = ?2")?;
+    for f in &d.files {
+        if stmt.exists(rusqlite::params![f.sha1, f.size])? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
