@@ -41,6 +41,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { away, padAction } from "./padnav.js";
   import { click, key as selectKey, targets } from "./selection.js";
+  import { started } from "./starting.js";
 
   // Which screen: the library (default), DATs, BIOS, or organize.
   let view = $state("library");
@@ -329,9 +330,8 @@
   });
   onDestroy(() => unPad.then((f) => f()));
 
-  load();
-  // Details' empty boxes: read at start and whenever Settings closes (the
-  // effect at the top).
+  load().finally(started); // the start screen (index.html) goes once the library is there
+  // Details' empty boxes: read at start and whenever Settings closes (above).
   function readSettings() {
     call("get_settings", undefined, true).then((s) => {
       if (!s) return;
