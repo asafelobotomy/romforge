@@ -14,6 +14,8 @@ const EVIDENCE_ORDER: &[&str] = &[
     "alias",
     "derived",
     "header_title",
+    "platform",
+    "extension",
     "serial",
     "region",
     "size",
@@ -43,6 +45,44 @@ fn header_regions(id: &GameId) -> Vec<&'static str> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+fn system_name(id: i64) -> &'static str {
+    systems::by_id(id).map_or("?", |s| s.name)
+}
+
+/// What the file says of its platform: its header's kind (a fact of its
+/// bytes), else its extension (a hint only).
+fn platform(f: &Facts, system_id: i64) -> Option<Evidence> {
+    let this = system_name(system_id);
+    if !f.header_systems.is_empty() {
+        let agrees = f.header_systems.contains(&system_id);
+        return Some(Evidence {
+            kind: "platform".into(),
+            agrees,
+            text: if agrees {
+                format!("Header is a {this} header")
+            } else {
+                format!(
+                    "Header is a {} header, not {this}",
+                    system_name(f.header_systems[0])
+                )
+            },
+        });
+    }
+    if f.ext_systems.is_empty() {
+        return None;
+    }
+    let agrees = f.ext_systems.contains(&system_id);
+    Some(Evidence {
+        kind: "extension".into(),
+        agrees,
+        text: if agrees {
+            format!("Extension fits {this}")
+        } else {
+            format!("Extension isn't one {this} uses")
+        },
+    })
 }
 
 fn mib(n: u64) -> String {
@@ -102,6 +142,9 @@ pub(super) fn assess(
                 format!("Header title differs: {t}")
             },
         });
+    }
+    if let Some(e) = platform(f, system_id) {
+        ev.push(e);
     }
     let rom_sizes: Vec<u64> = conn
         .prepare_cached(

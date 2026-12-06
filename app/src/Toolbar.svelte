@@ -40,7 +40,10 @@
     title={n ? `Identify ${games} one by one: DAT title suggestions or your own title, and settle Wikidata matches` : pickFirst}
     disabled={!!busy || !n}
     onclick={() => search.openSearch(chosen)}
-    items={[{ label: "Name as suggested…", title: "Name the selected files by their suggestions at once (translations as translations); you see the list first", onclick: () => naming.openNaming(chosen) }]}
+    items={[
+      { label: "Name as suggested…", title: "Name the selected files by their suggestions at once (translations as translations); you see the list first", onclick: () => naming.openNaming(chosen) },
+      { label: "Auto-identify…", title: "Name the selected files only where several facts agree and nothing contradicts (never verified); you see the list first", onclick: () => naming.openNaming(chosen, true) },
+    ]}
   />
   <button class="tool" onclick={enrich} disabled={!!busy || !n} title={n ? `Fetch metadata and art for ${games}` : pickFirst}>
     <UiIcon name="enrich" />Enrich

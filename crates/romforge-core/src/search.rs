@@ -20,7 +20,7 @@ mod preview;
 #[cfg(test)]
 mod tests;
 
-pub use accept::{Accepted, accept};
+pub use accept::{Accepted, accept, auto};
 pub use find::{Found, Scraper, WIKIDATA_API, find, parse_entity_search};
 pub use preview::{Chosen, Preview, Taken, apply, choose, preview, row_in};
 
@@ -50,6 +50,11 @@ pub struct QueueItem {
     ///
     /// [`Band::acceptable`]: crate::suggest::Band::acceptable
     pub acceptable: bool,
+    /// Sure enough for Auto-identify ([`crate::suggest::sure`]): the facts
+    /// it rests on.
+    pub sure: Option<String>,
+    /// Why Auto-identify would leave it.
+    pub doubt: Option<String>,
 }
 
 /// Rows of `v` (the library's list, [`view::listing`]) that need the owner,
@@ -91,7 +96,13 @@ pub fn queue(
         let identified = r.status.identified();
         if !identified && r.status != RowStatus::Duplicate {
             let d = view::detail_in(conn, v, &r.id)?;
-            let suggestion = suggester.suggest(conn, &d, None, None, 1)?.into_iter().next();
+            // A few, to see whether another game fits as well.
+            let list = suggester.suggest(conn, &d, None, None, 4)?;
+            let (sure, doubt) = match crate::suggest::sure(&list) {
+                Ok(s) => (Some(crate::suggest::because(s)), None),
+                Err(why) => (None, Some(why)),
+            };
+            let suggestion = list.into_iter().next();
             out.push(QueueItem {
                 row_id: r.id.clone(),
                 title: r.title.clone(),
@@ -101,6 +112,8 @@ pub fn queue(
                 wikidata: None,
                 acceptable: suggestion.as_ref().is_some_and(|s| s.band.acceptable()),
                 suggestion,
+                sure,
+                doubt,
             });
         } else if r.status != RowStatus::Derivative
             // A translation or hack shows its base game's Wikidata facts.
@@ -116,6 +129,8 @@ pub fn queue(
                 wikidata: Some(st.clone()),
                 suggestion: None,
                 acceptable: false,
+                sure: None,
+                doubt: None,
             });
         }
     }
@@ -181,7 +196,7 @@ fn identify_detail(
     derived: Option<&view::Derived>,
 ) -> Result<(), Error> {
     let tx = conn.transaction()?;
-    name(&tx, d, system, title, derived)?;
+    name(&tx, d, system, title, derived, None)?;
     crate::identify::identify(&tx, crate::identify::Relook::Nothing)?;
     tx.commit()?;
     Ok(())
@@ -189,12 +204,14 @@ fn identify_detail(
 
 /// Write the name of [`identify`] for a row's files, without working out
 /// the library's statuses again (the caller does, once for all it names).
+/// `auto`: Auto-identify named it, on these facts.
 fn name(
     tx: &Connection,
     d: &view::GameDetail,
     system: &str,
     title: &str,
     derived: Option<&view::Derived>,
+    auto: Option<&str>,
 ) -> Result<(), Error> {
     let title = title.trim();
     if title.is_empty() {
@@ -218,12 +235,13 @@ fn name(
     for f in &d.files {
         tx.execute(
             concat!(
-                "INSERT INTO manual_ids (sha1, size, system_id, title, created_at, base, relation, tag)
+                "INSERT INTO manual_ids (sha1, size, system_id, title, created_at, base, relation, tag, auto)
              VALUES (?1, ?2, ?3, ?4, ",
                 crate::db::now!(),
-                ", ?5, ?6, ?7)
+                ", ?5, ?6, ?7, ?8)
              ON CONFLICT(sha1, size) DO UPDATE SET system_id = excluded.system_id, title = excluded.title,
-               base = excluded.base, relation = excluded.relation, tag = excluded.tag, proof = NULL"
+               base = excluded.base, relation = excluded.relation, tag = excluded.tag, proof = NULL,
+               auto = excluded.auto"
             ),
             params![
                 f.sha1,
@@ -233,6 +251,7 @@ fn name(
                 derived.map(|d| &d.base),
                 derived.map(|d| d.relation.as_str()),
                 derived.and_then(|d| d.tag.as_deref()),
+                auto,
             ],
         )?;
     }
@@ -245,10 +264,12 @@ pub fn forget(conn: &mut Connection, v: &view::LibraryView, row_id: &str) -> Res
     has_own_files(&d)?;
     let tx = conn.transaction()?;
     for f in &d.files {
-        // A name romforge gave from a patch's proof isn't given again.
+        // A name romforge gave (from a patch's proof, or Auto-identify)
+        // isn't given again.
         tx.execute(
             "INSERT OR IGNORE INTO proofs_declined (sha1, size)
-             SELECT sha1, size FROM manual_ids WHERE sha1 = ?1 AND size = ?2 AND proof IS NOT NULL",
+             SELECT sha1, size FROM manual_ids WHERE sha1 = ?1 AND size = ?2
+               AND (proof IS NOT NULL OR auto IS NOT NULL)",
             params![f.sha1, f.size],
         )?;
         tx.execute(

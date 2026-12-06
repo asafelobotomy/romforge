@@ -320,6 +320,7 @@ fn main() {
             dats::scummvm_list,
             search::search_queue,
             search::search_accept,
+            search::search_auto,
             search::search_find,
             search::search_preview,
             search::search_apply,

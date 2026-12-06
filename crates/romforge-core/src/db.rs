@@ -35,6 +35,7 @@ pub(crate) fn now_utc() -> String {
 mod migrations_20_35;
 mod migrations_2_19;
 mod migrations_36_51;
+mod migrations_52_67;
 
 /// Schema changes after version 1, in order. Entry `i` upgrades to version `i + 2`.
 const MIGRATIONS: &[&str] = &concat::<
@@ -42,11 +43,13 @@ const MIGRATIONS: &[&str] = &concat::<
         migrations_2_19::MIGRATIONS_2_19.len()
             + migrations_20_35::MIGRATIONS_20_35.len()
             + migrations_36_51::MIGRATIONS_36_51.len()
+            + migrations_52_67::MIGRATIONS_52_67.len()
     },
 >(&[
     migrations_2_19::MIGRATIONS_2_19,
     migrations_20_35::MIGRATIONS_20_35,
     migrations_36_51::MIGRATIONS_36_51,
+    migrations_52_67::MIGRATIONS_52_67,
 ]);
 
 /// The migration files' lists, one after the other.

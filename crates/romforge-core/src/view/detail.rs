@@ -278,6 +278,23 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         }
         None => Vec::new(),
     };
+    // Named by Auto-identify: the facts it rests on.
+    let auto = if matches!(row.status, RowStatus::ByYou | RowStatus::Derivative) {
+        let mut stmt = conn.prepare_cached(
+            "SELECT m.auto FROM manual_ids m JOIN files f ON f.sha1 = m.sha1 AND f.size = m.size
+             WHERE f.file_id = ?1 AND m.auto IS NOT NULL",
+        )?;
+        let mut found = None;
+        for id in &row.file_ids {
+            found = stmt.query_row([id], |r| r.get::<_, String>(0)).optional()?;
+            if found.is_some() {
+                break;
+            }
+        }
+        found
+    } else {
+        None
+    };
     let play = match &row.system {
         Some(system) => crate::launch::play_stats(conn, system, &row.title)?,
         None => None,
@@ -288,6 +305,7 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         patch_links,
         patches,
         proof,
+        auto,
         credits,
         name: crate::names::parse(&row.title),
         derived,

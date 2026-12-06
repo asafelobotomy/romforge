@@ -181,8 +181,8 @@ pub(super) fn journal(conn: &Connection, batch: i64, item: &Item, w: &Written) -
     // undo).
     if let (Some((sha1, size)), Some(old)) = (&w.carried, item.parts.first()) {
         conn.execute(
-            "INSERT OR REPLACE INTO manual_ids (sha1, size, system_id, title, created_at, base, relation, tag, proof)
-             SELECT ?1, ?2, system_id, title, created_at, base, relation, tag, proof
+            "INSERT OR REPLACE INTO manual_ids (sha1, size, system_id, title, created_at, base, relation, tag, proof, auto)
+             SELECT ?1, ?2, system_id, title, created_at, base, relation, tag, proof, auto
              FROM manual_ids WHERE sha1 = ?3 AND size = ?4",
             params![sha1, *size as i64, old.sha1, old.size as i64],
         )?;

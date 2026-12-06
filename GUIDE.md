@@ -1164,6 +1164,22 @@ An unknown cue sheet and the tracks it names are one row, and an unknown
 file shows the platform its extension points to ("SNES?") as a hint, never
 a match.
 
+**Search ▾ Auto-identify…** (or *Auto-identify…* at the foot of the
+Unidentified list, which takes every file there) names a file only when
+its suggestion is sure (`suggest/sure.rs`): at least three facts agree
+(the title, the header's title, the platform its header names, the serial
+in its header or boot files, its size, a CRC32, the region, an NKit
+image's CRC, a patch beside it), at least one of them read from the file
+itself rather than its name, nothing contradicts (a header title,
+platform, region or size that differs rules it out; a different file name
+only where its bytes prove it: CRC32, a compressed image's ID or a
+patch), and no other game fits as well. You see the list first, each file
+with the facts that agree or why it is left. A file named so is
+"identified by you", never verified; Details says **Named by romforge,
+Auto-identify** with its facts, and Forget undoes it and keeps it from
+being named so again. `romforge-cli search auto [ROW...] [--dry-run]`
+does the same.
+
 **Enrich** also asks Wikidata (free, no account) for developer, publisher,
 country, director, composer, the series in order, age ratings (PEGI, ESRB,
 CERO, USK), release dates by region, the original title, and IDs that make

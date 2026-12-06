@@ -98,6 +98,36 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 }
             }
         }
+        Command::Search(SearchCommand::Auto { rows, dry_run }) => {
+            let only = (!rows.is_empty()).then_some(rows.as_slice());
+            if dry_run {
+                let q = lib.search_queue(only)?;
+                let q: Vec<_> = q.iter().filter(|i| i.need == search::Need::Identify).collect();
+                for i in &q {
+                    match (&i.suggestion, &i.sure, &i.doubt) {
+                        (Some(s), Some(why), _) => {
+                            println!("{}: would name {} [{}] ({why})", i.title, s.title, s.system)
+                        }
+                        (_, _, why) => println!("{}: left ({})", i.title, why.as_deref().unwrap_or("?")),
+                    }
+                }
+                println!(
+                    "{} of {} sure",
+                    q.iter().filter(|i| i.sure.is_some()).count(),
+                    q.len()
+                );
+            } else {
+                let done = lib.search_auto_with(only, &Default::default(), |_, _| {})?;
+                for a in &done {
+                    match (&a.named, &a.why_not) {
+                        (Some(n), _) => println!("{}: named {n}", a.file),
+                        (None, why) => println!("{}: left ({})", a.file, why.as_deref().unwrap_or("?")),
+                    }
+                }
+                let n = done.iter().filter(|a| a.named.is_some()).count();
+                println!("named {n} of {} (identified by you, never verified)", done.len());
+            }
+        }
         Command::Search(SearchCommand::Forget { row }) => {
             lib.forget_identity(&row)?;
             println!("forgotten");

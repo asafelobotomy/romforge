@@ -3251,6 +3251,19 @@ the system's TOSEC DATs to finish: stopping inside one would need a "this
 release is all in" marker, as the skip check only asks whether any DAT of
 it is there.
 
+## Auto-identify (2026-12-06, built)
+
+Asked for by the owner: name unidentified files on their own where many
+facts agree. Search's suggestions already weigh name, header title,
+serial, size, CRC32, region, NKit and patches; they now also say whether
+the header's platform (or, as a hint, the extension) fits. A suggestion
+is sure when at least three of those facts agree, one from the file
+itself, none contradicts and no other game fits as well; Auto-identify
+(Search menu, the foot of Unidentified, `search auto`) names only those,
+as "identified by you" with the facts kept (`manual_ids.auto`), never
+verified. Forget keeps it from coming back (`proofs_declined`). Open: run
+it after each scan, as a setting. Detail in GUIDE.md ("Desktop app").
+
 ## Code review follow-ups (2026-10-18)
 
 A full review found about 90 items; all are fixed except one that waits

@@ -72,28 +72,28 @@ pub(super) fn facts(
         .map(|f| f.game_id.as_ref().and_then(|i| i.image_size).unwrap_or(f.size))
         .collect();
     let ids: Vec<GameId> = d.files.iter().filter_map(|f| f.game_id.clone()).collect();
+    // What the file says of its platform: the header's kind, then the
+    // systems using its extension.
+    let header_systems: Vec<i64> = dedup(ids.iter().flat_map(|i| systems::by_ident(i.kind)).map(|s| s.id));
+    let ext = d.files.first().and_then(|f| {
+        std::path::Path::new(f.path.rsplit('#').next().unwrap_or(&f.path))
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+    });
+    let ext_systems: Vec<i64> = ext.map_or_else(Vec::new, |ext| {
+        dedup(
+            systems::SYSTEMS
+                .iter()
+                .filter(|s| s.extensions.contains(&ext.as_str()))
+                .map(|s| s.id),
+        )
+    });
     let mut systems: Vec<i64> = match system.or(d.row.system.as_deref()) {
         Some(key) => systems::by_key(key).map(|s| vec![s.id]).unwrap_or_default(),
         None => Vec::new(),
     };
     if systems.is_empty() {
-        // The header's kind first, then systems using the extension.
-        systems.extend(ids.iter().flat_map(|i| systems::by_ident(i.kind)).map(|s| s.id));
-        let ext = d.files.first().and_then(|f| {
-            std::path::Path::new(f.path.rsplit('#').next().unwrap_or(&f.path))
-                .extension()
-                .map(|e| e.to_string_lossy().to_ascii_lowercase())
-        });
-        if let Some(ext) = ext {
-            systems.extend(
-                systems::SYSTEMS
-                    .iter()
-                    .filter(|s| s.extensions.contains(&ext.as_str()))
-                    .map(|s| s.id),
-            );
-        }
-        let mut seen = BTreeSet::new();
-        systems.retain(|s| seen.insert(*s));
+        systems = dedup(header_systems.iter().chain(&ext_systems).copied());
     }
     let mut crc = BTreeSet::new();
     let mut stmt = conn.prepare_cached(
@@ -169,11 +169,19 @@ pub(super) fn facts(
         sizes,
         ids,
         systems,
+        header_systems,
+        ext_systems,
         crc,
         patched,
         unnamed,
         nkit,
     })
+}
+
+/// The ids in their first order, each once.
+fn dedup(ids: impl Iterator<Item = i64>) -> Vec<i64> {
+    let mut seen = BTreeSet::new();
+    ids.filter(|s| seen.insert(*s)).collect()
 }
 
 /// DAT games whose serial carries one of the file's IDs, with that serial.
