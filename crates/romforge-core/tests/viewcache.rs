@@ -115,12 +115,12 @@ fn a_shared_view_follows_later_writes() {
     let db = tmp.path().join("library.db");
     let mut lib = Library::open(&db).unwrap();
     lib.import_dat(fixtures().join("dats/gb.dat"), None).unwrap();
-    lib.scan(&fixtures().join("roms/gb"), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms/gb"), Scope::All).unwrap();
     let beside = Library::open_beside(&db).unwrap();
     beside.share_view(&lib).unwrap();
     assert_eq!(beside.library_view().unwrap(), lib.library_view_fresh().unwrap());
     lib.import_dat(fixtures().join("dats/nes.dat"), None).unwrap();
-    lib.scan(&fixtures().join("roms/nes"), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms/nes"), Scope::All).unwrap();
     assert_eq!(
         beside.library_view().unwrap(),
         lib.library_view_fresh().unwrap(),
