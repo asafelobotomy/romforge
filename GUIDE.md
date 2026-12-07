@@ -1652,11 +1652,10 @@ uqd renders each only once the user turns it on (uQ Settings → Window
 rules → Rules from apps); the `game` workspace's layout, gaps and
 animations are the user's to set there.
 
-**uQ's theme.** The app vendors `uq-tokens` 1.0.0 in
+**uQ's theme.** The app vendors `uq-tokens` 1.1.0 in
 `app/src/vendor/uq-tokens/` (`uq-tokens.js` as uQ ships it,
-`uq-tokens.css` with romforge's own colours as the fallbacks), pinned by
-`scripts/check-uq-tokens.sh 1.0.0 app/src/vendor/uq-tokens/uq-tokens.js`
-in CI. The `uq_tokens` command returns `$XDG_STATE_HOME/uq/theme/tokens.json`
+`uq-tokens.css` with romforge's own colours as the fallbacks), pinned in
+`uq/native.toml` and checked by `scripts/check-uq-native.sh` in CI. The `uq_tokens` command returns `$XDG_STATE_HOME/uq/theme/tokens.json`
 (64 KiB at most; `romforge_core::uq::tokens`), and a `notify` watch on
 `$XDG_STATE_HOME/uq` (uQ swaps `theme/` whole) emits `uq-tokens-changed`;
 `uq.svelte.js` hands both to `watchTokens`, which checks every value and
