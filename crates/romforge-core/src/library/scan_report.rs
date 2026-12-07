@@ -56,6 +56,9 @@ pub struct ScanReport {
     /// What the antivirus said about the files seen for the first time
     /// (`None`: Settings has it off, or nothing new to look at).
     pub antivirus: Option<crate::av::record::AvCheck>,
+    /// Files Auto-identify named after the scan (Settings'
+    /// `auto_identify`; in a Refresh, on its last folder's report).
+    pub auto_named: usize,
 }
 
 /// Files a scan skipped for their extension, by extension.
@@ -123,6 +126,8 @@ pub struct Refreshed {
     pub lists: Vec<String>,
     /// Every folder's antivirus check, added up.
     pub antivirus: Option<crate::av::record::AvCheck>,
+    /// Files Auto-identify named after the rescan.
+    pub auto_named: usize,
 }
 
 impl Refreshed {
@@ -140,6 +145,7 @@ impl Refreshed {
                     out.folders += 1;
                     out.entries += report.hashed;
                     out.in_games += report.in_games;
+                    out.auto_named += report.auto_named;
                     out.problems.extend(
                         report
                             .errors

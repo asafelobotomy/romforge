@@ -136,6 +136,16 @@ impl Library {
         search::auto(&mut self.conn, &v, ids, dbs.as_deref(), cancel, progress)
     }
 
+    /// Auto-identify after a scan, when Settings' `auto_identify` is on:
+    /// how many rows it named (0 when off).
+    pub fn auto_identify_after_scan(&mut self, cancel: &crate::job::Cancel) -> Result<usize, Error> {
+        if !crate::settings::load(&self.conn)?.auto_identify {
+            return Ok(0);
+        }
+        let named = self.search_auto_with(None, cancel, |_, _| {})?;
+        Ok(named.iter().filter(|a| a.named.is_some()).count())
+    }
+
     /// Name a row's files yourself ("identified by you").
     pub fn identify_as(&mut self, row_id: &str, system: &str, title: &str) -> Result<(), Error> {
         let v = self.cached_view()?;

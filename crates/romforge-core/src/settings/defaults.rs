@@ -17,6 +17,7 @@ impl Default for Settings {
             scan_downloads: false,
             scan_imports: default_scan_imports(),
             show_missing_versions: false,
+            auto_identify: false,
             regions: Vec::new(),
             language: String::new(),
             video_snaps: false,

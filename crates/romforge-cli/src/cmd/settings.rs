@@ -19,6 +19,9 @@ pub struct MoreSettings {
     /// List every DAT version of a game, even ones you don't have
     #[arg(long)]
     show_missing_versions: Option<bool>,
+    /// Scan and Refresh end with Auto-identify (`search auto`)
+    #[arg(long)]
+    auto_identify: Option<bool>,
     /// Details shows a box for every kind of art, even empty ones
     #[arg(long)]
     show_empty_media: Option<bool>,
@@ -103,6 +106,7 @@ impl MoreSettings {
         }
         set!(self.language, s.language);
         set!(self.show_missing_versions, s.show_missing_versions);
+        set!(self.auto_identify, s.auto_identify);
         set!(self.show_empty_media, s.show_empty_media);
         set!(self.video_snaps, s.video_snaps);
         set!(self.region_flags, s.region_flags);
@@ -289,6 +293,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 }
             );
             println!("missing versions listed  {}", yes(s.show_missing_versions));
+            println!("auto-identify after scans  {}", yes(s.auto_identify));
             println!("empty art boxes shown    {}", yes(s.show_empty_media));
             println!("video snaps     {}", yes(s.video_snaps));
             println!(

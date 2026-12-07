@@ -29,6 +29,7 @@ pub fn load(conn: &Connection) -> Result<Settings, Error> {
         scan_downloads: get("scan_downloads")?.as_deref() == Some("1"),
         scan_imports: get("scan_imports")?.unwrap_or_else(default_scan_imports),
         show_missing_versions: get("show_missing_versions")?.as_deref() == Some("1"),
+        auto_identify: get("auto_identify")?.as_deref() == Some("1"),
         platform_icons: get("platform_icons")?.unwrap_or_default(),
         language: get("language")?.unwrap_or_default(),
         threads: get("threads")?.and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -125,6 +126,10 @@ pub fn save_in(conn: &mut Connection, s: &Settings, home: bool) -> Result<Settin
             (
                 "show_missing_versions",
                 Some(if s.show_missing_versions { "1" } else { "0" }.to_owned()),
+            ),
+            (
+                "auto_identify",
+                Some(if s.auto_identify { "1" } else { "0" }.to_owned()),
             ),
             ("regions", Some(s.regions.join(", ")).filter(|r| !r.is_empty())),
             ("language", Some(s.language.clone()).filter(|l| !l.is_empty())),

@@ -1,11 +1,16 @@
 import { avNote } from "./threats.svelte.js";
 // The status line's words after the toolbar's jobs.
 
+function autoNote(n) {
+  return n ? `; Auto-identify named ${n} (identified by you)` : "";
+}
+
 export function refreshNote(r) {
   return (
     (r.lists?.length ? `Updated ${r.lists.join("; ")}. ` : "") +
     `Rescanned ${r.folders} folders, ${r.entries} entries` +
     (r.in_games ? `; ${r.in_games} files of ScummVM games, not hashed one by one` : "") +
+    autoNote(r.auto_named) +
     (r.skipped ? `; skipped for their extension: ${r.skipped}` : "") +
     avNote(r.antivirus) +
     (r.problems.length ? `; ${r.problems.length} problems: ${r.problems.join("; ")}` : "")
@@ -32,6 +37,7 @@ export function scanNote(r) {
     (updated.length ? `Read ${updated.join(", ")}. ` : "") +
     `Scanned ${report.hashed} entries in ${report.root}${source}` +
     (report.in_games ? `; ${report.in_games} files of ScummVM games, not hashed one by one` : "") +
+    autoNote(report.auto_named) +
     avNote(report.antivirus) +
     (kinds ? `; skipped for their extension: ${kinds}${report.skipped_kinds.length > 6 ? ", …" : ""}` : "") +
     (problems.length ? `. ${problems.length} problem${problems.length === 1 ? "" : "s"}: ${problems.slice(0, 3).join("; ")}${problems.length > 3 ? "; …" : ""}` : "")
