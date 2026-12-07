@@ -145,14 +145,19 @@ fn flag_words(out: &mut Name, flag: &str) {
 }
 
 /// "T+Eng", "T-En", "tr en", "English v2.0", "English Translation",
-/// "Translated".
+/// "Translated", "Addendum v1.03".
 fn is_translation(lower: &str) -> bool {
     lower.starts_with("t+")
         || lower.starts_with("t-")
         || lower.starts_with("tr ")
         || lower.contains("translat")
-        || lower.split(|c: char| !c.is_ascii_alphabetic()).any(is_language)
+        || lower
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .any(|w| is_language(w) || TRANSLATION_GROUPS.contains(&w))
 }
+
+/// Fan-translation groups whose name alone tags a translation.
+const TRANSLATION_GROUPS: &[&str] = &["addendum"];
 
 /// A language a translation is named by ("English", "Eng").
 fn is_language(w: &str) -> bool {
