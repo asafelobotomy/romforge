@@ -318,6 +318,7 @@ fn main() {
             settings::set_fs_bookshelf,
             settings::settings_info,
             dats::scummvm_list,
+            dats::scummvm_name,
             search::search_queue,
             search::search_accept,
             search::search_auto,

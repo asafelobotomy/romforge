@@ -1,5 +1,7 @@
 //! ScummVM's lists and MAME's own DAT.
 
+use std::path::Path;
+
 use crate::{Error, ImportedDat, Library, fetch, launch, layout, scummvm};
 
 /// What [`Library::scummvm_import`] kept: entries in the list, ScummVM
@@ -85,6 +87,56 @@ impl Library {
             Err(e) => r.titles_problem = Some(e.to_string()),
         }
         Ok(r)
+    }
+
+    /// Name a folder (or the zip or 7z a game is in) by hand as ScummVM's
+    /// game `code` ("monkey", "kq5"), titled `title` or else libretro's name
+    /// for the id. It is one ScummVM game from then on, identified by you
+    /// (never detected), and the name follows its files. Returns the title.
+    pub fn scummvm_name(&mut self, place: &Path, code: &str, title: Option<&str>) -> Result<String, Error> {
+        let code = code.trim().to_ascii_lowercase();
+        if code.is_empty()
+            || !code
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_:".contains(&b))
+        {
+            return Err(Error::Search(format!(
+                "{code:?} isn't a ScummVM game id (letters, digits, - and _)"
+            )));
+        }
+        let place = std::fs::canonicalize(place)?;
+        if !place.is_dir() && !scummvm::is_archive(&place) {
+            return Err(Error::Search(format!(
+                "{} is neither a folder nor a zip or 7z",
+                place.display()
+            )));
+        }
+        let names = self
+            .extdb_dir()
+            .map(|d| d.join(layout::SCUMMVM_TITLES))
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| scummvm::titles(&String::from_utf8_lossy(&b)).ok())
+            .unwrap_or_default();
+        let title = match title.map(str::trim).filter(|t| !t.is_empty()) {
+            Some(t) => t.to_owned(),
+            None => names.get(&code).cloned().unwrap_or_else(|| code.clone()),
+        };
+        scummvm::name_by_hand(&self.conn, &place, &code, &title)?;
+        let list = self.extdb_dir().map(|d| d.join(layout::SCUMMVM_LIST));
+        scummvm::refresh(&self.conn, list.as_deref())?;
+        Ok(title)
+    }
+
+    /// Take back a name given with [`Library::scummvm_name`]; whether
+    /// there was one.
+    pub fn scummvm_forget(&mut self, place: &Path) -> Result<bool, Error> {
+        let place = std::fs::canonicalize(place).unwrap_or_else(|_| place.to_owned());
+        let had = scummvm::forget_by_hand(&self.conn, &place)?;
+        if had {
+            let list = self.extdb_dir().map(|d| d.join(layout::SCUMMVM_LIST));
+            scummvm::refresh(&self.conn, list.as_deref())?;
+        }
+        Ok(had)
     }
 
     /// Ask the installed ScummVM for its detection list, then

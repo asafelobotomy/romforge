@@ -163,6 +163,14 @@ impl Library {
 
     pub fn forget_identity(&mut self, row_id: &str) -> Result<(), Error> {
         let v = self.cached_view()?;
+        // A ScummVM folder you named: the name goes, its files come back.
+        if let Some(r) = v.rows.iter().find(|r| r.id == row_id && r.id.starts_with("d:"))
+            && r.status == view::RowStatus::ByYou
+            && let Some(place) = r.folder.clone()
+        {
+            self.scummvm_forget(Path::new(&place))?;
+            return Ok(());
+        }
         search::forget(&mut self.conn, &v, row_id)
     }
 

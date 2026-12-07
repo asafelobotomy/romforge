@@ -146,6 +146,18 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 ScummvmCommand::Import { file } => {
                     Some(std::fs::read(&file).with_context(|| format!("reading {}", file.display()))?)
                 }
+                ScummvmCommand::Name { place, id, title } => {
+                    let named = lib.scummvm_name(&place, &id, title.as_deref())?;
+                    println!("{} is now {named} (identified by you)", place.display());
+                    return Ok(());
+                }
+                ScummvmCommand::Forget { place } => {
+                    if !lib.scummvm_forget(&place)? {
+                        bail!("{} wasn't named by hand", place.display());
+                    }
+                    println!("forgot the name of {}", place.display());
+                    return Ok(());
+                }
             };
             let r = lib.scummvm_refresh(bytes.as_deref())?;
             match (&r.titles, &r.titles_problem) {

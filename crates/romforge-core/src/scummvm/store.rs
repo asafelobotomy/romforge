@@ -37,32 +37,114 @@ pub(crate) fn top_roots(conn: &Connection) -> Result<Vec<PathBuf>, Error> {
     Ok(top)
 }
 
-/// Folders ScummVM's --detect named before, where they are now: at the
-/// same place with the same files, or (copied by import, which writes a
-/// `.scummvm` file) wherever a folder with that fingerprint has one.
-fn asked_before(
+/// Name a folder (or a zip or 7z holding a game) as ScummVM's game `code`
+/// by hand: kept like a --detect name, by a fingerprint of its files, so
+/// it follows the folder, but shown as identified by you.
+pub(crate) fn name_by_hand(conn: &Connection, place: &Path, code: &str, title: &str) -> Result<(), Error> {
+    let fp = if place.is_dir() {
+        fingerprint(place)
+    } else {
+        super::probe::archive_fingerprint(place)
+    }
+    .ok_or_else(|| Error::Search(format!("{} holds no files", place.display())))?;
+    conn.execute(
+        "INSERT INTO scummvm_ids (path, fingerprint, code, title, by_you) VALUES (?1, ?2, ?3, ?4, 1)
+         ON CONFLICT(path) DO UPDATE SET fingerprint = excluded.fingerprint, code = excluded.code,
+           title = excluded.title, by_you = 1",
+        params![place.to_string_lossy(), fp, code, title],
+    )?;
+    Ok(())
+}
+
+/// Forget a folder named by hand; whether there was one.
+pub(crate) fn forget_by_hand(conn: &Connection, place: &Path) -> Result<bool, Error> {
+    Ok(conn.execute(
+        "DELETE FROM scummvm_ids WHERE path = ?1 AND by_you = 1",
+        [place.to_string_lossy()],
+    )? > 0)
+}
+
+/// Names you gave files inside the ScummVM games at `games`, whose rows a
+/// scan is about to drop (a game's files aren't hashed one by one): the
+/// game's place and the first such title.
+pub(crate) fn names_inside(
     conn: &Connection,
-    roots: &[PathBuf],
-    named: &[PathBuf],
-) -> Result<Vec<(PathBuf, String, String)>, Error> {
-    let rows: Vec<(String, String, String, String)> = conn
-        .prepare("SELECT path, fingerprint, code, title FROM scummvm_ids")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+    games: &[(PathBuf, usize)],
+) -> Result<Vec<(PathBuf, String)>, Error> {
+    let mut out = Vec::new();
+    let mut stmt = conn.prepare_cached(
+        "SELECT m.title FROM files f JOIN manual_ids m ON m.sha1 = f.sha1 AND m.size = f.size
+         WHERE (f.path = ?1 OR substr(f.path, 1, length(?1) + 1) = ?1 || '/') AND m.base IS NULL
+         ORDER BY f.path LIMIT 1",
+    )?;
+    for (place, _) in games {
+        let title: Option<String> =
+            rusqlite::OptionalExtension::optional(stmt.query_row([place.to_string_lossy()], |r| r.get(0)))?;
+        if let Some(t) = title {
+            out.push((place.clone(), t));
+        }
+    }
+    Ok(out)
+}
+
+/// Each of `carried` (from [`names_inside`]) becomes its game's name by
+/// hand when nothing but its engine's files named the game (no ScummVM id,
+/// titled by its folder); a name from ScummVM's list or --detect stays.
+/// Whether any did.
+pub(crate) fn carry_names(conn: &Connection, carried: &[(PathBuf, String)]) -> Result<bool, Error> {
+    let mut any = false;
+    for (place, title) in carried {
+        let unnamed: bool = conn
+            .query_row(
+                "SELECT code = '' AND by_you = 0 FROM folder_games WHERE path = ?1",
+                [place.to_string_lossy()],
+                |r| r.get(0),
+            )
+            .unwrap_or(false);
+        if unnamed {
+            name_by_hand(conn, place, "", title)?;
+            any = true;
+        }
+    }
+    Ok(any)
+}
+
+/// A folder or archive named before: where, ScummVM's id, its title, and
+/// whether you named it.
+pub(crate) type Asked = (PathBuf, String, String, bool);
+
+/// Folders ScummVM's --detect named before (or you did), where they are
+/// now: at the same place with the same files, or (copied by import, which
+/// writes a `.scummvm` file) wherever a folder with that fingerprint has
+/// one. An archive is known by its member list.
+fn asked_before(conn: &Connection, roots: &[PathBuf], named: &[PathBuf]) -> Result<Vec<Asked>, Error> {
+    let rows: Vec<(String, String, String, String, bool)> = conn
+        .prepare("SELECT path, fingerprint, code, title, by_you FROM scummvm_ids")?
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })?
         .collect::<Result<_, _>>()?;
     if rows.is_empty() {
         return Ok(Vec::new());
     }
     let free = |d: &Path| !named.iter().any(|n| d.starts_with(n));
-    let mut out: Vec<(PathBuf, String, String)> = Vec::new();
-    for (path, fp, code, title) in &rows {
+    let mut out: Vec<Asked> = Vec::new();
+    for (path, fp, code, title, by_you) in &rows {
         let p = PathBuf::from(path);
-        if p.is_dir() && free(&p) && fingerprint(&p).as_ref() == Some(fp) {
-            out.push((p, code.clone(), title.clone()));
+        let now = if p.is_dir() {
+            fingerprint(&p)
+        } else if p.is_file() {
+            super::probe::archive_fingerprint(&p)
+        } else {
+            None
+        };
+        if free(&p) && now.as_ref() == Some(fp) {
+            out.push((p, code.clone(), title.clone(), *by_you));
         }
     }
-    let by_fp: HashMap<&str, (&str, &str)> = rows
+    let by_fp: HashMap<&str, (&str, &str, bool)> = rows
         .iter()
-        .map(|(_, f, c, t)| (f.as_str(), (c.as_str(), t.as_str())))
+        .map(|(_, f, c, t, y)| (f.as_str(), (c.as_str(), t.as_str(), *y)))
         .collect();
     let mut with_id: Vec<PathBuf> = Vec::new();
     for root in roots {
@@ -84,20 +166,30 @@ fn asked_before(
         }
     }
     for d in with_id {
-        if !free(&d) || out.iter().any(|(p, _, _)| *p == d) {
+        if !free(&d) || out.iter().any(|(p, _, _, _)| *p == d) {
             continue;
         }
         if let Some(fp) = fingerprint(&d)
-            && let Some((code, title)) = by_fp.get(fp.as_str())
+            && let Some((code, title, by_you)) = by_fp.get(fp.as_str())
         {
-            out.push((d.clone(), (*code).to_owned(), (*title).to_owned()));
+            out.push((d.clone(), (*code).to_owned(), (*title).to_owned(), *by_you));
             conn.execute(
-                "INSERT OR REPLACE INTO scummvm_ids (path, fingerprint, code, title) VALUES (?1, ?2, ?3, ?4)",
-                params![d.to_string_lossy(), fp, code, title],
+                "INSERT OR REPLACE INTO scummvm_ids (path, fingerprint, code, title, by_you)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![d.to_string_lossy(), fp, code, title, by_you],
             )?;
         }
     }
     Ok(out)
+}
+
+/// How many files a game's place holds and their size: a folder's on disk,
+/// an archive's members.
+fn place_stats(place: &Path) -> (usize, u64) {
+    if place.is_dir() {
+        return folder_stats(place);
+    }
+    super::packed::members(place).map_or((0, 0), |(_, m)| (m.len(), m.iter().map(|(_, s)| s).sum()))
 }
 
 /// A file parsed once and kept while its size and modification time stay
@@ -148,9 +240,9 @@ pub(crate) fn games_under(
             .collect()
     };
     let mut named: Vec<PathBuf> = out.iter().map(|(p, _)| p.clone()).collect();
-    for (dir, _, _) in asked_before(conn, &roots, &named)? {
+    for (dir, _, _, _) in asked_before(conn, &roots, &named)? {
         if dir.starts_with(root) {
-            let files = folder_stats(&dir).0;
+            let files = place_stats(&dir).0;
             named.push(dir.clone());
             out.push((dir, files));
         }
@@ -183,8 +275,8 @@ pub(crate) fn refresh(conn: &Connection, list: Option<&Path>) -> Result<usize, E
     let system = systems::by_key(systems::key!("ScummVM")).map_or(0, |s| s.id);
     conn.execute("DELETE FROM folder_games", [])?;
     let mut insert = conn.prepare(
-        "INSERT OR IGNORE INTO folder_games (path, system_id, title, code, files, size)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT OR IGNORE INTO folder_games (path, system_id, title, code, files, size, by_you)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     for f in &found {
         let e = &entries[f.entry];
@@ -202,25 +294,36 @@ pub(crate) fn refresh(conn: &Connection, list: Option<&Path>) -> Result<usize, E
             title,
             e.code,
             f.files,
-            f.size
+            f.size,
+            false
         ])?;
     }
     let named: Vec<PathBuf> = found.iter().map(|f| f.dir.clone()).collect();
     let asked = asked_before(conn, &top, &named)?;
-    for (dir, code, title) in &asked {
-        let (n, size) = folder_stats(dir);
+    for (dir, code, title, by_you) in &asked {
+        let (n, size) = place_stats(dir);
+        // Your own title stays as you gave it.
         let title = match (names.get(code), tag_of(title)) {
+            _ if *by_you => title.clone(),
             (Some(name), Some(tag)) => format!("{name} {tag}"),
             (Some(name), None) => name.clone(),
             (None, _) => title.clone(),
         };
-        insert.execute(params![dir.to_string_lossy(), system, title, code, n, size])?;
+        insert.execute(params![
+            dir.to_string_lossy(),
+            system,
+            title,
+            code,
+            n,
+            size,
+            by_you
+        ])?;
     }
     // What neither names but holds an engine's files (in an archive,
     // where --detect never looks, or a folder it wasn't shown).
     let named: Vec<PathBuf> = named
         .into_iter()
-        .chain(asked.iter().map(|(d, _, _)| d.clone()))
+        .chain(asked.iter().map(|(d, _, _, _)| d.clone()))
         .collect();
     let recognised = recognise(&top, &listed_names(&entries), &named);
     for r in &recognised {
@@ -231,7 +334,8 @@ pub(crate) fn refresh(conn: &Connection, list: Option<&Path>) -> Result<usize, E
             title,
             code,
             r.files,
-            r.size
+            r.size,
+            false
         ])?;
     }
     Ok(found.len() + asked.len() + recognised.len())

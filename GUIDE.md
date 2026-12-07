@@ -776,6 +776,7 @@ romforge-cli dat download DOS          # TOSEC's PC disks + libretro's DOS.dat
 romforge-cli search name f:12 --system DOS --title "Commander Keen 1 (1990)"
 romforge-cli scummvm read              # ScummVM's own game list, from your ScummVM
 romforge-cli scummvm import list.dat   # or one you saved: scummvm --dump-all-detection-entries
+romforge-cli scummvm name ~/roms/KQ5 kq5   # a folder neither names, by hand
 ```
 
 DOS and ScummVM games are folders of many files, so a folder is one game:
@@ -829,7 +830,23 @@ DOS and ScummVM games are folders of many files, so a folder is one game:
   (`tentacle.000`: Day of the Tentacle) when there is one, else by the
   archive's or folder's name; import unpacks it as above, and ScummVM's
   `--detect` names the folder after. Files the list names are left to the
-  list.
+  list. An SCI game, or a SCUMM game numbered by `.lfl` rooms, in an
+  archive (whose files say the engine, not the game) is named by ScummVM
+  straight away: only its engine's index and resource files (at most
+  256 MiB; not its music, speech or videos) are copied to
+  `<staging>/scummvm-probe-<pid>/`, `--detect` is asked about that
+  folder, and the folder is deleted (`scummvm/probe.rs`). Each archive
+  is asked once, known by its member list (`list:scummvm-probed`), and
+  what ScummVM names is kept with `--detect`'s other names.
+- **ScummVM by hand.** A folder or archive neither names is named with
+  its ScummVM game id: `romforge-cli scummvm name <place> <id>
+  [--title T]` or Settings → ScummVM games → **Name a folder…** (title:
+  libretro's name for the id unless given). It is kept with `--detect`'s
+  names by fingerprint (`scummvm_ids.by_you`), so it follows the folder,
+  and shows as identified by you, never detected; Forget, or `scummvm
+  forget <place>`, takes it back. A file you named before its folder
+  turned out to be a ScummVM game gives that game its name the same way,
+  unless ScummVM's list or `--detect` names it.
 - **Disk sets.** When every disk of a set ("Disk 1 of 4", "Disc 2") is
   imported, a `<Set>.m3u` lists them next to the files, and Play starts
   the playlist so the emulator can swap disks. Undo sets it aside with the rest. The floppy

@@ -57,7 +57,8 @@ impl Library {
             }
         };
         if have && made_by.as_deref() == Some(version.as_str()) {
-            return self.detect_new_roots(env, report);
+            self.detect_new_roots(env, report);
+            return self.probe_packed(env, report);
         }
         match self.scummvm_read(env) {
             Ok(r) => {
@@ -71,6 +72,82 @@ impl Library {
                     .push(format!("ScummVM's list ({version}: {} games here)", r.games));
             }
             Err(e) => report.problems.push(format!("ScummVM's list: {e}")),
+        }
+        self.probe_packed(env, report);
+    }
+
+    /// SCI and numbered-room SCUMM games still in a zip or 7z, which
+    /// nothing named: ScummVM's --detect on their engine's files alone,
+    /// copied out to a scratch folder that is deleted after
+    /// ([`scummvm::probe`]). Each archive is asked once (by its member
+    /// list), named or not.
+    pub(super) fn probe_packed(&mut self, env: &launch::Env, report: &mut ListsReport) {
+        let list = self.extdb_dir().map(|d| d.join(layout::SCUMMVM_LIST));
+        let unnamed = (|| -> Result<_, Error> {
+            let entries = scummvm::load_list(list.as_deref())?;
+            let named: Vec<std::path::PathBuf> = self
+                .conn
+                .prepare("SELECT path FROM folder_games WHERE code <> ''")?
+                .query_map([], |r| r.get::<_, String>(0))?
+                .map(|p| p.map(std::path::PathBuf::from))
+                .collect::<Result<_, _>>()?;
+            let probed: BTreeSet<String> = stamp(&self.conn, "list:scummvm-probed")?
+                .map(|v| v.lines().map(str::to_owned).collect())
+                .unwrap_or_default();
+            let top = scummvm::top_roots(&self.conn)?;
+            Ok(
+                scummvm::probe::unnamed(&top, &scummvm::listed_names(&entries), &named)
+                    .into_iter()
+                    .filter(|(_, fp)| !probed.contains(fp))
+                    .collect::<Vec<_>>(),
+            )
+        })();
+        let unnamed = match unnamed {
+            Ok(u) if !u.is_empty() => u,
+            Ok(_) => return,
+            Err(e) => return report.problems.push(format!("ScummVM --detect in archives: {e}")),
+        };
+        let staging = crate::settings::load(&self.conn).map(|s| s.staging());
+        let scratch = staging
+            .unwrap_or_else(|_| crate::settings::default_staging_dir())
+            .join(format!("scummvm-probe-{}", std::process::id()));
+        let mut named = 0;
+        let mut probed: Vec<String> = Vec::new();
+        for (r, fp) in &unnamed {
+            let found = match scummvm::probe::copy_out(r, &scratch) {
+                Ok(true) => {
+                    launch::scummvm_detect(env, &scratch).map(|out| scummvm::parse_detect(&out, &scratch))
+                }
+                Ok(false) => Ok(Vec::new()),
+                Err(e) => Err(e),
+            };
+            let _ = std::fs::remove_dir_all(&scratch);
+            match found.and_then(|f| scummvm::probe::remember_archive(&self.conn, &r.place, fp, &f)) {
+                Ok(n) => named += usize::from(n),
+                Err(e) => report
+                    .problems
+                    .push(format!("ScummVM --detect: {}: {e}", r.place.display())),
+            }
+            probed.push(fp.clone());
+        }
+        let kept = stamp(&self.conn, "list:scummvm-probed")
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let all = kept
+            .lines()
+            .map(str::to_owned)
+            .chain(probed)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let done = set_stamp(&self.conn, "list:scummvm-probed", &all)
+            .and_then(|()| scummvm::refresh(&self.conn, list.as_deref()).map(|_| ()));
+        match done {
+            Ok(()) if named > 0 => report
+                .updated
+                .push(format!("ScummVM named {named} game(s) still in their archives")),
+            Ok(()) => {}
+            Err(e) => report.problems.push(format!("ScummVM --detect in archives: {e}")),
         }
     }
 

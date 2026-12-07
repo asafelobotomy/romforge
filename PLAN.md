@@ -689,8 +689,11 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     (its own status), worked out again after every scan. A program loose
     in a scanned folder is not taken as a folder game. Playlists list the
     zips (or CHDs) as imported.
-    **Open:** naming a ScummVM folder by hand is not built (real-program
-    runs: below).
+    *(Fixed 2026-12-07.)* A ScummVM folder (or zip / 7z) is named by
+    hand with its game id: `scummvm name <place> <id> [--title]`,
+    Settings → ScummVM games → Name a folder…; identified by you, kept
+    with `--detect`'s names by fingerprint (migration 53, `by_you`),
+    Forget (or `scummvm forget`) takes it back.
 
     Checked 2026-10-18 (the cores' and ScummVM's source, the TOSEC pack,
     libretro's servers, Wikidata, the local LaunchBox and OpenVGDB copies):
@@ -2808,9 +2811,10 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
 - Scans find ScummVM games first (`scummvm::games_under`) and pass over
   them whole (`Visit::InGame`, `ScanReport::in_games`); Scan folder's
   dry run reads the library's own list.
-- **Open:** online lists are checked without hacks and homebrew DATs; a
-  member file named by hand inside a ScummVM game loses that name (its
-  files have no rows now).
+- **Open:** online lists are checked without hacks and homebrew DATs.
+  *(Fixed 2026-12-07:)* a file named by hand inside what turns out to be
+  a ScummVM game gives the game that name (by hand), unless ScummVM's
+  list or `--detect` names it (`scummvm::names_inside`, `carry_names`).
 
 ## Enrich: more from every source (2026-10-23)
 
@@ -3492,9 +3496,12 @@ found about 65 items; they are fixed one area per PR, worst first.
   titled by the index file's game id where libretro's names know it.
   And a compressed disc image inside an archive (WBFS, RVZ, CISO, CSO)
   gave no ID, since its header was read only from a plain file; the
-  member's first MiB is now read for it too. Open: an SCI game, or a
-  SCUMM game numbered by `.lfl` rooms, is titled by its archive until it
-  is unpacked and `--detect` names it; a Wii game in an archive is
+  member's first MiB is now read for it too. *(Fixed 2026-12-07:)* an
+  SCI game, or a SCUMM game numbered by `.lfl` rooms, still in its
+  archive is named by ScummVM's `--detect` on its engine's index and
+  resource files alone, copied out to a scratch folder under staging and
+  deleted after, asked once per archive (`scummvm/probe.rs`,
+  `list:scummvm-probed`). Open: a Wii game in an archive is
   identified but Dolphin still can't play it from there (no Wii RVZ yet).
 
 ## Later ideas (parked, do not build yet)

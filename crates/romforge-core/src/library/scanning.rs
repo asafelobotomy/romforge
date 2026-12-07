@@ -280,6 +280,7 @@ impl Library {
             std::mem::take(&mut store.hashed_ids)
         };
         report.antivirus = av::check(&tx, &mut seen, &mut patch_files, &opts.cancel, &mut progress)?;
+        let carried = scummvm::names_inside(&tx, &games)?;
         // Rows of this folder (and the folders inside it, walked too) for
         // files that are gone (or now skipped).
         let ids: std::collections::BTreeSet<i64> = std::iter::once(root_id)
@@ -310,6 +311,9 @@ impl Library {
         patcher::record(&tx, root_id, &patch_files, &seen)?;
         patcher::refresh(&tx)?;
         scummvm::refresh(&tx, scummvm_list.as_deref())?;
+        if scummvm::carry_names(&tx, &carried)? {
+            scummvm::refresh(&tx, scummvm_list.as_deref())?;
+        }
         tx.commit()?;
         let kinds: Vec<SkippedKind> = skipped_kinds.into_values().collect();
         report.skipped_kinds = SkippedKind::merge([kinds.as_slice()]);
