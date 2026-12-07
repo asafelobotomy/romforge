@@ -110,6 +110,16 @@ pub enum ScummvmCommand {
     /// The same from a list you saved yourself
     /// (`scummvm --dump-all-detection-entries > list.dat`)
     Import { file: PathBuf },
+    /// Name a folder (or a zip or 7z) neither names as ScummVM game ID by
+    /// hand (identified by you); TITLE defaults to libretro's name for it
+    Name {
+        place: PathBuf,
+        id: String,
+        #[arg(long)]
+        title: Option<String>,
+    },
+    /// Take back a name given with `scummvm name`
+    Forget { place: PathBuf },
 }
 
 #[derive(Subcommand)]

@@ -13,6 +13,7 @@
   import SteamSettings from "./SteamSettings.svelte";
   import UqSearchSettings from "./UqSearchSettings.svelte";
   import MalwareSettings from "./MalwareSettings.svelte";
+  import ScummvmNameSetting from "./ScummvmNameSetting.svelte";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library (its Media/ paths change with a move).
@@ -310,6 +311,7 @@
           <button onclick={() => readScummvm(true)} disabled={readingList} title="A list saved with: scummvm --dump-all-detection-entries">From a file…</button>
         </div>
         {#if scummvmNote}<p class="hint" role="status">{scummvmNote}</p>{/if}
+        <ScummvmNameSetting />
       </section>
       {:else if stab === "steam"}
       <SteamSettings />

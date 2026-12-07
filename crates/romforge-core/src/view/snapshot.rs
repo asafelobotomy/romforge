@@ -18,7 +18,7 @@ pub fn fingerprint(conn: &Connection) -> Result<u64, Error> {
         "SELECT count(*), total(fp(file_id, rom_id, via, stripped, out_of_scope, owns)) FROM matches",
         "SELECT count(*), total(fp(sha1, size, system_id, title, base, relation, tag)) FROM manual_ids",
         "SELECT count(*), total(fp(path, name, size, relation, system_id, title)) FROM patch_files",
-        "SELECT count(*), total(fp(folder_id, path, system_id, title, files, size)) FROM folder_games",
+        "SELECT count(*), total(fp(folder_id, path, system_id, title, files, size, by_you)) FROM folder_games",
         "SELECT count(*), total(fp(system_id, title, kind, path)) FROM art",
         "SELECT count(*), total(fp(system_id, title, field, value)) FROM game_meta",
         "SELECT count(*), total(fp(system_id, title, grp, priority, list)) FROM clone_groups",

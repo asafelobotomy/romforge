@@ -40,6 +40,7 @@ pub use engines::Recognised;
 pub(crate) use engines::{listed_names, recognise, title_of};
 mod packed;
 pub use packed::is_archive;
+pub(crate) mod probe;
 mod store;
 pub(crate) use store::*;
 

@@ -100,9 +100,9 @@ pub(super) fn folder_games(
             }
         }
         let Some(o) = rows.get_mut(&owner) else { continue };
-        let detected = o.status == RowStatus::Detected;
+        let detected = o.id.starts_with("d:");
         for r in taken {
-            // A detected folder's size and count are its own (from disk).
+            // A ScummVM folder's size and count are its own (from disk).
             if !detected {
                 o.files += r.files;
                 o.size += r.size;

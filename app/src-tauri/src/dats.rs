@@ -182,3 +182,18 @@ pub async fn scummvm_list(db: tauri::State<'_, Db>, file: Option<String>) -> Res
     })
     .await
 }
+
+/// Name a folder (or a zip or 7z) as ScummVM's game `code` by hand; the
+/// title it got. The CLI's `scummvm name`.
+#[tauri::command]
+pub async fn scummvm_name(
+    db: tauri::State<'_, Db>,
+    place: String,
+    code: String,
+    title: Option<String>,
+) -> Res<String> {
+    with(&db, move |lib| {
+        lib.scummvm_name(&PathBuf::from(place), &code, title.as_deref())
+    })
+    .await
+}

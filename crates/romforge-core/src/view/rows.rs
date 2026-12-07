@@ -295,7 +295,7 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
 
     // Folders ScummVM's list names.
     for g in conn
-        .prepare("SELECT folder_id, path, system_id, title, files, size FROM folder_games")?
+        .prepare("SELECT folder_id, path, system_id, title, files, size, by_you FROM folder_games")?
         .query_map([], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
@@ -304,13 +304,18 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
                 r.get::<_, String>(3)?,
                 r.get::<_, usize>(4)?,
                 r.get::<_, u64>(5)?,
+                r.get::<_, bool>(6)?,
             ))
         })?
     {
-        let (id, path, system_id, title, n, size) = g?;
+        let (id, path, system_id, title, n, size, by_you) = g?;
         let mut r = game_row(Some(system_id), &title);
         r.id = format!("d:{id}");
-        r.status = RowStatus::Detected;
+        r.status = if by_you {
+            RowStatus::ByYou
+        } else {
+            RowStatus::Detected
+        };
         r.files = n;
         r.size = size;
         r.folder = Some(path);
