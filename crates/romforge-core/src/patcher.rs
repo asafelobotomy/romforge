@@ -24,6 +24,7 @@ mod apply;
 mod disc;
 mod found;
 mod naming;
+mod naming_disc;
 mod pair;
 mod paired;
 mod plan;

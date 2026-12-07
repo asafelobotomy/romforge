@@ -27,7 +27,7 @@ pub(crate) fn refresh(tx: &rusqlite::Transaction) -> Result<(), Error> {
         return Ok(());
     }
     pair(tx)?;
-    if name_patched(tx)? > 0 {
+    if name_patched(tx)? + super::naming_disc::name_patched_discs(tx)? > 0 {
         crate::identify::identify(tx, crate::identify::Relook::Nothing)?;
     }
     Ok(())

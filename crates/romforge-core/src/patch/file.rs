@@ -94,6 +94,101 @@ fn write(patch: &[u8], source: &Path, out: &Path, made: &mut bool) -> Result<(),
     }
 }
 
+/// What [`apply_file`] would write, as its SHA1 and size, without writing
+/// it: a disc image patched in passing, for naming a patched dump. A PPF
+/// that writes past the image's end isn't followed (`None`), nor is a
+/// patch that doesn't fit.
+pub fn patched_sha1(patch: &[u8], source: &Path) -> Result<Option<(String, u64)>, crate::Error> {
+    use std::io::Read;
+    let i = info(patch).ok_or_else(|| crate::Error::Dat("patch: not a patch romforge reads".into()))?;
+    let len = std::fs::metadata(source)?.len();
+    let mut out = Hashing(sha1::Sha1::default(), 0);
+    match i.kind {
+        Kind::Ppf => {
+            let Some(ppf) = ppf_records(patch) else {
+                return Ok(None);
+            };
+            if ppf.size.is_some_and(|s| s != len)
+                || ppf
+                    .records
+                    .iter()
+                    .any(|(at, d)| at.checked_add(d.len() as u64).is_none_or(|end| end > len))
+            {
+                return Ok(None);
+            }
+            let mut f = std::io::BufReader::new(std::fs::File::open(source)?);
+            let mut chunk = vec![0u8; 1 << 20];
+            let mut start = 0u64;
+            while start < len {
+                let n = (len - start).min(chunk.len() as u64) as usize;
+                f.read_exact(&mut chunk[..n])?;
+                let end = start + n as u64;
+                if let Some((at, block)) = ppf.check
+                    && at < end
+                    && at + block.len() as u64 > start
+                {
+                    let from = at.max(start);
+                    let to = (at + block.len() as u64).min(end);
+                    if chunk[(from - start) as usize..(to - start) as usize]
+                        != block[(from - at) as usize..(to - at) as usize]
+                    {
+                        return Ok(None);
+                    }
+                }
+                for (at, data) in &ppf.records {
+                    let r_end = at + data.len() as u64;
+                    if *at < end && r_end > start {
+                        let from = (*at).max(start);
+                        let to = r_end.min(end);
+                        chunk[(from - start) as usize..(to - start) as usize]
+                            .copy_from_slice(&data[(from - at) as usize..(to - at) as usize]);
+                    }
+                }
+                std::io::Write::write_all(&mut out, &chunk[..n])?;
+                start = end;
+            }
+        }
+        Kind::Xdelta => {
+            let mut src = FileSource(std::fs::File::open(source)?, len);
+            let Ok(plain) = crate::vcdiff::plain(patch) else {
+                return Ok(None);
+            };
+            let mut w = Capped(&mut out, len.saturating_mul(2).max(1 << 30));
+            if oxidelta::compress::DeltaDecoder::new(&plain[..])
+                .decode_to(&mut src, &mut w)
+                .is_err()
+            {
+                return Ok(None);
+            }
+        }
+        _ => {
+            if len > super::MAX_SIZE {
+                return Ok(None);
+            }
+            let Some(patched) = apply(patch, &std::fs::read(source)?) else {
+                return Ok(None);
+            };
+            std::io::Write::write_all(&mut out, &patched)?;
+        }
+    }
+    Ok(Some((crate::hash::hex(&sha1::Digest::finalize(out.0)), out.1)))
+}
+
+/// A writer that only hashes, counting the bytes.
+struct Hashing(sha1::Sha1, u64);
+
+impl std::io::Write for Hashing {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        sha1::Digest::update(&mut self.0, buf);
+        self.1 += buf.len() as u64;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 /// An xdelta's source, read from a file where the patch points.
 struct FileSource(std::fs::File, u64);
 

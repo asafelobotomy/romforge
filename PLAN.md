@@ -1666,9 +1666,14 @@ Follow-up (2026-10-19, built and tested on scratch copies):
   group that you don't have. All games keeps each platform's release as
   its own row (groups are `v:{system_id}:…`); the platform's icon sits
   to the right of the title.
-**Open:** discs aren't named on their own (only cartridges); a zip of
-several patches and patches in 7z archives aren't listed (pick one by
-hand).
+*(Fixed 2026-12-07.)* Discs are named on their own too
+(`patcher/naming_disc.rs`): an unknown file beside a paired PPF of the
+size of one of the game's verified loose tracks, or the file an xdelta
+names as its target, is checked by applying the patch in passing and
+only hashing the result (`patch::patched_sha1`; nothing written). A
+verified track inside a CHD or archive isn't patched in passing. A zip
+or 7z of several patches lists each (`archive.zip#member.ips`, one
+`patch_files` row each), and a 7z holding one patch reads as a zip does.
 
 ## Details, Development, Series and sorting (2026-10-19, built)
 

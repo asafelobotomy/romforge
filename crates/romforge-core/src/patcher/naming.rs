@@ -17,7 +17,7 @@ use crate::{Error, systems};
 /// its game: "<Game> [Translation: <tag>]", romforge naming it, never
 /// verified. Tried on files the patch could have made: by its target's size
 /// and CRC32 (BPS / UPS), else of the same name as the patch. Cartridges
-/// only. Returns how many files it named.
+/// only (discs: [`super::naming_disc`]). Returns how many files it named.
 pub(super) fn name_patched(conn: &Connection) -> Result<usize, Error> {
     struct Paired {
         path: String,
