@@ -182,10 +182,23 @@ pub(crate) fn record(
 ) -> Result<(), Error> {
     use rusqlite::OptionalExtension;
     let mut known = conn.prepare_cached("SELECT size, mtime FROM patch_files WHERE path = ?1")?;
-    for path in found {
+    // An archive of several patches: one row each (`archive.zip#member`).
+    let mut keys: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for archive in found {
+        match super::read::patch_members(archive).as_slice() {
+            many @ [_, _, ..] => keys.extend(many.iter().map(|m| {
+                (
+                    archive.clone(),
+                    PathBuf::from(format!("{}#{m}", archive.display())),
+                )
+            })),
+            _ => keys.push((archive.clone(), archive.clone())),
+        }
+    }
+    for (on_disk, path) in &keys {
         let key = path.to_string_lossy();
-        let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-        let mtime = mtime_of(path);
+        let size = std::fs::metadata(on_disk).map(|m| m.len()).unwrap_or(0);
+        let mtime = mtime_of(on_disk);
         let had: Option<(u64, Option<i64>)> = known
             .query_row([&key], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;
@@ -196,7 +209,7 @@ pub(crate) fn record(
             )?;
             continue;
         }
-        // A zip of several patches, or a damaged one: not offered.
+        // A damaged one: not offered.
         let Ok(p) = read_patch(path) else {
             conn.execute("DELETE FROM patch_files WHERE path = ?1", [&key])?;
             continue;
@@ -213,7 +226,7 @@ pub(crate) fn record(
             .find(|l| l.chars().filter(|c| c.is_alphanumeric()).count() >= 3)
             .map(|l| l.chars().take(120).collect::<String>())
             .unwrap_or_default();
-        let file_name = path
+        let file_name = on_disk
             .file_name()
             .unwrap_or_default()
             .to_string_lossy()
@@ -263,7 +276,9 @@ pub(crate) fn record(
         .query_map([root_id], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
     for path in ours {
-        if !found.contains(Path::new(&path)) && !kept.contains(&path) {
+        let (archive, _) = super::read::split_member(Path::new(&path));
+        let archive = archive.to_string_lossy();
+        if !keys.iter().any(|(_, k)| k == Path::new(&path)) && !kept.contains(archive.as_ref()) {
             conn.execute("DELETE FROM patch_files WHERE path = ?1", [&path])?;
         }
     }

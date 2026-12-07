@@ -888,10 +888,12 @@ patches itself (romhacking.net is read-only, its archive is private, and
 no site offers an API): Details → **Patch…** gives search links to
 romhacking.net and Romhack Plaza, offers the patches found for the game,
 or takes one you pick: IPS, BPS, UPS, PPF or xdelta (DJW, FGK and LZMA
-compression too), or a zip holding one (its readme is kept with the copy).
+compression too), or a zip or 7z holding one (its readme is kept with
+the copy).
 
 - **Patches join their game.** A scan lists the patch files it finds
-  (loose, or the one patch in a zip) under the game they are for: a BPS or
+  (loose, or each patch in a zip or 7z; one of several in an archive is
+  kept as `archive.zip#member.ips`) under the game they are for: a BPS or
   UPS by the ROM it was made from (size and CRC32), an xdelta by the file
   it names, any patch by a game's file of the same name beside it, by its
   name or its readme's title, or by the game its readme names. Whether it
@@ -902,6 +904,12 @@ compression too), or a zip holding one (its readme is kept with the copy).
   your verified copy of its game into exactly, is named "<Game>
   [Translation: <tag>]" (or Hack) in the game's group with no click:
   named by romforge, never verified. Forget it and it stays unknown.
+  Discs too (`patcher/naming_disc.rs`): an unknown track or image beside
+  a paired PPF, of the size of one of your verified loose tracks, or the
+  file an xdelta names as its target. The patch is applied in passing and
+  the result only hashed (`patch::patched_sha1`), so the disc is read
+  once and nothing is written; a verified track kept in a CHD or archive
+  isn't tried.
 
 - **Cartridges** are patched in memory, in the form the patch wants: BPS
   and UPS say it (their source's size and CRC32; one made for another

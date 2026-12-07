@@ -16,7 +16,7 @@ mod formats;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use file::apply_file;
+pub use file::{apply_file, patched_sha1};
 pub use finder::is_patch_name;
 pub(crate) use finder::{PatchFinder, read_entry};
 pub(crate) use formats::ppf_records;
