@@ -74,8 +74,10 @@ Tests: `node --test 'tests/uq/*.test.mjs'` (logic, manifest, packaging) and
 `rules.toml` offers one window rule, `romforge.emulators`: RetroArch, DuckStation, PPSSPP,
 Dolphin, PCSX2, RPCS3 and Azahar open full screen on the workspace named `game`. uqd checks it and
 renders it only after you turn it on in uQ Settings → Window rules → "Rules from apps"; turn it off
-or undo it there. For a quieter game workspace, set its layout to master with no gaps and no
-animations on uQ's Look and Window rules pages.
+or undo it there. Each rule also asks for a quiet game workspace (`workspace_look`: master
+layout, no gaps, no animations); uQ derives it only while the rule is on, and your own layout or
+workspace rule for `game` wins. `workspace_look` needs a uQ that knows the key; an older uQ
+refuses the whole file.
 
 ## How it was tested
 

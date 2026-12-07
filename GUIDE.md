@@ -1649,8 +1649,11 @@ each by its native and its Flatpak app ID) go to the workspace
 `name:game`, full screen. The second is a rule of its own because uQ
 remembers what a user turned on by id, so the first keeps its meaning.
 uqd renders each only once the user turns it on (uQ Settings → Window
-rules → Rules from apps); the `game` workspace's layout, gaps and
-animations are the user's to set there.
+rules → Rules from apps). Each also carries a `[window_rule.workspace_look]`
+(master layout, gaps 0, animations off) that uqd derives into one
+workspace rule for `game` while a rule is on; the user's own layout or
+workspace rule for that workspace wins. An older uQ refuses the whole
+file over the unknown key, so this ships with the uQ release that reads it.
 
 **uQ's theme.** The app vendors `uq-tokens` 1.1.0 in
 `app/src/vendor/uq-tokens/` (`uq-tokens.js` as uQ ships it,
