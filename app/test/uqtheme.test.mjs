@@ -40,10 +40,10 @@ test("a theme or colours picked by hand keep their own", () => {
   assert.equal(fsVars(applied(), false, "sepia").vars["--fs-bg"], "#dcdce3", "not a variant");
 });
 
-test("the vendored module is uQ's 1.0.0 and checks what it sets", () => {
-  assert.equal(VERSION, "1.0.0");
+test("the vendored module is uQ's 1.1.0 and checks what it sets", () => {
+  assert.equal(VERSION, "1.1.0");
   const head = readFileSync(new URL("../src/vendor/uq-tokens/uq-tokens.js", import.meta.url), "utf8");
-  assert.match(head.split("\n")[0], /^\/\/ uq-tokens 1\.0\.0$/);
+  assert.match(head.split("\n")[0], /^\/\/ uq-tokens 1\.1\.0$/);
   const set = new Map();
   const attrs = new Map();
   const root = {
