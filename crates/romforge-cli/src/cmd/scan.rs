@@ -70,8 +70,9 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             // As the app's Scan folder: ScummVM's list first (and its
             // --detect after), so its games are one game each.
             let mut lists = lib.scummvm_for_scan(None);
-            let report = lib.scan_with(&dir, scope, &opts, |p| meter.update(p))?;
+            let mut report = lib.scan_with(&dir, scope, &opts, |p| meter.update(p))?;
             meter.finish();
+            report.auto_named = lib.auto_identify_after_scan(&opts.cancel)?;
             lists.extend(lib.scummvm_for_scan(None));
             for u in &lists.updated {
                 eprintln!("updated {u}");
@@ -115,6 +116,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 .collect();
             let line = scan_line(&report, !quiet, "scanned", &counts.join(", "));
             println!("{line}");
+            print_auto(report.auto_named);
             super::threats::print_check(report.antivirus.as_ref());
         }
         Command::Refresh {
@@ -164,6 +166,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                             report.hashed,
                             report.unchanged
                         );
+                        print_auto(report.auto_named);
                         match (&mut antivirus, report.antivirus) {
                             (Some(all), Some(av)) => all.add(av),
                             (all, av @ Some(_)) => *all = av,
@@ -251,6 +254,13 @@ fn offer_dats(lib: &mut Library, quiet: bool) -> Result<()> {
         eprintln!("warning: {e:#}; scanning with the DATs that did download");
     }
     Ok(())
+}
+
+/// What Auto-identify named after a scan (Settings' `--auto-identify`).
+fn print_auto(named: usize) {
+    if named > 0 {
+        println!("auto-identified {named} (identified by you, not verified; see `search queue`)");
+    }
 }
 
 fn print_problems(report: &romforge_core::ScanReport) {

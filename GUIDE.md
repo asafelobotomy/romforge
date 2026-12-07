@@ -1218,7 +1218,11 @@ with the facts that agree or why it is left. A file named so is
 "identified by you", never verified; Details says **Named by romforge,
 Auto-identify** with its facts, and Forget undoes it and keeps it from
 being named so again. `romforge-cli search auto [ROW...] [--dry-run]`
-does the same.
+does the same. With Settings → Display "Auto-identify after Scan folder
+and Refresh" (`settings --auto-identify true`, key `auto_identify`, off
+by default) it runs once at the end of each Scan folder, `scan` and
+Refresh (`Library::auto_identify_after_scan`); the count is the report's
+`auto_named` (a Refresh's last folder), shown in the status line.
 
 **Enrich** also asks Wikidata (free, no account) for developer, publisher,
 country, director, composer, the series in order, age ratings (PEGI, ESRB,

@@ -27,6 +27,14 @@
     <p class="hint">Refresh first reads ScummVM's and MAME's lists again when the installed program changed, and downloads the DATs and lists of the systems you have files for once they are this old. Never: Refresh doesn't go online for them (Download DATs still does).</p>
   </section>
 
+  <section class="setting">
+    <label class="toggle">
+      <input type="checkbox" bind:checked={draft.auto_identify} />
+      Auto-identify after Scan folder and Refresh
+    </label>
+    <p class="hint">Names the unidentified files Search is sure of, as Search → Auto-identify does: several facts agree, one read from the file itself, and no other game fits as well. They show as identified by you, never verified; Forget undoes one.</p>
+  </section>
+
   <SaveCopiesSetting bind:value={draft.save_copies} />
 
   <section class="setting">

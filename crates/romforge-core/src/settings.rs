@@ -82,6 +82,10 @@ pub struct Settings {
     /// original when you only have a translation, hack or patch).
     #[serde(default)]
     pub show_missing_versions: bool,
+    /// Scan folder and Refresh end with Auto-identify (only the sure
+    /// suggestions, never verified). Off by default.
+    #[serde(default)]
+    pub auto_identify: bool,
     /// Which region's version is a game's main row in the library, best
     /// first ("USA", "Europe", "Japan"...). Empty: [`crate::organize::DEFAULT_REGIONS`].
     #[serde(default)]
@@ -310,6 +314,7 @@ impl Settings {
                 w => return bad(format!("no malware choice {w:?} (block, warn or off)")),
             },
             show_missing_versions: self.show_missing_versions,
+            auto_identify: self.auto_identify,
             threads: match self.threads {
                 0..=64 => self.threads,
                 n => return bad(format!("{n} threads is too many (0 for automatic, at most 64)")),

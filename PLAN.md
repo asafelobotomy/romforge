@@ -3271,8 +3271,10 @@ is sure when at least three of those facts agree, one from the file
 itself, none contradicts and no other game fits as well; Auto-identify
 (Search menu, the foot of Unidentified, `search auto`) names only those,
 as "identified by you" with the facts kept (`manual_ids.auto`), never
-verified. Forget keeps it from coming back (`proofs_declined`). Open: run
-it after each scan, as a setting. Detail in GUIDE.md ("Desktop app").
+verified. Forget keeps it from coming back (`proofs_declined`). Since
+2026-12-07 it can also run after each Scan folder and Refresh (Settings
+`auto_identify`, off by default; `settings --auto-identify`). Detail in
+GUIDE.md ("Desktop app").
 
 ## Code review follow-ups (2026-10-18)
 

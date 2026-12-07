@@ -52,7 +52,8 @@ impl Library {
             Some(s) => s,
             None => self.kept_scope(root)?,
         };
-        let report = self.scan_with(root, scope, opts, progress)?;
+        let mut report = self.scan_with(root, scope, opts, progress)?;
+        report.auto_named = self.auto_identify_after_scan(&opts.cancel)?;
         Ok(FolderScan {
             report,
             became_source,
@@ -305,6 +306,10 @@ impl Library {
                 Err(Error::Cancelled) => return Err(Error::Cancelled),
                 Err(e) => out.push(Err((path, e.to_string()))),
             }
+        }
+        let named = self.auto_identify_after_scan(&opts.cancel)?;
+        if let Some(Ok(last)) = out.iter_mut().rev().find(|r| r.is_ok()) {
+            last.auto_named = named;
         }
         Ok(out)
     }
