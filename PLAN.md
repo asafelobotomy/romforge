@@ -1771,8 +1771,9 @@ unknown files, and ~25 fan translations unknown.
   selected row's suggestion when a name match or better.
 - Unknown cue sheets join the tracks they name; `GameRow::likely_system`
   by extension (`systems::by_extension`), a hint only.
-- **Open:** "(Addendum v1.03)" alone isn't read as a translation (it names
-  a group, not a language); such a file is named as the game itself.
+- *(Fixed 2026-12-07.)* "(Addendum v1.03)" alone is read as a
+  translation: a known fan-translation group's name tags one, as a
+  language does (`names::TRANSLATION_GROUPS`).
 
 ## Selection: the toolbar acts on what is picked (2026-10-20, built)
 

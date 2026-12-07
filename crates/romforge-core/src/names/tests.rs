@@ -55,6 +55,11 @@ fn loose_names() {
     assert_eq!(n.title, "Dragon Quest III");
     assert_eq!(n.translation.as_deref(), Some("English v2.0 Addendum"));
 
+    let n = parse("Dragon Quest VI (Addendum v1.03).sfc");
+    assert_eq!(n.title, "Dragon Quest VI");
+    assert_eq!(n.translation.as_deref(), Some("Addendum v1.03"));
+    assert_eq!(n.version, None);
+
     let n = parse("Super Metroid (Hack) (Redesign)");
     assert_eq!(n.title, "Super Metroid");
     assert!(n.hack.is_some());
