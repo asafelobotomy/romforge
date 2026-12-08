@@ -4,7 +4,8 @@ name: Release
 # the AUR is the only install route), the CLI on its own, and the AUR's
 # PKGBUILD for romforge-bin (pushed to the AUR by
 # hand: `makepkg --printsrcinfo`). The AUR's source package, romforge, is
-# packaging/aur/PKGBUILD (its version and checksum set by hand).
+# packaging/aur/PKGBUILD: its version is set by hand, its checksum by the
+# pull request the `checksum` job opens after the release.
 #
 # A version bump pushed to main is enough: when the workspace version has
 # no tag yet, this tags that commit vX.Y.Z and releases it. Pushing a tag
@@ -165,3 +166,60 @@ jobs:
     uses: ./.github/workflows/appimage.yml
     with:
       tag: v${{ needs.version.outputs.version }}
+
+  # The source package's checksum is of GitHub's archive of the tag, which exists only once the
+  # release does, so it can't be in the commit that is released. This sets it in
+  # packaging/aur/PKGBUILD and .SRCINFO on a branch and opens the pull request for it.
+  checksum:
+    needs: [version, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BRANCH: packaging/romforge-${{ needs.version.outputs.version }}-checksum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Set the checksum
+        id: sum
+        run: |
+          grep -qx "pkgver=$VERSION" packaging/aur/PKGBUILD || { echo "::error::packaging/aur/PKGBUILD isn't $VERSION"; exit 1; }
+          sum=$(curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/v$VERSION.tar.gz" | sha256sum | cut -d' ' -f1)
+          sed -i "s/^sha256sums=.*/sha256sums=('$sum')/" packaging/aur/PKGBUILD
+          sed -i "s/^\tsha256sums = .*/\tsha256sums = $sum/" packaging/aur/.SRCINFO
+          grep -qx "sha256sums=('$sum')" packaging/aur/PKGBUILD
+          grep -qx "	pkgver = $VERSION" packaging/aur/.SRCINFO
+          grep -qx "	sha256sums = $sum" packaging/aur/.SRCINFO
+          echo "sum=$sum" >> "$GITHUB_OUTPUT"
+          if git diff --quiet; then
+            echo "The checksum is set already."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the pull request
+        if: steps.sum.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUM: ${{ steps.sum.outputs.sum }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -qam "packaging: romforge $VERSION checksum"
+          git push --force origin "$BRANCH"
+          # Neither the push nor a pull request made with this token starts CI, whose checks main requires.
+          gh workflow run ci.yml --ref "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "The pull request for $BRANCH is open already."
+          elif ! gh pr create --base main --head "$BRANCH" --title "packaging: romforge $VERSION checksum" \
+              --body "Sets the AUR PKGBUILD's sha256 (and .SRCINFO's) to the v$VERSION tag tarball's: \`$SUM\`. Opened by the release workflow."; then
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            echo "::warning::Couldn't open the pull request (Settings > Actions > General: allow GitHub Actions to create pull requests). Open it from $url"
+            echo "Open the checksum pull request: $url" >> "$GITHUB_STEP_SUMMARY"
+          fi
