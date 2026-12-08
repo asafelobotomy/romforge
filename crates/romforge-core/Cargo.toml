@@ -23,6 +23,8 @@ serde_json.workspace = true
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "std"] }
 sevenz-rust2 = { version = "0.25", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+# Reading RAR 1.5 to 5 (never writing: RARLAB's licence).
+rarchive = "0.1.1"
 sha2 = "0.11"
 thiserror = "2"
 walkdir = "2"

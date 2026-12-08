@@ -100,7 +100,7 @@ fn dats_record_source_time_and_header_hint() {
 fn identifies_every_fixture() {
     let mut lib = Library::open_in_memory().unwrap();
     import_all(&mut lib);
-    let report = lib.scan(fixtures(), Scope::All).unwrap();
+    let report = lib.scan(fixtures().join("roms"), Scope::All).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 
     let files = by_path(&lib);
@@ -173,7 +173,7 @@ fn identifies_every_fixture() {
 fn have_and_missing_per_dat() {
     let mut lib = Library::open_in_memory().unwrap();
     import_all(&mut lib);
-    lib.scan(fixtures(), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms"), Scope::All).unwrap();
 
     let s = lib.summary().unwrap();
     let get = |name: &str| s.dats.iter().find(|d| d.name.starts_with(name)).unwrap();

@@ -3285,6 +3285,33 @@ verified. Forget keeps it from coming back (`proofs_declined`). Since
 `auto_identify`, off by default; `settings --auto-identify`). Detail in
 GUIDE.md ("Desktop app").
 
+## RAR, read only (2026-12-07, built)
+
+Two MIT pure-Rust RAR decoders appeared in 2026, so the parked idea is
+built. **Decision:** `rarchive` 0.1.1 over `compcol` 0.8.2. rarchive is
+a whole reader (RAR 1.5 to 5, solid, volume sets, checksums, a memory
+budget, `unsupported()` saying why before decoding). It fits the MSRV
+(1.85 against our 1.93), and `cargo deny` passes with the same
+`deny.toml`; its dependencies but `aes` and `hmac` were already in the
+tree. compcol needs Rust 1.95 and decodes only the compressed streams,
+so we'd write and fuzz the container ourselves. rarchive was only tested
+on Windows by its author; on Linux it read every fixture right (RAR 5
+and 4, stored, LZ, PPMd, solid, `.partN.rar` and `.rNN` sets). 32,000
+damaged copies (headers, then only data) under a 2 GB memory cap gave
+errors, never a panic, hang or blow-up.
+
+As built: scan, identify, the patch finder, the patcher, ScummVM's
+packed games and Cleanup's unpacking read RAR as streams (`rar.rs`;
+detail in GUIDE.md). Play on a game in a RAR says to repack it first.
+Cleanup & rename repacks it as it does any archive (zip, or a disc's
+format), checked against the DAT before the RAR goes to the trash.
+Fixtures in `fixtures/rar/` were made once with RARLAB's `rar` 7.23
+(RAR 5) and 6.24 (RAR 4, which 7.x no longer writes).
+
+**Open:** a volume set is stamped by its first volume only, so a changed
+later volume alone isn't read again until `--rehash`. BIOS import
+(`firmware/walk.rs`) doesn't open RARs yet.
+
 ## Code review follow-ups (2026-10-18)
 
 A full review found about 90 items; all are fixed except one that waits
@@ -3522,4 +3549,3 @@ found about 65 items; they are fixed one area per PR, worst first.
   milestone 11.
 - Redump update check without re-downloading (Redump has no version index).
 - The regions seed from remustwo for 1G1R (clone lists: 12.2).
-- RAR support needs a free pure-Rust decoder; none known yet.

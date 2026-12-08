@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::{EXTENSIONS, MAX_SIZE};
 
-/// A plain file, or a zip / 7z member, read into memory (at most
+/// A plain file, or a zip / 7z / RAR member, read into memory (at most
 /// `MAX_SIZE` bytes).
 pub(crate) fn read_entry(path: &std::path::Path, member: &str) -> Option<Vec<u8>> {
     use std::io::Read;
@@ -30,6 +30,7 @@ pub(crate) fn read_entry(path: &std::path::Path, member: &str) -> Option<Vec<u8>
             let size = a.archive().files.iter().find(|e| e.name() == member)?.size();
             (size <= MAX_SIZE).then(|| a.read_file(member).ok()).flatten()
         }
+        "rar" => crate::rar::read_member(path, member, MAX_SIZE).ok().flatten(),
         _ => None,
     }
 }
@@ -95,6 +96,9 @@ impl PatchFinder {
                     .unwrap_or_default(),
                 Some("7z") => sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::empty())
                     .map(|a| a.archive().files.iter().map(|e| e.name().to_owned()).collect())
+                    .unwrap_or_default(),
+                Some("rar") => crate::rar::entries(path)
+                    .map(|e| e.into_iter().map(|(n, _)| n).collect())
                     .unwrap_or_default(),
                 _ => Vec::new(),
             };

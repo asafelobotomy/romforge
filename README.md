@@ -23,7 +23,7 @@
 
 | | |
 |---|---|
-| 🔍 **Identifies every game** | Checks each file against No-Intro, Redump, TOSEC, MAME and ScummVM lists by its fingerprint, not its name, even inside zips, 7z and CHDs. Only an exact match counts as verified. |
+| 🔍 **Identifies every game** | Checks each file against No-Intro, Redump, TOSEC, MAME and ScummVM lists by its fingerprint, not its name, even inside zips, 7z, RAR and CHDs. Only an exact match counts as verified. |
 | 🗂️ **Tidies your collection** | Renames and repacks games into one clean folder (zip for cartridges, CHD for discs), with every step previewed first and one-click undo. |
 | 🖼️ **Fills in the details** | Box art, screenshots, fanart, logos, descriptions, developers, series and release dates from free open sources. Optional keys add more. |
 | 🕹️ **Plays them** | Starts each game in RetroArch or the right standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP, ScummVM, MAME and more), with its saves and BIOS kept in one place. |

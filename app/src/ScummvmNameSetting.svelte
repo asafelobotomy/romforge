@@ -14,7 +14,7 @@
   async function nameIt(archive) {
     const place = await pickFolder(
       archive
-        ? { multiple: false, title: "The game's zip or 7z", filters: [{ name: "Archive", extensions: ["zip", "7z"] }] }
+        ? { multiple: false, title: "The game's zip, 7z or RAR", filters: [{ name: "Archive", extensions: ["zip", "7z", "rar"] }] }
         : { directory: true, multiple: false, title: "The game's folder" },
     );
     if (typeof place !== "string") return;

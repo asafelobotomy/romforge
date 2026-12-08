@@ -25,12 +25,12 @@ pub(crate) fn safe_member_name(name: &str) -> bool {
         && !parts[0].eq_ignore_ascii_case(layout::EXTRAS_DIR)
 }
 
-/// Every file in a zip or 7z archive.
+/// Every file in a zip, 7z or RAR archive.
 pub(super) fn archive_names(path: &Path) -> Result<Vec<String>, Error> {
     Ok(archive_entries(path)?.into_iter().map(|(n, _)| n).collect())
 }
 
-/// Every file in a zip or 7z archive, with its size.
+/// Every file in a zip, 7z or RAR archive, with its size.
 pub(crate) fn archive_entries(path: &Path) -> Result<Vec<(String, u64)>, Error> {
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase());
     match ext.as_deref() {
@@ -54,6 +54,7 @@ pub(crate) fn archive_entries(path: &Path) -> Result<Vec<(String, u64)>, Error> 
                 .map(|e| (e.name().to_owned(), e.size()))
                 .collect())
         }
+        Some("rar") => crate::rar::entries(path),
         _ => Err(Error::Cleanup(format!(
             "{} isn't an archive romforge reads",
             path.display()

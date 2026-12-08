@@ -107,7 +107,7 @@ impl Library {
         let place = std::fs::canonicalize(place)?;
         if !place.is_dir() && !scummvm::is_archive(&place) {
             return Err(Error::Search(format!(
-                "{} is neither a folder nor a zip or 7z",
+                "{} is neither a folder nor a zip, 7z or RAR",
                 place.display()
             )));
         }

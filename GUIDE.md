@@ -45,7 +45,7 @@ scanned 17 entries (19.8 KiB) in …/fixtures: 14 matched, 1 candidate, 1 unknow
 ```
 
 Only files whose extension some system uses (the `extensions` column in
-`crates/romforge-core/src/systems/table.rs`) are hashed, plus `.zip`/`.7z`; the
+`crates/romforge-core/src/systems/table.rs`) are hashed, plus `.zip`/`.7z`/`.rar`; the
 same rule applies to archive members, so a `.url` or `.nfo` in a zip is
 skipped. `--all-files` hashes everything. The folder you name may be a
 symlink, but symlinked folders inside it are never followed. Files and
@@ -134,6 +134,18 @@ for romforge runs them.
   first bytes are read for the game's own ID as a plain file's are,
   including a compressed disc image's header (a `.wbfs`, `.rvz`, `.ciso`
   or `.cso` in a zip or 7z gives its game's ID and platform).
+- A `.rar` (RAR 1.5 to 5) is read the same way, only read (nobody may
+  write RAR: RARLAB's licence). It is decoded on a thread of its own and
+  each wanted member handed over through a small channel (`rar.rs`); a
+  solid archive's other members are decoded and dropped. A volume set
+  (`Game.part1.rar`, or `Game.rar` with `.r00`) is read from its first
+  volume, the others passed over. An encrypted RAR, or a member the
+  reader can't decode, is that file's error with the reason; a member
+  that fails its checksum is an error, never a short member. Patches,
+  ScummVM games and Cleanup's sources can be in a RAR too. Play on a
+  game in a RAR says to repack it (no emulator reads RAR), and Cleanup
+  & rename repacks it into a zip (or the disc's format), checked against
+  the DAT before the RAR goes to the trash.
 - A `.chd` is read as its tracks: each CD track is rebuilt as the Redump
   `.bin` it came from and hashed as a member; a DVD CHD as one `.iso`.
 - A Z3DS file (Azahar's compressed 3DS games: `.zcci`, `.zcia`, `.zcxi`,
@@ -1810,7 +1822,8 @@ MIT (see [LICENSE](LICENSE)). The systems table is adapted from
 [remustwo](https://github.com/asafelobotomy/remustwo) (MIT). The DJW and
 FGK decoders in `vcdiff.rs` are ported from
 [xdelta3](https://github.com/jmacd/xdelta) (Copyright Joshua MacDonald,
-[Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0)). The app bundles
+[Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0)). RAR is read
+with [rarchive](https://crates.io/crates/rarchive) (MIT). The app bundles
 [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`, Mozilla,
 Apache-2.0) for the manual reader, and
 [tesseract.js](https://github.com/naptha/tesseract.js) and
