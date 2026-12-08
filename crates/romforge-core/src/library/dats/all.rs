@@ -40,14 +40,27 @@ impl Library {
         keys: &[&'static str],
         extras: bool,
         cancel: &Cancel,
-        mut progress: impl FnMut(Step),
-        mut each: impl FnMut(&'static str, fetch::Source, Result<Vec<ImportedDat>, Error>),
+        progress: impl FnMut(Step),
+        each: impl FnMut(&'static str, fetch::Source, Result<Vec<ImportedDat>, Error>),
     ) -> Result<bool, Error> {
         let all: Vec<(&'static str, fetch::Source)> = keys
             .iter()
             .filter_map(|k| systems::by_key(k))
             .flat_map(|s| fetch::sources(s, extras).into_iter().map(|src| (s.key, src)))
             .collect();
+        self.download_sources_with(&all, cancel, progress, each)
+    }
+
+    /// [`Library::download_systems_with`] for these sources, each with
+    /// the key of the system it is for: the one-file ones downloaded a few
+    /// at a time on several threads, imported in order.
+    pub fn download_sources_with(
+        &mut self,
+        all: &[(&'static str, fetch::Source)],
+        cancel: &Cancel,
+        mut progress: impl FnMut(Step),
+        mut each: impl FnMut(&'static str, fetch::Source, Result<Vec<ImportedDat>, Error>),
+    ) -> Result<bool, Error> {
         let total = all.len();
         let threads = crate::parallel::threads(crate::settings::load(&self.conn)?.threads).min(4);
         self.batch(|lib| -> Result<bool, Error> {
