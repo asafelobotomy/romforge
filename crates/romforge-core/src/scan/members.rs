@@ -45,7 +45,17 @@ pub(super) fn hash_unit(
                 }));
                 return;
             }
-            let r = crate::disc::chd_members(&path).map(|members| {
+            let on_disk = std::fs::metadata(&path).map_or(0, |m| m.len());
+            let mut told = 0;
+            let mut read = |done: u32, of: u32| {
+                let now = on_disk * u64::from(done) / u64::from(of.max(1));
+                // Every hundredth or so, not every hunk.
+                if now - told >= on_disk / 100 && now < on_disk {
+                    each(Visit::Reading(now - told));
+                    told = now;
+                }
+            };
+            let r = crate::disc::chd_members_with(&path, &mut read).map(|members| {
                 for (member, hashes) in members {
                     each(Visit::Hashed(Entry {
                         stamp: None,

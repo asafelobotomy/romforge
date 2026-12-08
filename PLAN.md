@@ -2794,8 +2794,9 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
   `jobs.svelte.js`, the footer bar (`JobsBar`) and the queue dialog
   (`JobsDialog`). Tried on a scratch library: Enrich then Refresh queued,
   Remove, Stop mid-Enrich, Refresh starting on its own.
-- **Open:** progress inside one CHD (chd 0.4 can also compress hunks on
-  threads). *(Fixed 2026-12-07:)* the DAT download's parallel path has
+- *(Fixed 2026-12-07:)* a scan's bar moves inside one CHD, hunk by hunk
+  (`Visit::Reading`), and Cleanup & rename compresses a CHD's hunks on
+  several threads (`cleanup/chd/hunks.rs`). The DAT download's parallel path has
   an offline test (`tests/dat_download.rs`): it takes its sources as a
   list (`download_sources_with`), so the test hands it URLs on a
   stand-in server. Quick edits (Forget, choosing art, favourites,
@@ -3264,10 +3265,10 @@ of 264 for many minutes: the count was by source, and one system's TOSEC
 source is hundreds of DATs (Commodore C64's alone), each its own commit,
 and each commit synced the database to a busy hard disk (btrfs, about half
 a second each). Now the count moves within a TOSEC pack and the database
-syncs at checkpoints only (`synchronous = NORMAL`). Stop still waits for
-the system's TOSEC DATs to finish: stopping inside one would need a "this
-release is all in" marker, as the skip check only asks whether any DAT of
-it is there.
+syncs at checkpoints only (`synchronous = NORMAL`). *(Fixed 2026-12-07:)*
+Stop no longer waits for the system's TOSEC DATs: it's heard between
+them, and a `tosec:done:` marker says when a release is all in, so the
+next run goes on with the rest (`library/dats/tosec.rs`).
 
 ## Auto-identify (2026-12-06, built)
 

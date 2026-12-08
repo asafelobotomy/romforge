@@ -141,8 +141,10 @@ pub enum Visit {
         units: usize,
         bytes: u64,
     },
-    /// One of those is done (its size on disk): every [`Visit::Hashed`]
-    /// of `path` came before it. `stopped`: asked to stop while it was
+    /// Bytes on disk of a big file (a CHD) read so far, before it's done.
+    Reading(u64),
+    /// One of those is done (its size on disk, less what [`Visit::Reading`]
+    /// gave for it): every [`Visit::Hashed`] of `path` came before it. `stopped`: asked to stop while it was
     /// read, so what came for it may be cut short. `stamp`: its size and
     /// time, to record even when nothing in it was hashed.
     UnitDone {
@@ -302,14 +304,20 @@ pub fn walk(
                 return;
             }
             let path = unit.path().to_owned();
+            let mut read = 0;
             crate::job::watching(&opts.cancel, || {
                 guarded(path.clone(), &mut *send, |send| {
-                    hash_unit(unit, stamp, opts, &arcade.disks, send)
+                    hash_unit(unit, stamp, opts, &arcade.disks, &mut |v| {
+                        if let Visit::Reading(n) = v {
+                            read += n;
+                        }
+                        send(v)
+                    })
                 })
             });
             send(Visit::UnitDone {
                 path,
-                bytes: size,
+                bytes: size.saturating_sub(read),
                 stopped: opts.cancel.is_set(),
                 stamp,
             });
