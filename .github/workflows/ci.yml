@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release workflow's checksum pull request: one opened with a workflow's token starts no CI.
+  workflow_dispatch:
 
 # A newer push to the same branch or pull request stops the older run.
 concurrency:

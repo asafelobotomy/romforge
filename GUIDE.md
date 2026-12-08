@@ -1705,9 +1705,11 @@ AppImage or Flatpak builds.
 `packaging/aur/PKGBUILD` is the AUR's `romforge`, built from a release's
 source tarball: `tauri build --no-bundle`, then the app, `romforge-cli`,
 `romforge-provider`, a desktop entry, the icons and the `uq/` files, with
-`uq` among the optional dependencies. Its `pkgver` and `sha256sums` are
-set by hand for each release (`updpkgsums`, then `makepkg --printsrcinfo
-> .SRCINFO`).
+`uq` among the optional dependencies. Its `pkgver` is set by hand with the
+version (then `makepkg --printsrcinfo > .SRCINFO`). Its `sha256sums` is
+the tag's source tarball's, which only exists once the release does: the
+release workflow then opens a pull request, `packaging: romforge X.Y.Z
+checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
 
 ## Source layout
 
