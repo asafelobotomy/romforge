@@ -175,6 +175,23 @@ pub(crate) fn due(
     Ok(out)
 }
 
+/// Whether `system` has a hacks or homebrew DAT in (downloaded once by
+/// asking for them): its online lists then keep those up to date too.
+fn has_extras(conn: &Connection, system: &systems::System) -> Result<bool, Error> {
+    let urls: Vec<String> = fetch::sources(system, true)
+        .into_iter()
+        .filter(|s| matches!(s, fetch::Source::Hacks(_) | fetch::Source::Homebrew(_)))
+        .filter_map(|s| s.url())
+        .collect();
+    let mut stmt = conn.prepare_cached("SELECT 1 FROM dats WHERE source_path = ?1")?;
+    for url in urls {
+        if stmt.exists([url])? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 impl Library {
     /// Bring the lists up to date ([module docs](self)); `progress` gets
     /// how many of its steps are done.
@@ -271,9 +288,14 @@ impl Library {
         }
         let mut failed: BTreeSet<&'static str> = BTreeSet::new();
         let mut errors = Vec::new();
-        self.download_systems_with(
-            &due,
-            false,
+        let mut sources = Vec::new();
+        for key in &due {
+            let Some(s) = systems::by_key(key) else { continue };
+            let extras = has_extras(&self.conn, s)?;
+            sources.extend(fetch::sources(s, extras).into_iter().map(|src| (s.key, src)));
+        }
+        self.download_sources_with(
+            &sources,
             &opts.cancel,
             |s| progress(Step::new(s.done, s.total, format!("lists: {}", due.join(", ")))),
             |key, source, r| {
@@ -319,5 +341,18 @@ mod tests {
             "older than 2 days"
         );
         assert!(due(&lib.conn, &keys, 0, at).unwrap().is_empty(), "0: never");
+    }
+
+    #[test]
+    fn hacks_dats_once_downloaded_are_kept_up_to_date() {
+        let mut lib = Library::open_in_memory().unwrap();
+        let snes = systems::by_key("SNES").unwrap();
+        assert!(!has_extras(&lib.conn, snes).unwrap(), "never asked for");
+        let url = fetch::Source::Hacks(snes.hacks[0]).url().unwrap();
+        let dat = "clrmamepro ( name \"Nintendo - Super Nintendo Entertainment System (Hacks)\" )\n\
+                   game ( name \"G\" rom ( name \"g.sfc\" size 4 crc 00000000 sha1 0000000000000000000000000000000000000000 ) )\n";
+        lib.import_dat_bytes(dat.as_bytes(), &url, Some("SNES")).unwrap();
+        assert!(has_extras(&lib.conn, snes).unwrap());
+        assert!(!has_extras(&lib.conn, systems::by_key("NES").unwrap()).unwrap());
     }
 }
