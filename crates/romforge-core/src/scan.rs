@@ -51,6 +51,8 @@ enum Unit {
     /// whose ROMs have no telling extensions).
     Zip(PathBuf, bool),
     SevenZ(PathBuf, bool),
+    /// A RAR (a volume set's first volume).
+    Rar(PathBuf, bool),
     /// A CHD disc image; its tracks are the members.
     Chd(PathBuf),
 }
@@ -58,7 +60,7 @@ enum Unit {
 impl Unit {
     fn path(&self) -> &Path {
         match self {
-            Unit::File(p) | Unit::Zip(p, _) | Unit::SevenZ(p, _) | Unit::Chd(p) => p,
+            Unit::File(p) | Unit::Zip(p, _) | Unit::SevenZ(p, _) | Unit::Rar(p, _) | Unit::Chd(p) => p,
         }
     }
 }
@@ -144,9 +146,10 @@ pub enum Visit {
     /// Bytes on disk of a big file (a CHD) read so far, before it's done.
     Reading(u64),
     /// One of those is done (its size on disk, less what [`Visit::Reading`]
-    /// gave for it): every [`Visit::Hashed`] of `path` came before it. `stopped`: asked to stop while it was
-    /// read, so what came for it may be cut short. `stamp`: its size and
-    /// time, to record even when nothing in it was hashed.
+    /// gave for it): every [`Visit::Hashed`] of `path` came before it.
+    /// `stopped`: asked to stop while it was read, so what came for it may
+    /// be cut short. `stamp`: its size and time, to record even when
+    /// nothing in it was hashed.
     UnitDone {
         path: PathBuf,
         bytes: u64,
@@ -170,7 +173,7 @@ fn ext_of(name: &str) -> String {
 
 /// Whether a (lower-case) extension is an archive's whose members are read.
 pub(crate) fn is_archive(ext: &str) -> bool {
-    ext == "zip" || ext == "7z"
+    ext == "zip" || ext == "7z" || crate::rar::is_rar(ext)
 }
 
 /// Whether a file (or archive member) with this name should be hashed.
@@ -252,7 +255,7 @@ pub fn walk(
         } else if !item.file_type().is_file() {
             continue;
         }
-        if skip.contains(&path) {
+        if skip.contains(&path) || crate::rar::is_later_volume(&path) {
             continue;
         }
         let ext = ext_of(&path.to_string_lossy());
@@ -274,14 +277,14 @@ pub fn walk(
             stamp.map_or(0, |s| s.size),
             stamp,
             match ext.as_str() {
-                "zip" | "7z" => {
+                "zip" | "7z" | "rar" => {
                     let whole = path
                         .file_stem()
                         .is_some_and(|s| arcade.sets.contains(&s.to_string_lossy().to_lowercase()));
-                    if ext == "zip" {
-                        Unit::Zip(path, whole)
-                    } else {
-                        Unit::SevenZ(path, whole)
+                    match ext.as_str() {
+                        "zip" => Unit::Zip(path, whole),
+                        "7z" => Unit::SevenZ(path, whole),
+                        _ => Unit::Rar(path, whole),
                     }
                 }
                 "chd" => Unit::Chd(path),

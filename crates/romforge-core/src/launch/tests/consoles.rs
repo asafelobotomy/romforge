@@ -29,6 +29,16 @@ fn a_3ds_cia_is_refused_and_a_cartridge_starts() {
     let err = play("g/Game.cia").unwrap_err().to_string();
     assert!(err.contains("install it from the emulator's File menu"), "{err}");
     assert!(play("g/Game.zcia").is_err());
+    // No emulator reads RAR: Play says to repack it.
+    let in_rar = start(
+        &conn,
+        &env,
+        "Game",
+        "Nintendo 3DS",
+        &[(t.path().join("g/Game.rar"), "Game.3ds".into())],
+        None,
+    );
+    assert!(in_rar.unwrap_err().to_string().contains("repack it first"));
     let spec = play("g/Game.3ds").unwrap();
     assert_eq!(spec.emulator, "azahar");
     assert!(spec.args.last().unwrap().ends_with("Game.3ds"), "{:?}", spec.args);

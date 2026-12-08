@@ -27,7 +27,7 @@ fn is_readme(name: &str) -> bool {
 
 fn is_archive(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("zip") || e.eq_ignore_ascii_case("7z"))
+        .is_some_and(|e| crate::scan::is_archive(&e.to_string_lossy().to_ascii_lowercase()))
 }
 
 /// `archive.zip#member.ips` as the archive and the member; a path that is
@@ -46,9 +46,15 @@ pub(crate) fn split_member(path: &Path) -> (PathBuf, Option<String>) {
     (path.to_owned(), None)
 }
 
-/// The files in a zip or 7z (folders left out).
+/// The files in a zip, 7z or RAR (folders left out).
 fn listing(archive: &Path) -> Result<Vec<String>, Error> {
     let ext = archive.extension().unwrap_or_default().to_ascii_lowercase();
+    if ext == "rar" {
+        return Ok(crate::rar::entries(archive)?
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect());
+    }
     if ext == "7z" {
         let a = sevenz_rust2::ArchiveReader::open(archive, sevenz_rust2::Password::empty())
             .map_err(|e| Error::Dat(format!("patch: {}: {e}", archive.display())))?;
@@ -71,10 +77,13 @@ fn listing(archive: &Path) -> Result<Vec<String>, Error> {
         .collect())
 }
 
-/// One member of a zip or 7z, at most `cap` bytes.
+/// One member of a zip, 7z or RAR, at most `cap` bytes.
 fn member(archive: &Path, name: &str, cap: u64) -> Result<Vec<u8>, Error> {
     let too_big = || Error::Dat(format!("patch: {name} is too big to be a patch"));
     let ext = archive.extension().unwrap_or_default().to_ascii_lowercase();
+    if ext == "rar" {
+        return crate::rar::read_member(archive, name, cap)?.ok_or_else(too_big);
+    }
     if ext == "7z" {
         let mut a = sevenz_rust2::ArchiveReader::open(archive, sevenz_rust2::Password::empty())
             .map_err(|e| Error::Dat(format!("patch: {}: {e}", archive.display())))?;

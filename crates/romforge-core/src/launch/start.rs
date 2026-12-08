@@ -47,6 +47,15 @@ pub(super) fn start(
             "{game}: 3DS emulators install CIA files rather than starting them: install it from the emulator's File menu"
         )));
     }
+    // No emulator reads RAR, and romforge never unpacks one to start it.
+    if rom
+        .extension()
+        .is_some_and(|e| crate::rar::is_rar(&e.to_string_lossy().to_ascii_lowercase()))
+    {
+        return Err(Error::Launch(format!(
+            "{game} is in a RAR, which emulators can't read: repack it first (Cleanup & rename)"
+        )));
+    }
     // One disk of a set: start the set's playlist, so disks can be swapped.
     let rom = playlist_for(&rom).unwrap_or(rom);
 

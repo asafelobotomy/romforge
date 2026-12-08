@@ -178,7 +178,8 @@ pub(super) fn natural_key(name: &str) -> Vec<(String, u64)> {
 }
 
 /// Open a part's data as a stream: a plain file or a zip member directly;
-/// a 7z member is unpacked into `staging` first (one compressed stream).
+/// a 7z or RAR member is unpacked into `staging` first (one compressed
+/// stream).
 pub(crate) fn open_part(part: &Part, staging: &Path) -> Result<Box<dyn Read>, Error> {
     if part.member.is_empty() {
         return Ok(Box::new(BufReader::new(File::open(&part.path)?)));
@@ -206,25 +207,31 @@ pub(crate) fn open_part(part: &Part, staging: &Path) -> Result<Box<dyn Read>, Er
             std::io::copy(&mut m, &mut File::create(&out)?)?;
             Ok(Box::new(BufReader::new(File::open(out)?)))
         }
-        Some("7z") => {
+        Some(ext @ ("7z" | "rar")) => {
             let out = staging.join(format!("{}.part", part.sha1));
             // Kept from an earlier read only when whole: it is written
             // beside as `.tmp` and renamed once complete.
             if std::fs::metadata(&out).map_or(true, |m| m.len() != part.size) {
                 std::fs::create_dir_all(staging)?;
                 let tmp = out.with_extension("part.tmp");
-                let mut archive =
-                    sevenz_rust2::ArchiveReader::open(&part.path, sevenz_rust2::Password::empty())?;
                 let mut found = false;
-                archive.for_each_entries(|entry, reader| {
-                    if entry.name() == part.member {
-                        let mut f = File::create(&tmp)?;
-                        std::io::copy(reader, &mut f)?;
-                        found = true;
-                        return Ok(false);
-                    }
-                    Ok(true)
-                })?;
+                let mut copy = |reader: &mut dyn Read| -> std::io::Result<bool> {
+                    std::io::copy(reader, &mut File::create(&tmp)?)?;
+                    found = true;
+                    Ok(false)
+                };
+                if ext == "rar" {
+                    crate::rar::for_each(&part.path, |n, _| n == part.member, |_, _, r| copy(r))?;
+                } else {
+                    let mut archive =
+                        sevenz_rust2::ArchiveReader::open(&part.path, sevenz_rust2::Password::empty())?;
+                    archive.for_each_entries(|entry, reader| {
+                        if entry.name() == part.member {
+                            return copy(reader).map_err(Into::into);
+                        }
+                        Ok(true)
+                    })?;
+                }
                 if !found {
                     let _ = std::fs::remove_file(&tmp);
                     return Err(Error::Cleanup(format!(

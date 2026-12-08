@@ -40,6 +40,7 @@ pub mod oysterav;
 pub mod parallel;
 pub mod patch;
 pub mod patcher;
+pub mod rar;
 mod report;
 pub mod rvz;
 pub mod saves;
@@ -89,6 +90,8 @@ pub enum Error {
     Zip(#[from] zip::result::ZipError),
     #[error("7z: {0}")]
     SevenZ(#[from] sevenz_rust2::Error),
+    #[error("RAR: {0}")]
+    Rar(String),
     #[error("DAT: {0}")]
     Dat(String),
     #[error("database schema version {0} is newer than this romforge")]

@@ -35,6 +35,10 @@ pub(super) fn hash_unit(
             let r = walk_7z(&path, &member_opts(opts, whole), each);
             (path, r)
         }
+        Unit::Rar(path, whole) => {
+            let r = walk_rar(&path, &member_opts(opts, whole), each);
+            (path, r)
+        }
         Unit::Chd(path) => {
             if let Some(hashes) = known_disk(&path, disks) {
                 each(Visit::Hashed(Entry {
@@ -241,6 +245,39 @@ fn walk_7z(path: &Path, opts: &ScanOptions, each: &mut dyn FnMut(Visit)) -> Resu
         Ok(true)
     })?;
     Ok(())
+}
+
+/// A RAR's members, as a 7z's: one stream for a solid archive, so a member
+/// left out is passed over, not skipped. Stop ends the decoding.
+fn walk_rar(path: &Path, opts: &ScanOptions, each: &mut dyn FnMut(Visit)) -> Result<(), Error> {
+    for (name, _) in crate::rar::entries(path)? {
+        if !wanted_member(&name, opts) {
+            each(Visit::Skipped {
+                path: path.to_path_buf(),
+                member: name,
+            });
+        }
+    }
+    crate::rar::for_each(
+        path,
+        |name, _| wanted_member(name, opts),
+        |name, size, reader| {
+            if crate::job::stop_asked() {
+                return Ok(false);
+            }
+            let hashes = hash_stream(reader, size).map_err(|e| e.to_string());
+            if crate::job::stop_asked() {
+                return Ok(false);
+            }
+            each(Visit::Hashed(Entry {
+                stamp: None,
+                path: path.to_path_buf(),
+                member: name.to_owned(),
+                hashes,
+            }));
+            Ok(true)
+        },
+    )
 }
 
 #[cfg(test)]

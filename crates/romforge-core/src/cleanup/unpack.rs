@@ -1,4 +1,4 @@
-//! A ScummVM game still in its zip or 7z, unpacked into its folder: each
+//! A ScummVM game still in its zip, 7z or RAR, unpacked into its folder: each
 //! member streamed straight to its file (no temporary copy), then read
 //! back and checked against what was streamed.
 
@@ -54,23 +54,40 @@ pub(super) fn unpack(item: &Item, archive: &Path, out: &Path) -> Result<(), Erro
     let by_member: HashMap<&str, &Part> = item.parts.iter().map(|p| (p.member.as_str(), p)).collect();
     let mut failed = None;
     let mut written = 0;
-    let mut a = sevenz_rust2::ArchiveReader::open(archive, sevenz_rust2::Password::empty())?;
-    a.for_each_entries(|entry, reader| {
-        match by_member.get(entry.name()) {
-            Some(p) if !entry.is_directory() => match write(p, reader) {
-                Ok(()) => written += 1,
+    if archive.extension().is_some_and(|e| e.eq_ignore_ascii_case("rar")) {
+        crate::rar::for_each(
+            archive,
+            |n, _| by_member.contains_key(n),
+            |n, _, r| match write(by_member[n], r) {
+                Ok(()) => {
+                    written += 1;
+                    Ok(true)
+                }
                 Err(e) => {
                     failed = Some(e);
-                    return Ok(false);
+                    Ok(false)
                 }
             },
-            // A solid archive is one stream: each member is read to its end.
-            _ => {
-                std::io::copy(reader, &mut std::io::sink())?;
+        )?;
+    } else {
+        let mut a = sevenz_rust2::ArchiveReader::open(archive, sevenz_rust2::Password::empty())?;
+        a.for_each_entries(|entry, reader| {
+            match by_member.get(entry.name()) {
+                Some(p) if !entry.is_directory() => match write(p, reader) {
+                    Ok(()) => written += 1,
+                    Err(e) => {
+                        failed = Some(e);
+                        return Ok(false);
+                    }
+                },
+                // A solid archive is one stream: each member is read to its end.
+                _ => {
+                    std::io::copy(reader, &mut std::io::sink())?;
+                }
             }
-        }
-        Ok(true)
-    })?;
+            Ok(true)
+        })?;
+    }
     if let Some(e) = failed {
         return Err(e);
     }

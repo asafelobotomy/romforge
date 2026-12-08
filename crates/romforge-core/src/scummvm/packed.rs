@@ -1,4 +1,4 @@
-//! ScummVM games still in the zip or 7z they came in, found by the same
+//! ScummVM games still in the zip, 7z or RAR they came in, found by the same
 //! list: the archive's index gives each member's name and size, and only
 //! for an entry whose files are all there by name and size are the bytes
 //! its MD5s cover read, as streams (nothing is unpacked). The archive
@@ -24,6 +24,7 @@ type Seen = (Stamp, Arc<Members>, Md5s);
 pub fn is_archive(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| crate::scan::is_archive(&e.to_string_lossy().to_ascii_lowercase()))
+        && !crate::rar::is_later_volume(path)
 }
 
 /// An archive's members by name and size, read once while its size and
@@ -200,6 +201,17 @@ pub(super) fn read_members(
         return;
     }
     let by_name: HashMap<&str, usize> = want.iter().map(|&m| (members[m].0.as_str(), m)).collect();
+    if archive.extension().is_some_and(|e| e.eq_ignore_ascii_case("rar")) {
+        let _ = crate::rar::for_each(
+            archive,
+            |n, _| by_name.contains_key(n),
+            |n, _, r| {
+                got(by_name[n], r);
+                Ok(true)
+            },
+        );
+        return;
+    }
     let mut left = by_name.len();
     if let Ok(mut a) = sevenz_rust2::ArchiveReader::open(archive, sevenz_rust2::Password::empty()) {
         let _ = a.for_each_entries(|entry, reader| {
