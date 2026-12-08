@@ -328,6 +328,18 @@ fn a_disk_is_matched_by_the_chd_s_own_sha1() {
         .find(|r| r.title == "kinst")
         .unwrap();
     assert_eq!(row.status, RowStatus::Verified, "the ROM and the disk");
+    let disk: Vec<_> = lib
+        .files_under(&dir)
+        .unwrap()
+        .into_iter()
+        .filter(|f| f.path.ends_with(".chd"))
+        .map(|f| (f.member, f.size))
+        .collect();
+    assert_eq!(
+        disk,
+        [(String::new(), data.len() as u64)],
+        "the DAT's disk is taken by its header, not decompressed as an .iso"
+    );
 
     let plan = lib.import_plan(Some(&dir)).unwrap();
     let names: Vec<&str> = plan.items[0].parts.iter().map(|p| p.name.as_str()).collect();

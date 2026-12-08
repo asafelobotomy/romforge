@@ -14,12 +14,14 @@ use crate::job::Cancel;
 use crate::{Error, ScanProgress};
 
 /// Look at the files `seen` (and the patches beside them); the held ones
-/// leave `seen` and `patches`, so the scan drops their rows.
+/// leave `seen` and `patches`, so the scan drops their rows. `read`: the
+/// scan's totals so far, which its progress keeps showing.
 pub(super) fn check(
     conn: &Connection,
     seen: &mut HashSet<String>,
     patches: &mut BTreeSet<PathBuf>,
     cancel: &Cancel,
+    read: ScanProgress,
     mut progress: impl FnMut(ScanProgress),
 ) -> Result<Option<AvCheck>, Error> {
     let mode = crate::settings::load(conn)?.scan_imports;
@@ -31,7 +33,7 @@ pub(super) fn check(
         progress(ScanProgress {
             av_done: done,
             av_total: all,
-            ..ScanProgress::default()
+            ..read
         })
     })?;
     if let Some(c) = &check {

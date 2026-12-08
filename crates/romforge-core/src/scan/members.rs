@@ -1,15 +1,23 @@
 //! Hashing one unit: a plain file, the members of a zip or 7z, or a CHD's
 //! tracks.
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
 use super::{Entry, ScanOptions, Stamp, Unit, Visit, wanted_member};
 use crate::Error;
-use crate::hash::{Hashes, hash_stream};
+use crate::hash::{Digest, Hashes, hash_stream, hex};
 
-pub(super) fn hash_unit(unit: Unit, stamp: Option<Stamp>, opts: &ScanOptions, each: &mut dyn FnMut(Visit)) {
+/// `disks`: the SHA1s of the imported arcade DATs' disks.
+pub(super) fn hash_unit(
+    unit: Unit,
+    stamp: Option<Stamp>,
+    opts: &ScanOptions,
+    disks: &HashSet<String>,
+    each: &mut dyn FnMut(Visit),
+) {
     // Every entry of the unit carries the file's stamp.
     let each = &mut |v: Visit| match v {
         Visit::Hashed(mut e) => {
@@ -28,6 +36,15 @@ pub(super) fn hash_unit(unit: Unit, stamp: Option<Stamp>, opts: &ScanOptions, ea
             (path, r)
         }
         Unit::Chd(path) => {
+            if let Some(hashes) = known_disk(&path, disks) {
+                each(Visit::Hashed(Entry {
+                    stamp: None,
+                    path,
+                    member: String::new(),
+                    hashes: Ok(hashes),
+                }));
+                return;
+            }
             let r = crate::disc::chd_members(&path).map(|members| {
                 for (member, hashes) in members {
                     each(Visit::Hashed(Entry {
@@ -59,6 +76,32 @@ pub(super) fn hash_unit(unit: Unit, stamp: Option<Stamp>, opts: &ScanOptions, ea
             hashes: Err(e.to_string()),
         }));
     }
+}
+
+/// A CHD whose header SHA1 is one of `disks`: that SHA1 is all an arcade
+/// DAT gives for a disk, so a hard disk of many GiB isn't decompressed.
+/// One row for the whole disk, from the header: its size and the SHA1 of
+/// its data, no CRC32 or MD5.
+fn known_disk(path: &Path, disks: &HashSet<String>) -> Option<Hashes> {
+    if disks.is_empty() {
+        return None;
+    }
+    let chd = chd::Chd::open(BufReader::new(File::open(path).ok()?), None).ok()?;
+    let header = chd.header();
+    if !disks.contains(&hex(&header.sha1()?)) {
+        return None;
+    }
+    Some(Hashes {
+        raw: Digest {
+            size: header.logical_bytes(),
+            crc32: String::new(),
+            md5: String::new(),
+            sha1: header.raw_sha1().map(|s| hex(&s)).unwrap_or_default(),
+        },
+        stripped: None,
+        id: None,
+        sheet: None,
+    })
 }
 
 /// The options for an archive's members: all of them for an arcade set.
