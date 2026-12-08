@@ -72,7 +72,11 @@ computers (`[tosec]`) get TOSEC's DATs from the latest pack on
 [tosecdev.org](https://www.tosecdev.org) (one ~100 MB download, skipped once
 that release is imported; one system's share can be hundreds of DATs, so
 the app's progress counts them inside the pack: "105 of 264 DATs; TOSEC
-Commodore C64: 120 of 480"). The database syncs to disk at checkpoints, not
+Commodore C64: 120 of 480"). Stop is heard between those DATs: the ones in
+stay, and the next run goes on with the rest without reading the done ones
+again. A release counts as in only once all its DATs for a system are (a
+`tosec:done:<system>:<name>` row in `settings` holding the release's URL,
+emptied when a run starts). The database syncs to disk at checkpoints, not
 on every commit (`synchronous = NORMAL` with WAL: a crash loses nothing, a
 power cut at most the last commits), so the commit per DAT stays cheap on a
 hard disk. `--extras` adds libretro's ROM hack and homebrew
@@ -108,7 +112,11 @@ keeps the files it finished; they are looked up in the DATs by the next
 scan (or any identify), and the file it was reading is read again. Stop
 is seen inside a file too (between chunks of a big image, a CHD's hunks
 and an archive's members), and a database error stops the hashing at
-once. An archive with nothing to hash in it is remembered by its size and
+once. The bar moves inside a CHD as its hunks are read (`ChdOut::Hunk`,
+`Visit::Reading`, about every hundredth of the file), not only when the
+whole disc is done. Cleanup & rename writes a CHD with its hunks
+compressed on several threads (chd 0.4's `HunkCompressor`, one per CPU up
+to 8, `cleanup/chd/hunks.rs`), stored in order. An archive with nothing to hash in it is remembered by its size and
 time (`scan_stamps`), so the next scan doesn't read it again, unless the
 DATs changed since (it may be an arcade set now), it holds a patch, or
 another romforge version read it. Files are found by content through an

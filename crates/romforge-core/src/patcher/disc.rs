@@ -191,6 +191,7 @@ fn unpack_chd(chd: &Path, staging: &Path) -> Result<Vec<Part>, Error> {
                     sha1: crate::hash::hex(&sha1::Digest::finalize(std::mem::take(&mut hasher))),
                 });
             }
+            crate::disc::ChdOut::Hunk { .. } => {}
         }
         Ok(())
     })?;

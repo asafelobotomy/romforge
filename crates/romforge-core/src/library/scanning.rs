@@ -214,6 +214,7 @@ impl Library {
                     Visit::Planned { units: n, bytes } => {
                         (units.units_total, units.disk_total) = (n, bytes);
                     }
+                    Visit::Reading(bytes) => units.disk_done += bytes,
                     Visit::UnitDone {
                         path,
                         bytes,

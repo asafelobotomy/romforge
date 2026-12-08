@@ -126,6 +126,39 @@ fn dvd_chd_hashes_as_one_iso() {
     );
 }
 
+/// A CHD reports its hunks as they're read, so a scan's bar moves inside
+/// one big disc and still ends at its size on disk.
+#[test]
+fn a_chd_scan_moves_the_bar_while_it_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let iso: Vec<u8> = (0..2048 * 2000u32)
+        .map(|i| (i.wrapping_mul(2654435761) >> 13) as u8)
+        .collect();
+    let path = dir.path().join("Disc.chd");
+    let opts = ChdWriteOptions::dvd().logical_bytes(iso.len() as u64);
+    let mut w = ChdWriter::new(std::fs::File::create(&path).unwrap(), opts).unwrap();
+    w.write_all(&iso).unwrap();
+    w.finish().unwrap();
+
+    let mut hunks = Vec::new();
+    romforge_core::disc::chd_members_with(&path, &mut |done, of| hunks.push((done, of))).unwrap();
+    assert!(hunks.len() > 1);
+    assert_eq!(hunks.last().map(|(d, o)| d == o), Some(true));
+
+    let mut lib = Library::open_in_memory().unwrap();
+    let mut seen = Vec::new();
+    lib.scan_with(dir.path(), Scope::All, &Default::default(), |p| {
+        seen.push((p.units_done, p.disk_done, p.disk_total))
+    })
+    .unwrap();
+    let on_disk = std::fs::metadata(&path).unwrap().len();
+    assert!(
+        seen.iter().any(|&(done, d, _)| done == 0 && d > 0 && d < on_disk),
+        "{seen:?}"
+    );
+    assert_eq!(seen.last().map(|&(_, d, t)| (d, t)), Some((on_disk, on_disk)));
+}
+
 #[test]
 fn scan_reports_cue_sheets_with_missing_tracks() {
     let dir = tempfile::tempdir().unwrap();

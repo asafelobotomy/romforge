@@ -166,12 +166,18 @@ pub fn chd_sha1(path: &Path) -> Option<String> {
 
 /// The tracks of a CHD as `.bin`/`.iso` members: (member name, hashes).
 pub fn chd_members(path: &Path) -> Result<Vec<(String, Hashes)>, Error> {
+    chd_members_with(path, &mut |_, _| {})
+}
+
+/// [`chd_members`], told `(hunks read, of)` after each hunk.
+pub fn chd_members_with(path: &Path, read: &mut dyn FnMut(u32, u32)) -> Result<Vec<(String, Hashes)>, Error> {
     let mut out = Vec::new();
     let mut hasher = RawHasher::default();
     read_chd(path, &mut |o| {
         match o {
             ChdOut::Data(d) => hasher.update(d),
             ChdOut::End(name, _) => out.push((name, std::mem::take(&mut hasher).finish())),
+            ChdOut::Hunk { done, of } => read(done, of),
         }
         Ok(())
     })?;
@@ -180,10 +186,11 @@ pub fn chd_members(path: &Path) -> Result<Vec<(String, Hashes)>, Error> {
 
 /// What [`read_chd`] hands on: a track's bytes as its `.bin` (or the DVD's
 /// `.iso`) holds them, then the end of it with its name and, for a CD,
-/// its metadata.
+/// its metadata; and after each hunk, how many have been read.
 pub enum ChdOut<'a> {
     Data(&'a [u8]),
     End(String, Option<&'a Track>),
+    Hunk { done: u32, of: u32 },
 }
 
 /// A CHD track's Redump `.bin` name: `stem (Track n).bin`, or `stem.bin`
@@ -237,6 +244,10 @@ pub fn read_chd(path: &Path, sink: &mut dyn FnMut(ChdOut) -> Result<(), Error>) 
             let take = (left as usize).min(hunk_bytes);
             sink(ChdOut::Data(&hunk[..take]))?;
             left -= take as u64;
+            sink(ChdOut::Hunk {
+                done: n + 1,
+                of: hunks,
+            })?;
         }
         return sink(ChdOut::End(format!("{stem}.iso"), None));
     }
@@ -314,6 +325,10 @@ pub fn read_chd(path: &Path, sink: &mut dyn FnMut(ChdOut) -> Result<(), Error>) 
                 pad_left -= 1;
             }
         }
+        sink(ChdOut::Hunk {
+            done: n + 1,
+            of: hunks,
+        })?;
     }
     // The last track may end exactly at the end of the data, with its
     // padding past the last hunk.

@@ -9,6 +9,9 @@ use crate::Error;
 use super::parts::open_part;
 use super::{Format, Item, Part};
 
+mod hunks;
+use hunks::Hunks;
+
 /// Sectors in a CD track: data tracks start with the 12-byte sync pattern
 /// and say their mode in byte 15; anything else is audio.
 pub(super) fn track_type(first_sector: &[u8]) -> &'static str {
@@ -78,9 +81,13 @@ pub(crate) fn write_chd(item: &Item, staging: &Path, out: &Path) -> Result<bool,
         if item.system == crate::systems::key!("PSP") {
             opts = opts.hunk_bytes(2048);
         }
-        let mut w = ChdWriter::new(file, opts).map_err(cerr)?;
+        let hunk = opts.sizes().0;
+        let mut w = Hunks::new(ChdWriter::new(file, opts).map_err(cerr)?, hunk).map_err(cerr)?;
         std::io::copy(&mut open_part(p, staging)?, &mut w)?;
-        w.finish().map_err(cerr)?.sync_all()?;
+        w.into_writer()
+            .and_then(ChdWriter::finish)
+            .map_err(cerr)?
+            .sync_all()?;
     } else {
         // Pregaps from the game's own cue sheet when there is one.
         let (cue, took) = own_cue(item, staging);
@@ -106,7 +113,9 @@ pub(crate) fn write_chd(item: &Item, staging: &Path, out: &Path) -> Result<bool,
                 )));
             }
         };
-        let mut w = ChdWriter::new(file, ChdWriteOptions::cd()).map_err(cerr)?;
+        let opts = ChdWriteOptions::cd();
+        let hunk = opts.sizes().0;
+        let mut w = Hunks::new(ChdWriter::new(file, opts).map_err(cerr)?, hunk).map_err(cerr)?;
         let mut meta = Vec::new();
         for (i, p) in tracks.iter().enumerate() {
             if p.size % 2352 != 0 {
@@ -146,6 +155,7 @@ pub(crate) fn write_chd(item: &Item, staging: &Path, out: &Path) -> Result<bool,
                 i + 1
             ));
         }
+        let mut w = w.into_writer().map_err(cerr)?;
         for m in meta {
             w.add_metadata(KnownMetadata::CdRomTrack2, m.as_bytes(), true)
                 .map_err(cerr)?;
