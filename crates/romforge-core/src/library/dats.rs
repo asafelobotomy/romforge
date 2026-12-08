@@ -3,9 +3,6 @@
 use std::io::{BufReader, Read};
 use std::path::Path;
 
-use rusqlite::{Connection, params};
-
-use super::dat_import::forget_stale_serials;
 use crate::{Error, Library, fetch, systems};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -106,56 +103,7 @@ impl Library {
             return Ok(Vec::new());
         }
         if let fetch::Source::Tosec(name) = source {
-            let url = fetch::tosec_pack_url()?;
-            let (prefix, part) = tosec_paths(&url, name);
-            // Done when this release is in and no older one is left (an
-            // older DAT left over means the last run did not finish).
-            let (have, older): (bool, bool) = self.conn.query_row(
-                "SELECT EXISTS (SELECT 1 FROM dats WHERE substr(source_path, 1, length(?1)) = ?1),
-                        EXISTS (SELECT 1 FROM dats WHERE substr(source_path, 1, length(?2)) = ?2
-                                  AND instr(source_path, ?3) > 0
-                                  AND substr(source_path, 1, length(?1)) <> ?1)",
-                params![prefix, fetch::TOSEC_BASE, part],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )?;
-            if have && !older {
-                return Ok(Vec::new());
-            }
-            let pack = fetch::tosec_pack(&url)?;
-            let dats = fetch::tosec_dats(&pack, name)?;
-            if dats.is_empty() {
-                return Err(Error::Dat(format!("the TOSEC pack has no {name} DATs")));
-            }
-            // Every DAT is tried even if one fails: the "already imported"
-            // check above would otherwise never come back for the rest.
-            return self.batch(|lib| {
-                let total = dats.len();
-                let mut imported = Vec::new();
-                let mut failed = Vec::new();
-                each(0, total);
-                for (i, d) in dats.into_iter().enumerate() {
-                    let member = d.member.unwrap_or_default();
-                    let source = format!("{url}#{member}");
-                    match lib.import_dat_bytes(&d.bytes, &source, Some(system_key)) {
-                        Ok(i) => imported.push(i),
-                        Err(e) => failed.push(format!("{member}: {e}")),
-                    }
-                    each(i + 1, total);
-                }
-                if failed.is_empty() {
-                    if forget_older_tosec(&mut lib.conn, &url, name)? > 0 {
-                        lib.batch_dirty = true;
-                    }
-                    Ok(imported)
-                } else {
-                    Err(Error::Dat(format!(
-                        "{} of {total} TOSEC {name} DATs failed ({} imported): {}",
-                        failed.len(),
-                        imported.len(),
-                        failed.join("; ")
-                    )))
-                }
-            });
+            return self.download_tosec(system_key, name, each);
         }
         let url = source.url().unwrap_or_default();
         let body = fetch_one(&url)?;
@@ -226,56 +174,7 @@ pub(super) fn fetch_one(url: &str) -> Result<Vec<u8>, Error> {
 }
 
 mod all;
-
-/// The source paths of a TOSEC release's DATs for `name`, and the part
-/// every release's paths for it share.
-fn tosec_paths(url: &str, name: &str) -> (String, String) {
-    (format!("{url}#TOSEC/{name} - "), format!("#TOSEC/{name} - "))
-}
-
-/// Remove `name`'s DATs from TOSEC releases other than `url`'s: once a
-/// release is fully in, what it dropped or renamed goes too. A folder
-/// scoped to one of those DATs follows the new release's DAT of the same
-/// name, else keeps that DAT's system as its scope (never widening to
-/// all DATs). All in one transaction, with identify marked as due.
-fn forget_older_tosec(conn: &mut Connection, url: &str, name: &str) -> Result<usize, Error> {
-    let (prefix, part) = tosec_paths(url, name);
-    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let old: Vec<(i64, String, Option<i64>)> = tx
-        .prepare(
-            "SELECT dat_id, name, system_id FROM dats WHERE substr(source_path, 1, length(?2)) = ?2
-               AND instr(source_path, ?3) > 0 AND substr(source_path, 1, length(?1)) <> ?1",
-        )?
-        .query_map(params![prefix, fetch::TOSEC_BASE, part], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-        })?
-        .collect::<Result<_, _>>()?;
-    for (old_id, old_name, old_system) in &old {
-        let new_id: Option<i64> = tx.query_row(
-            "SELECT max(dat_id) FROM dats WHERE name = ?1 AND substr(source_path, 1, length(?2)) = ?2",
-            params![old_name, prefix],
-            |r| r.get(0),
-        )?;
-        match new_id {
-            Some(new_id) => tx.execute(
-                "UPDATE scan_roots SET dat_id = ?1 WHERE dat_id = ?2",
-                [new_id, *old_id],
-            )?,
-            None => tx.execute(
-                "UPDATE scan_roots SET dat_id = NULL, system_id = coalesce(system_id, ?2)
-                 WHERE dat_id = ?1",
-                params![old_id, old_system],
-            )?,
-        };
-        tx.execute("DELETE FROM dats WHERE dat_id = ?1", [old_id])?;
-    }
-    if !old.is_empty() {
-        forget_stale_serials(&tx)?;
-        super::open::mark_needs_identify(&tx)?;
-    }
-    tx.commit()?;
-    Ok(old.len())
-}
+mod tosec;
 
 #[cfg(test)]
 mod tests {
@@ -325,60 +224,5 @@ mod tests {
                 ("New".into(), "DMG-DDDD".into())
             ]
         );
-    }
-
-    /// Once a TOSEC release is in, a DAT it no longer has goes (and its
-    /// serials); another system's TOSEC DATs stay.
-    #[test]
-    fn older_tosec_dats_go() {
-        let mut lib = Library::open_in_memory().unwrap();
-        let old = "https://www.tosecdev.org/downloads/category/58?download=1";
-        let new = "https://www.tosecdev.org/downloads/category/59?download=2";
-        let gb = |kind: &str| dat(&format!("Nintendo Game Boy - {kind}"), &[(kind, "DMG-EEEE")]);
-        let demos = lib
-            .import_dat_bytes(
-                gb("Demos").as_bytes(),
-                &format!("{old}#TOSEC/Nintendo Game Boy - Demos (TOSEC-v1).dat"),
-                Some("Game Boy"),
-            )
-            .unwrap();
-        // A folder scoped to the DAT that goes.
-        lib.conn
-            .execute(
-                "INSERT INTO scan_roots (path, dat_id, scanned_at) VALUES ('/demos', ?1, 'now')",
-                [demos.dat_id],
-            )
-            .unwrap();
-        lib.import_dat_bytes(
-            gb("Games").as_bytes(),
-            &format!("{new}#TOSEC/Nintendo Game Boy - Games (TOSEC-v2).dat"),
-            Some("Game Boy"),
-        )
-        .unwrap();
-        let other = dat("Nintendo Game Boy Color - Games", &[("Color", "CGB-FFFF")]);
-        lib.import_dat_bytes(
-            other.as_bytes(),
-            &format!("{old}#TOSEC/Nintendo Game Boy Color - Games (TOSEC-v1).dat"),
-            Some("Game Boy Color"),
-        )
-        .unwrap();
-        assert_eq!(
-            forget_older_tosec(&mut lib.conn, new, "Nintendo Game Boy").unwrap(),
-            1
-        );
-        let names: Vec<String> = lib.summary().unwrap().dats.into_iter().map(|d| d.name).collect();
-        assert_eq!(names.len(), 2, "{names:?}");
-        assert!(!names.iter().any(|n| n.ends_with("Demos")), "{names:?}");
-        assert!(serials(&lib).iter().all(|(t, _)| t != "Demos"));
-        // Its folder keeps the DAT's system as its scope, not all DATs.
-        let scope: (Option<i64>, Option<i64>) = lib
-            .conn
-            .query_row(
-                "SELECT system_id, dat_id FROM scan_roots WHERE path = '/demos'",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .unwrap();
-        assert_eq!(scope, (Some(systems::by_key("Game Boy").unwrap().id), None));
     }
 }

@@ -83,8 +83,11 @@ impl Library {
                         let result = match body {
                             Some(Ok(b)) => lib.import_one(key, &source.url().unwrap_or_default(), &b),
                             Some(Err(e)) => Err(e),
-                            None => lib.download_dat_with(key, source, &mut |i, n| {
-                                progress(step(done, total, Some((source, i, n))))
+                            // Stop is heard between a TOSEC pack's DATs.
+                            None => crate::job::watching(cancel, || {
+                                lib.download_dat_with(key, source, &mut |i, n| {
+                                    progress(step(done, total, Some((source, i, n))))
+                                })
                             }),
                         };
                         each(key, source, result);
