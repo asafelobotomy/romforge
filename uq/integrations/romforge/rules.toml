@@ -20,6 +20,13 @@ class = [
 workspace = "name:game"
 fullscreen = true
 
+# Master layout, no gaps, animations off on the game workspace (uQ derives
+# these at render when the rule is on; the person's own layouts/rules win).
+[window_rule.workspace_look]
+layout = "master"
+gaps = 0
+animations = false
+
 # The other emulators romforge starts. A rule of its own, so that
 # "romforge.emulators", which people have turned on, keeps meaning what it
 # did; this one is off until it is turned on as well. Each emulator's
@@ -35,3 +42,8 @@ name = "More emulators open full screen"
 class = ['^(mgba-qt|mGBA|io\.mgba\.mGBA|melonDS|net\.kuribo64\.melonDS|xemu|app\.xemu\.xemu|Cemu|Cemu_relwithdebinfo|Cemu_release|cemu|info\.cemu\.Cemu|mame|MAME|org\.mamedev\.MAME|scummvm|ScummVM|org\.scummvm\.ScummVM)$']
 workspace = "name:game"
 fullscreen = true
+
+[window_rule.workspace_look]
+layout = "master"
+gaps = 0
+animations = false
