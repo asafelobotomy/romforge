@@ -879,7 +879,10 @@ those zips to be read again). Merged, split and non-merged sets all work: a
 game counts when all its ROMs are found, in its own zip, its parent's or
 its BIOS's; MAME's devices aren't games, and `nodump` and optional ROMs
 don't count. A disk (CHD in a folder named after the set) is matched by the
-SHA1 the CHD keeps in its header, without decompressing.
+SHA1 the CHD keeps in its header, without decompressing: a CHD whose
+header SHA1 is an imported DAT's disk (the scan knows them all) is one
+row of the size and data SHA1 its header gives, never decompressed (a
+hard disk of many GiB took minutes); any other CHD is read as its tracks.
 
 FBNeo's DAT has only CRC32 per ROM, which never counts as a match (rule 8):
 an FBNeo ROM is verified when the file's size and CRC32 fit it and its
@@ -888,8 +891,17 @@ suggestion. The list shows each set by its DAT's description ("Metal Slug -
 Super Vehicle-001"; the set name in Details), clones grouped under their
 parent. Import copies the zips whole under their own names (sets are found
 by name) into `Games/<System>/`, the parent's and BIOS's zips once, CHD
-folders along; nothing is repacked. Box art comes from libretro's MAME and
-FBNeo thumbnails, by description.
+folders along; nothing is repacked. A set two arcade systems' DATs verify
+(the same zip fits MAME's and MAME 2003-Plus's) is imported once, into the
+system Settings → Rename & Cleanup → "Arcade sets that fit several
+systems" names (`settings --arcade-first "MAME 2003-Plus"`, key
+`arcade_first`; by default the systems table's order: Arcade, MAME
+2003-Plus, FBNeo): its rows are planned in that order, and once one has
+taken the set's own zip the other's row is covered by it
+(`cleanup/plan/arcade.rs`). Picking the other row in Import puts it there
+instead. Box art comes from libretro's MAME and FBNeo thumbnails, by
+description; genre, year, players, manufacturer and the history from the
+Arcade Database at Enrich (see "Metadata and art").
 
 ## Patches: translations and hacks
 
@@ -1062,8 +1074,12 @@ The toolbar:
   ScummVM or MAME changed (or the list is missing; MAME only once you have
   Arcade), and the DATs, serials and clone lists of the systems you have
   files for once they are older than Settings → **Online lists on
-  Refresh** (every 7, 14 or 30 days, the default, or never). A system the scan finds for the first time
-  gets its lists in the same Refresh. ScummVM games are found before
+  Refresh** (every 7, 14 or 30 days, the default, or never); a system's
+  hacks and homebrew DATs too once you have downloaded them (`dat
+  download --extras`), never unasked. A system the scan finds for the first time
+  gets its lists in the same Refresh. A system's hacks and homebrew DATs
+  are kept up to date the same way once you have downloaded them (`dat
+  download --extras`), never fetched unasked. ScummVM games are found before
   hashing, so their data files aren't hashed one by one
   (`romforge-cli refresh --no-lists` only rescans).
 - **Scan folder ▾** scans any folder you pick without making it a setting,

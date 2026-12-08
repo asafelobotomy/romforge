@@ -896,11 +896,16 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     arguments; `romforge-cli dat mame` and "Read MAME's list". The real
     MAME 0.289 list imports in 10 s (43,050 games, 370,102 ROMs, 1,402
     disks; 70 MB of database); MAME 2003-Plus 4,874 games, FBNeo 8,451.
-    **Open:** a set valid in two systems' DATs goes to the first one
-    Import plans (the other then finds it there); RetroArch can't start a
-    clone of a merged set (it has no zip of its own; MAME can); arcade
-    metadata (genre, year) isn't fetched; real CHDs are hashed in full
-    as well as read for their SHA1 (slow for big hard disks).
+    **Open:** RetroArch can't start a clone of a merged set (it has no
+    zip of its own; MAME can).
+    *(Fixed 2026-12-07:)* a set two arcade systems' DATs verify was
+    imported into both systems' folders; now once, into the system
+    Settings `arcade_first` names (else the table's order), the other
+    row covered (`cleanup/plan/arcade.rs`; `settings --arcade-first`,
+    Rename & Cleanup tab). A CHD whose header SHA1 is a DAT's disk is
+    no longer decompressed by the scan: one row from its header
+    (`scan::Arcade::disks`). Arcade genre and year were already fetched
+    from the Arcade Database since 2026-10-24 (metadata step 2).
 
 ## Launcher (milestone 18; researched 2026-10-18, partly built)
 
@@ -2790,8 +2795,10 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
   (`JobsDialog`). Tried on a scratch library: Enrich then Refresh queued,
   Remove, Stop mid-Enrich, Refresh starting on its own.
 - **Open:** progress inside one CHD (chd 0.4 can also compress hunks on
-  threads); the DAT download's parallel path has no offline test (its
-  URLs are fixed). Quick edits (Forget, choosing art, favourites,
+  threads). *(Fixed 2026-12-07:)* the DAT download's parallel path has
+  an offline test (`tests/dat_download.rs`): it takes its sources as a
+  list (`download_sources_with`), so the test hands it URLs on a
+  stand-in server. Quick edits (Forget, choosing art, favourites,
   settings) run on their own connection (`db.rs` `edit()`), so a long job
   no longer holds them up; beside a scan, refresh or DAT import, which
   hold SQLite's write lock, they queue behind it (`busy:`). Moving the
@@ -2811,8 +2818,9 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
 - Scans find ScummVM games first (`scummvm::games_under`) and pass over
   them whole (`Visit::InGame`, `ScanReport::in_games`); Scan folder's
   dry run reads the library's own list.
-- **Open:** online lists are checked without hacks and homebrew DATs.
-  *(Fixed 2026-12-07:)* a file named by hand inside what turns out to be
+- *(Fixed 2026-12-07:)* online lists are checked with the hacks and
+  homebrew DATs of a system that has one in (downloaded once by asking
+  for them; `lists::has_extras`), never adding them unasked. A file named by hand inside what turns out to be
   a ScummVM game gives the game that name (by hand), unless ScummVM's
   list or `--detect` names it (`scummvm::names_inside`, `carry_names`).
 
