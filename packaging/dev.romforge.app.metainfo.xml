@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.26.0" date="2026-12-08">
+      <description><p>A start screen shows while the library opens. Search, the library filter and BIOS import with its malware check are faster. On uQ, the emulator rules also make the game workspace quiet (master layout, no gaps, no animations); this needs uQ 0.3.86. serde_json 1.0.157 fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650.</p></description>
+    </release>
     <release version="0.25.0" date="2026-12-06">
       <description><p>Big downloads (emulators, cores, AppImages, the external database, trailers) go through Hauler, uQ's download manager, when it is installed and takes app downloads. They show in Hauler's list as from romforge, and stopping them in romforge stops them in Hauler. Without Hauler, romforge downloads as before.</p></description>
     </release>
