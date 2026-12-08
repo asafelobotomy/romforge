@@ -14,6 +14,7 @@
   import UqSearchSettings from "./UqSearchSettings.svelte";
   import MalwareSettings from "./MalwareSettings.svelte";
   import ScummvmNameSetting from "./ScummvmNameSetting.svelte";
+  import ArcadeFirstSetting from "./ArcadeFirstSetting.svelte";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library (its Media/ paths change with a move).
@@ -22,6 +23,7 @@
   let regionsText = $state("");
   let languages = $state([]);
   let systemLanguage = $state("en");
+  let arcadeSystems = $state([]);
   let scummvmNote = $state("");
   let readingList = $state(false);
 
@@ -93,6 +95,7 @@
     defaultStaging = info?.default_staging ?? "";
     languages = info?.languages ?? [];
     systemLanguage = info?.system_language ?? "en";
+    arcadeSystems = info?.arcade_systems ?? [];
     knowFsInfo(info);
     open = true;
   }
@@ -204,6 +207,7 @@
         </p>
       </section>
       <BiosSetting bind:draft />
+      <ArcadeFirstSetting bind:draft systems={arcadeSystems} />
       {:else if stab === "display"}
       <ThemeSettings />
       <FullscreenSettings bind:draft />

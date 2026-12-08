@@ -37,6 +37,10 @@ pub use bookshelf::{
     Bookshelf, BookshelfInfo, SHELF_DETAILS, SHELF_DIRECTIONS, SHELF_GROUPS, SHELF_MAX, SHELF_MAX_BESIDE,
     SHELF_SORTS, bookshelf_info, save_bookshelf,
 };
+pub use defaults::{ATTRACT_MINUTES, SCAN_IMPORTS, SCREENSAVER_MINUTES, WHILE_PLAYING, arcade_choices};
+use defaults::{
+    default_list_age, default_scan_imports, default_true, default_volume, default_while_playing, list,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Settings {
@@ -86,6 +90,11 @@ pub struct Settings {
     /// suggestions, never verified). Off by default.
     #[serde(default)]
     pub auto_identify: bool,
+    /// The arcade system (its key) Import puts a set in when several
+    /// arcade systems' DATs verify it; empty: the systems table's order
+    /// ([`Settings::arcade_order`]).
+    #[serde(default)]
+    pub arcade_first: String,
     /// Which region's version is a game's main row in the library, best
     /// first ("USA", "Europe", "Japan"...). Empty: [`crate::organize::DEFAULT_REGIONS`].
     #[serde(default)]
@@ -151,42 +160,6 @@ pub struct Settings {
     pub fs_bookshelf: Bookshelf,
 }
 
-fn default_volume() -> u32 {
-    40
-}
-
-/// The choices for [`Settings::attract_minutes`] and
-/// [`Settings::screensaver_minutes`].
-pub const ATTRACT_MINUTES: &[u32] = &[0, 3, 5, 10];
-pub const SCREENSAVER_MINUTES: &[u32] = &[0, 10, 30];
-
-fn default_while_playing() -> String {
-    "tray".into()
-}
-
-fn default_scan_imports() -> String {
-    "block".into()
-}
-
-/// The choices for [`Settings::scan_imports`].
-pub const SCAN_IMPORTS: &[&str] = &["block", "warn", "off"];
-
-/// The choices for [`Settings::while_playing`].
-pub const WHILE_PLAYING: &[&str] = &["tray", "minimise", "stay"];
-
-fn default_list_age() -> u32 {
-    30
-}
-
-/// `[0, 10, 30]` as "0, 10, 30", for the errors.
-fn list(choices: &[u32]) -> String {
-    choices.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")
-}
-
-fn default_true() -> bool {
-    true
-}
-
 impl Settings {
     /// The icon theme to use, or `None` for none.
     pub fn icon_theme(&self) -> Option<&str> {
@@ -214,6 +187,14 @@ impl Settings {
         } else {
             self.regions.clone()
         }
+    }
+
+    /// The arcade systems' keys, [`Settings::arcade_first`] first, then
+    /// the systems table's order.
+    pub fn arcade_order(&self) -> Vec<&'static str> {
+        let mut keys: Vec<&'static str> = arcade_choices().into_iter().map(|(k, _)| k).collect();
+        keys.sort_by_key(|k| *k != self.arcade_first);
+        keys
     }
 
     pub fn staging(&self) -> PathBuf {
@@ -315,6 +296,12 @@ impl Settings {
             },
             show_missing_versions: self.show_missing_versions,
             auto_identify: self.auto_identify,
+            // The first is the default: stored as none.
+            arcade_first: match self.arcade_first.trim() {
+                k if k.is_empty() || arcade_choices().first().is_some_and(|(a, _)| *a == k) => String::new(),
+                k if arcade_choices().iter().any(|(a, _)| *a == k) => k.to_owned(),
+                k => return bad(format!("{k:?} is not an arcade system")),
+            },
             threads: match self.threads {
                 0..=64 => self.threads,
                 n => return bad(format!("{n} threads is too many (0 for automatic, at most 64)")),

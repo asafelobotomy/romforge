@@ -14,22 +14,27 @@ use crate::{
     scan, scummvm, systems,
 };
 
-/// Every arcade set name (lower case) of the imported DATs: an archive
-/// named after one has all its members hashed.
-fn arcade_sets(conn: &Connection) -> Result<std::collections::HashSet<String>, Error> {
+/// Every arcade set name (lower case) of the imported DATs, and every
+/// disk's SHA1 (see [`scan::Arcade`]).
+fn arcade(conn: &Connection) -> Result<scan::Arcade, Error> {
     let ids: Vec<i64> = systems::SYSTEMS
         .iter()
         .filter(|s| s.arcade)
         .map(|s| s.id)
         .collect();
-    let mut out = std::collections::HashSet::new();
+    let mut out = scan::Arcade::default();
     let mut stmt = conn.prepare(
         "SELECT DISTINCT lower(g.name) FROM games g JOIN dats d ON d.dat_id = g.dat_id WHERE d.system_id = ?1",
     )?;
     for id in ids {
         for n in stmt.query_map([id], |r| r.get::<_, String>(0))? {
-            out.insert(n?);
+            out.sets.insert(n?);
         }
+    }
+    let mut stmt =
+        conn.prepare("SELECT DISTINCT lower(sha1) FROM roms WHERE disk = 1 AND sha1 IS NOT NULL")?;
+    for s in stmt.query_map([], |r| r.get::<_, String>(0))? {
+        out.disks.insert(s?);
     }
     Ok(out)
 }
@@ -91,7 +96,7 @@ impl Library {
             ..opts.clone()
         };
         let scummvm_list = self.extdb_dir().map(|d| d.join(layout::SCUMMVM_LIST));
-        let arcade_sets = arcade_sets(&self.conn)?;
+        let arcade = arcade(&self.conn)?;
         // Paths are keys: one that isn't UTF-8 can't be stored as itself.
         let root_str = root
             .to_str()
@@ -181,15 +186,15 @@ impl Library {
         // ScummVM games are named by their files' sizes and first bytes:
         // found first, so those files aren't hashed one by one.
         let games = scummvm::games_under(&tx, scummvm_list.as_deref(), &root)?;
+        let mut units = ScanProgress::default();
         let hashed_ids = {
             let mut store = store::Store::new(&tx)?;
             let mut adopt = tx.prepare("UPDATE files SET root_id = ?1 WHERE path = ?2")?;
             let mut adopt_stamp = tx.prepare("UPDATE scan_stamps SET root_id = ?1 WHERE path = ?2")?;
             let mut result = Ok(());
-            let mut units = ScanProgress::default();
             let unchanged =
                 |path: &Path, stamp: scan::Stamp| path.to_str().is_some_and(|p| known.get(p) == Some(&stamp));
-            let walked = scan::walk(&root, &skip, &games, opts, &arcade_sets, unchanged, |visit| {
+            let walked = scan::walk(&root, &skip, &games, opts, &arcade, unchanged, |visit| {
                 if result.is_err() {
                     opts.cancel.cancel();
                     return;
@@ -279,7 +284,14 @@ impl Library {
             store.unstamp(&report)?;
             std::mem::take(&mut store.hashed_ids)
         };
-        report.antivirus = av::check(&tx, &mut seen, &mut patch_files, &opts.cancel, &mut progress)?;
+        report.antivirus = av::check(
+            &tx,
+            &mut seen,
+            &mut patch_files,
+            &opts.cancel,
+            units,
+            &mut progress,
+        )?;
         let carried = scummvm::names_inside(&tx, &games)?;
         // Rows of this folder (and the folders inside it, walked too) for
         // files that are gone (or now skipped).

@@ -39,6 +39,8 @@ pub struct SettingsInfo {
     /// The fullscreen mode's details and the bookshelf's choices, named.
     fs_details: romforge_core::settings::DetailsInfo,
     fs_bookshelf: romforge_core::settings::BookshelfInfo,
+    /// The arcade systems a set can go to first: (key, name).
+    arcade_systems: Vec<(&'static str, &'static str)>,
 }
 
 #[tauri::command]
@@ -49,6 +51,7 @@ pub async fn settings_info() -> Res<SettingsInfo> {
         system_language: romforge_core::settings::Settings::default().language(),
         fs_details: romforge_core::settings::fs_details_info(),
         fs_bookshelf: romforge_core::settings::bookshelf_info(),
+        arcade_systems: romforge_core::settings::arcade_choices(),
     })
 }
 

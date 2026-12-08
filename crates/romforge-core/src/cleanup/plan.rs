@@ -14,6 +14,7 @@ use super::items::{folder_item, safe_member_name, set_item};
 use super::parts::{named_parts, verified_parts};
 use super::{CleanupPlan, Format, How, Item, Part};
 
+mod arcade;
 mod native;
 mod originals;
 mod places;
@@ -65,7 +66,8 @@ pub(super) fn plan_as(
     let mut items = Vec::new();
     // Rows with nothing of their own to take: (row id, its files).
     let mut covered: Vec<(String, Vec<PathBuf>)> = Vec::new();
-    for row in v.rows.clone() {
+    let mut sets = arcade::Sets::new(&s);
+    for row in sets.sorted(v.rows.clone()) {
         if only.is_some_and(|ids| !ids.contains(&row.id)) {
             continue;
         }
@@ -96,12 +98,21 @@ pub(super) fn plan_as(
             continue;
         }
         if system.arcade {
-            match set_item(conn, &row, system, &dest, &source, games.as_deref(), &mut taken)? {
+            let own = arcade::Sets::own_file(conn, &row)?;
+            let item = match sets.elsewhere(own, system.key) {
+                true => Ok(None),
+                false => set_item(conn, &row, system, &dest, &source, games.as_deref(), &mut taken)?,
+            };
+            match item {
                 // Its files go to the trash as any original does, below:
                 // a BIOS or parent zip other games still need stays.
-                Ok(Some(it)) => items.push(it),
-                // Every file of it taken by games before it (a BIOS): it
-                // counts as in the batch if they all are.
+                Ok(Some(it)) => {
+                    sets.place(own, system.key);
+                    items.push(it);
+                }
+                // Every file of it taken by games before it (a BIOS), or
+                // the set gone to another arcade system: it counts as in
+                // the batch if they all are.
                 Ok(None) => {
                     let mut paths = Vec::new();
                     for f in row.file_ids() {

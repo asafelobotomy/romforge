@@ -30,6 +30,7 @@ pub fn load(conn: &Connection) -> Result<Settings, Error> {
         scan_imports: get("scan_imports")?.unwrap_or_else(default_scan_imports),
         show_missing_versions: get("show_missing_versions")?.as_deref() == Some("1"),
         auto_identify: get("auto_identify")?.as_deref() == Some("1"),
+        arcade_first: get("arcade_first")?.unwrap_or_default(),
         platform_icons: get("platform_icons")?.unwrap_or_default(),
         language: get("language")?.unwrap_or_default(),
         threads: get("threads")?.and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -130,6 +131,10 @@ pub fn save_in(conn: &mut Connection, s: &Settings, home: bool) -> Result<Settin
             (
                 "auto_identify",
                 Some(if s.auto_identify { "1" } else { "0" }.to_owned()),
+            ),
+            (
+                "arcade_first",
+                Some(s.arcade_first.clone()).filter(|k| !k.is_empty()),
             ),
             ("regions", Some(s.regions.join(", ")).filter(|r| !r.is_empty())),
             ("language", Some(s.language.clone()).filter(|l| !l.is_empty())),

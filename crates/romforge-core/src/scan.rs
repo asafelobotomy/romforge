@@ -16,7 +16,19 @@
 
 use crate::hash::Hashes;
 use crate::{Error, systems};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+/// What the imported arcade DATs tell the walk.
+#[derive(Debug, Clone, Default)]
+pub struct Arcade {
+    /// Set names (lower case): an archive named after one has every member
+    /// hashed.
+    pub sets: HashSet<String>,
+    /// Their disks' SHA1s: a CHD whose header gives one is taken by it,
+    /// not decompressed.
+    pub disks: HashSet<String>,
+}
 
 /// What to hash, and how.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -189,9 +201,7 @@ pub fn walk(
     skip: &[PathBuf],
     games: &[(PathBuf, usize)],
     opts: &ScanOptions,
-    // Arcade set names (lower case): an archive named after one has every
-    // member hashed.
-    sets: &std::collections::HashSet<String>,
+    arcade: &Arcade,
     unchanged: impl Fn(&Path, Stamp) -> bool,
     mut each: impl FnMut(Visit),
 ) -> Result<(), Error> {
@@ -265,7 +275,7 @@ pub fn walk(
                 "zip" | "7z" => {
                     let whole = path
                         .file_stem()
-                        .is_some_and(|s| sets.contains(&s.to_string_lossy().to_lowercase()));
+                        .is_some_and(|s| arcade.sets.contains(&s.to_string_lossy().to_lowercase()));
                     if ext == "zip" {
                         Unit::Zip(path, whole)
                     } else {
@@ -294,7 +304,7 @@ pub fn walk(
             let path = unit.path().to_owned();
             crate::job::watching(&opts.cancel, || {
                 guarded(path.clone(), &mut *send, |send| {
-                    hash_unit(unit, stamp, opts, send)
+                    hash_unit(unit, stamp, opts, &arcade.disks, send)
                 })
             });
             send(Visit::UnitDone {
