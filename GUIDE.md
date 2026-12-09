@@ -314,7 +314,8 @@ archive; standalone emulators only get archives if they read them
 A 3DS CIA (`.cia`, `.zcia`) is an installer: the 3DS emulators install it
 into their NAND (File → Install CIA) rather than starting it, so Play
 refuses one and says so; cartridge dumps (`.3ds`, `.cci`, `.cxi`,
-`.3dsx`) start. Azahar (current) plays decrypted games only, and is the
+`.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
+game folder, so Play says to install it from RPCS3's File menu. Azahar (current) plays decrypted games only, and is the
 only one that reads Z3DS (`.zcci`…). Encrypted dumps, the ones No-Intro's
 DATs match, play in its discontinued predecessors, Lime3DS 2119.1 and
 Citra's last build, and in RetroArch's Citra core (libretro's, still
@@ -376,7 +377,13 @@ renderer `14` for Vulkan, RPCS3's `Video/Renderer`, Cemu's
 `<Graphic><api>`); an emulator without a value (Dolphin has no automatic
 renderer) only offers the ones it has, and one left unset gets its own
 default back. The keys were read from each emulator's source, and checked
-on the installed emulators. DOSBox Staging, DOSBox-X, ScummVM and MAME
+on the installed emulators (each kept them through its own quit). A
+Flatpak emulator uses the same copy: it starts as `flatpak run
+--command=env <id> XDG_CONFIG_HOME=… <program>`, which sets the folders
+inside the sandbox over Flatpak's `~/.var/app/<id>/` ones, where only the
+runtime's caches (Mesa shaders, fontconfig) are left. xemu's shader cache
+follows `XDG_DATA_HOME`, so it goes to `data/` in romforge's folder for
+xemu. DOSBox Staging, DOSBox-X, ScummVM and MAME
 also run from romforge's copy of their one settings file, which starts as
 a copy of yours (your MAME rompath, your ScummVM games) the first time.
 **All settings**, at the end of each tab, lists every key in romforge's

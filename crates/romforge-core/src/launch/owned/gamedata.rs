@@ -21,7 +21,9 @@
 //!   `eeprom_path` are the user's own (from their `xemu.toml`), else the
 //!   files in `Bios/xemu/`; `eeprom_path` is always set, or xemu would make
 //!   one in the user's own xemu folder. `bootrom_path` / `flashrom_path`
-//!   from `Bios/xemu/`.
+//!   from `Bios/xemu/`. Its shader cache goes to its base folder
+//!   (`$XDG_DATA_HOME/xemu/xemu/`, whatever `-config_path` says), so
+//!   `XDG_DATA_HOME` is romforge's `data/` (seen with xemu 0.8.139).
 
 use std::path::{Path, PathBuf};
 
@@ -89,6 +91,9 @@ pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDi
             p.dirs.push(data);
         }
         "xemu" => {
+            let data = dir.join("data");
+            p.env = vec![("XDG_DATA_HOME".into(), s(&data))];
+            p.dirs.push(data);
             // Yours where your xemu.toml says, or RomForge's once moved in.
             let their = |key: &str| {
                 user.filter(|_| !moved_in(dir))
@@ -214,7 +219,12 @@ mod tests {
         )
         .unwrap();
         std::fs::write(bios.join("mcpx_1.0.bin"), [0u8; 512]).unwrap();
-        prepare(&gamedata("xemu", &dir, &bios, Some(&u)).unwrap()).unwrap();
+        let xemu = gamedata("xemu", &dir, &bios, Some(&u)).unwrap();
+        assert!(
+            xemu.env
+                .contains(&("XDG_DATA_HOME".to_owned(), dir.join("data").display().to_string()))
+        );
+        prepare(&xemu).unwrap();
         let toml = read("xemu.toml");
         assert!(toml.contains("[general]\nshow_welcome = false"), "{toml}");
         assert!(

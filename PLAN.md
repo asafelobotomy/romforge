@@ -90,8 +90,9 @@ is listed under each milestone as **Open**.
    Real runs on 2026-11-17 (see "Real emulator runs" below): DuckStation,
    PCSX2, PPSSPP, mGBA, melonDS, Azahar, Dolphin and RetroArch installed
    by romforge from Flathub; eight of them started a real game.
-   **Open:** Flycast, xemu, RPCS3, Cemu and Mednafen are still tried with
-   stand-in scripts only; PS1 and PS2 past the BIOS screen.
+   Flycast, xemu, RPCS3, Cemu and Mednafen ran for real on 2026-12-07
+   (stand-in games; "Real emulator runs, the other five").
+   **Open:** PS1 and PS2 past the BIOS screen (owner).
 
 ## UI and data milestones (decided 2026-10-17)
 
@@ -826,9 +827,12 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     Every tag from v0.1.0 to v0.13.0 was built and released by the
     workflow (six files each). Both AUR packages (`romforge`,
     `romforge-bin`) are pushed with every release since 0.15.
-    **Open:** Debian's and Fedora's package names for the
-    recommended packages are unchecked (Fedora's libav plugin may be
-    `gstreamer1-plugin-libav` or RPM Fusion's `gstreamer1-libav`).
+    *(Checked 2026-12-07.)* The `.deb`'s names are all Debian's own in
+    bookworm, trixie and sid. No `.rpm` is built since 0.22.3; should one
+    come back, Fedora's names are `retroarch`, `scummvm`,
+    `gtk-layer-shell`, `gstreamer1-plugins-good` and
+    `gstreamer1-plugin-libav` (in Fedora itself; `gstreamer1-libav` is
+    RPM Fusion's).
 
 16. **Trash, two matching fixes, deterministic zips** (decided
     2026-10-18; *built* the same day, tested on scratch folders).
@@ -1569,12 +1573,12 @@ standalone emulator's settings, and milestone 22 (Switch).
 
 ### Open
 
-- Check every flag and config dir above on the real emulators: done
-  2026-11-17 for RetroArch, mGBA, melonDS, DuckStation, PCSX2, Azahar and
-  Dolphin ("Real emulator runs" below); Flycast, xemu, RPCS3, Cemu and
-  Mednafen still to run.
-- Whether Flatpak emulators can take a portable config dir, or only
-  `~/.var/app`.
+- *(Done 2026-12-07.)* Check every flag and config dir above on the real
+  emulators: RetroArch, mGBA, melonDS, DuckStation, PCSX2, Azahar and
+  Dolphin on 2026-11-17, Flycast, xemu, RPCS3, Cemu and Mednafen on
+  2026-12-07 ("Real emulator runs" below).
+- *(Settled 2026-12-07.)* Flatpak emulators take romforge's config
+  folder; `~/.var/app` gets only the runtime's caches.
 - A licence for `retro-rs`, or write the small frontend layer ourselves
   (stage 3).
 - Whether a wry child webview over a wgpu surface works on Plasma Wayland
@@ -3419,8 +3423,59 @@ PCSX2, Azahar and Dolphin kept romforge's keys from their first start
   AppImage's and the Flatpak install's started "launch:" (now said as
   they are). **`emulator install`'s dry run** now names the Flatpak, its
   remote and the remote's address.
-- **No progress inside one CHD**: a PS2 import prints nothing for an hour
-  in a debug build (see "Jobs, progress and parallel work").
+- *(Fixed 2026-12-07.)* **No progress inside one CHD**: a PS2 import
+  printed nothing for an hour in a debug build; a CHD now reports each
+  hunk (see "Jobs, progress and parallel work").
+
+## Real emulator runs, the other five (2026-12-07)
+
+Same harness, on a scratch RomForge with stand-in games named by hand
+(no real Xbox, Wii U, PS3, Dreamcast or Saturn dumps here), with Emulator
+Settings resolution 2, vsync off and FPS shown. Each was closed the way a
+user closes it (Return, then `WM_DELETE_WINDOW` through XTest), else it
+ended by itself on the stand-in game, so each wrote its own config.
+
+| Emulator | Build | Kept romforge's keys |
+|---|---|---|
+| Cemu | 2.6 (Arch) | all 3; rewrote `settings.xml` in full on quit; MLC under `config/cemu/data` |
+| xemu | 0.8.139 (Arch) | all, plus the BIOS and EEPROM paths; no welcome dialog |
+| RPCS3 | Flathub 0.0.43 | all 3 in `config.yml`, `vfs.yml`, no welcome dialog |
+| Flycast | Flathub 2.7 | all 5; rewrote `emu.cfg` after "Invalid GDI file" |
+| Mednafen | 1.32.1 (Arch) | all 6 in the 23,719-line `mednafen.cfg` it wrote |
+
+None reset a key, so nothing there to fix. Found, to fix:
+
+- *(Fixed 2026-12-07.)* **xemu wrote outside RomForge**: its shader
+  cache goes to `$XDG_DATA_HOME/xemu/xemu/` whatever `-config_path`
+  says; xemu now gets `XDG_DATA_HOME` in its own config folder.
+- *(Fixed 2026-12-07.)* **Play on a PS3 `.pkg`** started RPCS3 into
+  "Invalid file or folder": a PKG is an installer. Play now says to
+  install it from RPCS3's File menu, as for a 3DS CIA. Installing it
+  from romforge (`--installpkg`) would need rule 7 to name it.
+- RPCS3 refuses to run when its config is under a temporary folder
+  ("should never be run from a temporary location"), so a RomForge
+  folder in `/tmp` can't start PS3 games. Seen only on the scratch
+  folder; left as it is.
+
+**Flatpak config (settled).** Flatpak emulators take the config folder
+romforge gives them: `flatpak run --command=env <id> XDG_CONFIG_HOME=…`
+sets it inside the sandbox, after Flatpak's own `~/.var/app` values.
+After a Flycast run, `~/.var/app/org.flycast.Flycast` held only the
+runtime's caches (Mesa shaders, fontconfig, `ld.so`); `config/` and
+`data/` stayed empty. RPCS3's and the 2026-11-17 Flatpaks' runs agree.
+
+**Still the owner's (needs your BIOS files and games).** On the BIOS
+page (or `firmware import <folder> --apply`), then `firmware check
+--system <name>` until it says ready, then Play a real game and look
+past the BIOS screen:
+
+- PlayStation: DuckStation's `scph*.bin` (one region's is enough).
+- PlayStation 2: PCSX2's `ps2-0230a-20080220.bin` (or any PS2 BIOS).
+- PC-88: quasi88's `n88.rom`, `n88_0.rom` (and the other `n88_*.rom`).
+- Sharp X1: RetroBIOS lists no required file for `x1`; check it boots
+  with X Millennium's `IPLROM.X1` and without.
+- FM-7 and FM Towns: MAME's `fm7.zip` (`fm77av.zip`) and `fmtowns.zip`.
+- melonDS's black top screen (2026-11-17): look on a real display.
 
 ## Whole-app review (2026-11-18)
 
