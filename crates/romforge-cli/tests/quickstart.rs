@@ -33,7 +33,7 @@ fn import_scan_report() {
 
     let out = run(&db, &["scan", "."]);
     assert!(
-        out.contains("matched       roms/nes/Test NES (iNES).nes [ines]  Test NES (iNES)"),
+        out.contains("duplicate     roms/nes/Test NES (iNES).nes [ines]  Test NES (iNES)"),
         "{out}"
     );
     assert!(
@@ -41,13 +41,13 @@ fn import_scan_report() {
         "{out}"
     );
     assert!(
-        out.contains("14 matched, 1 candidate, 1 unknown, 0 wrong_system, 1 duplicate"),
+        out.contains("14 matched, 1 candidate, 7 unknown, 0 wrong_system, 5 duplicate"),
         "{out}"
     );
 
     assert!(
         out.contains(
-            "; skipped 14 non-ROM files (.dat 8, .xdelta 2, .mkv 1, .nfo 1, .txt 1, .url 1); skipped 1 symlinked folder"
+            "; skipped 18 non-ROM files (.dat 8, .xdelta 4, .txt 3, .mkv 1, .nfo 1, .url 1); skipped 1 symlinked folder"
         ),
         "{out}"
     );
