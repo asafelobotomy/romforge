@@ -53,9 +53,9 @@ fn reimport_and_rescan_are_idempotent() {
     import_all(&mut lib);
     let again = lib.import_dat(fixtures().join("dats/gb.dat"), None).unwrap();
     assert!(again.unchanged);
-    lib.scan(fixtures(), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms"), Scope::All).unwrap();
     let first = by_path(&lib);
-    lib.scan(fixtures(), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms"), Scope::All).unwrap();
     let second = by_path(&lib);
     assert_eq!(first.len(), second.len());
     for (k, v) in &first {
@@ -112,7 +112,7 @@ fn scanning_writes_nothing_next_to_the_roms() {
     let before = listing(&fixtures());
     let mut lib = Library::open_in_memory().unwrap();
     import_all(&mut lib);
-    lib.scan(fixtures(), Scope::All).unwrap();
+    lib.scan(fixtures().join("roms"), Scope::All).unwrap();
     assert_eq!(before, listing(&fixtures()));
 }
 
@@ -148,7 +148,7 @@ fn non_rom_files_and_members_are_skipped() {
 fn nested_symlinked_folder_is_not_followed() {
     let mut lib = Library::open_in_memory().unwrap();
     import_all(&mut lib);
-    let report = lib.scan(fixtures(), Scope::All).unwrap();
+    let report = lib.scan(fixtures().join("roms"), Scope::All).unwrap();
     let link = std::fs::canonicalize(fixtures())
         .unwrap()
         .join("roms")
