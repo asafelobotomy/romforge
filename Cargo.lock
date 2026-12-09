@@ -3541,7 +3541,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-app"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "gtk",
  "libloading",
@@ -3560,7 +3560,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-cli"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3573,7 +3573,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-core"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "chd",
  "crc32fast",
@@ -3608,7 +3608,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-provider"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "romforge-core",
  "serde_json",

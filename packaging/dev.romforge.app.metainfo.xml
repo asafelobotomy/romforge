@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.27.0" date="2026-12-09">
+      <description><p>RAR archives (RAR 1.5 to 5) are read in scans, patches, ScummVM games and Cleanup &amp; rename; Play asks to repack one. A CHD shows progress while it is scanned, and Cleanup &amp; rename compresses CHDs on several threads. Stop is heard between a TOSEC release's DATs, and the next download resumes. Patches inside multi-patch zips and 7z work. Arcade sets two systems verify go to one, hacks and homebrew DATs are checked for, and Auto-identify can run after each scan. xemu's shader cache stays in RomForge's folder, and Play explains that a PS3 PKG is installed from RPCS3's File menu.</p></description>
+    </release>
     <release version="0.26.0" date="2026-12-08">
       <description><p>A start screen shows while the library opens. Search, the library filter and BIOS import with its malware check are faster. On uQ, the emulator rules also make the game workspace quiet (master layout, no gaps, no animations); this needs uQ 0.3.86. serde_json 1.0.157 fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650.</p></description>
     </release>
