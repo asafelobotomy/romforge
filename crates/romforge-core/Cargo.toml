@@ -22,7 +22,7 @@ serde_json.workspace = true
 # uQ's crash records and log format (the vendored uq_diag.rs, uQ's native/uq-diag).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "std"] }
-sevenz-rust2 = { version = "0.25", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
 # Reading RAR 1.5 to 5 (never writing: RARLAB's licence).
 rarchive = "0.1.1"
 sha2 = "0.11"
@@ -49,6 +49,6 @@ oxidelta = { version = "0.1.4", default-features = false, features = ["adler32",
 libc = "0.2"
 
 [dev-dependencies]
-sevenz-rust2 = { version = "0.25", default-features = false, features = ["compress"] }
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 tempfile = "3"
