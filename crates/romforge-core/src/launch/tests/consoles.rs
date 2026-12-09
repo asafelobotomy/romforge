@@ -39,6 +39,16 @@ fn a_3ds_cia_is_refused_and_a_cartridge_starts() {
         None,
     );
     assert!(in_rar.unwrap_err().to_string().contains("repack it first"));
+    // RPCS3 installs a PKG; it can't boot one.
+    let pkg = start(
+        &conn,
+        &env,
+        "Game",
+        "PlayStation 3",
+        &[(t.path().join("g/Game.pkg"), String::new())],
+        None,
+    );
+    assert!(pkg.unwrap_err().to_string().contains("RPCS3 installs PKG files"));
     let spec = play("g/Game.3ds").unwrap();
     assert_eq!(spec.emulator, "azahar");
     assert!(spec.args.last().unwrap().ends_with("Game.3ds"), "{:?}", spec.args);
