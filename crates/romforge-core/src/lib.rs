@@ -62,6 +62,10 @@ pub mod user_games;
 /// uQ's log format and crash records (uQ's `native/uq-diag`, vendored unchanged).
 #[rustfmt::skip]
 pub mod uq_diag;
+/// Handing scans to oysterAV and downloads to hauler (uQ's `native/uq-handoff`, vendored unchanged).
+#[rustfmt::skip]
+#[allow(dead_code)]
+pub mod uq_handoff;
 mod vcdiff;
 pub mod view;
 pub mod wikidata;

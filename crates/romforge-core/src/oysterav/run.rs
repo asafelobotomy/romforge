@@ -9,8 +9,6 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
-
 use crate::job::Cancel;
 
 /// How often a run looks at the stop flag while oysterAV is quiet.
@@ -28,11 +26,7 @@ pub(super) struct Output {
 
 /// The percent of a `{"event":"progress","percent":…}` line.
 pub(super) fn percent_of(line: &str) -> Option<f64> {
-    let v: Value = serde_json::from_str(line).ok()?;
-    (v.get("event")?.as_str()? == "progress")
-        .then(|| v.get("percent")?.as_f64())
-        .flatten()
-        .map(|p| p.clamp(0.0, 100.0))
+    crate::uq_handoff::scan_percent(line)
 }
 
 /// Run `oyst-cli scan --ndjson <paths>`, telling `percent` how far it is.

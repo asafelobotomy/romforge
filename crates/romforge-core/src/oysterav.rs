@@ -20,13 +20,12 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use serde_json::Value;
-
 use crate::job::Cancel;
+use crate::uq_handoff::{self, ScanAnswer};
 
 mod run;
 
-const DEFAULT_CLI: &str = "/usr/bin/oyst-cli";
+const DEFAULT_CLI: &str = uq_handoff::OYST_CLI;
 /// oysterAV runs one job at a time; when it is busy, ask again this often,
 /// this many times (about five minutes).
 const BUSY_DELAY: Duration = Duration::from_secs(5);
@@ -90,67 +89,30 @@ enum Answer {
     Busy,
 }
 
+/// Reads the result line and the exit code (uQ's uq-handoff kit).
 fn read_answer(code: Option<i32>, stdout: &str, stderr: &str) -> Answer {
-    if code == Some(3) {
-        return Answer::Busy;
-    }
-    let result = stdout
-        .lines()
-        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .rfind(|v| v.get("event").and_then(Value::as_str) == Some("result"));
-    let Some(result) = result else {
-        let why = stderr
-            .lines()
-            .find(|l| !l.trim().is_empty())
-            .unwrap_or("oysterAV gave no result");
-        return Answer::Done(Verdict::error(why.trim().chars().take(300).collect::<String>()));
-    };
-    let mut findings = Vec::new();
-    for f in result
-        .get("findings")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        findings.push(Finding {
-            path: f.get("path").and_then(Value::as_str).unwrap_or_default().into(),
-            threat: f
-                .get("threat_name")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown threat")
-                .to_owned(),
-        });
-    }
-    if !findings.is_empty() {
-        let mut names: Vec<&str> = Vec::new();
-        for f in &findings {
-            if !names.contains(&f.threat.as_str()) {
-                names.push(&f.threat);
-            }
-        }
-        let detail = names.join(", ");
-        return Answer::Done(Verdict {
+    let answer = uq_handoff::read_scan(code, stdout, stderr);
+    let detail = answer.threat_names();
+    Answer::Done(match answer {
+        ScanAnswer::Busy => return Answer::Busy,
+        ScanAnswer::Clean => Verdict {
+            state: State::Clean,
+            detail,
+            findings: Vec::new(),
+        },
+        ScanAnswer::Threats(found) => Verdict {
             state: State::Threat,
             detail,
-            findings,
-        });
-    }
-    let problem = result
-        .get("pack_errors")
-        .and_then(Value::as_array)
-        .and_then(|e| e.first())
-        .and_then(|e| e.get("error").and_then(Value::as_str));
-    Answer::Done(
-        match (problem, result.get("clean").and_then(Value::as_bool), code) {
-            (Some(p), _, _) => Verdict::error(p.chars().take(300).collect::<String>()),
-            (None, Some(true), Some(0)) => Verdict {
-                state: State::Clean,
-                detail: String::new(),
-                findings: Vec::new(),
-            },
-            _ => Verdict::error("oysterAV could not finish the scan"),
+            findings: found
+                .into_iter()
+                .map(|f| Finding {
+                    path: f.path.into(),
+                    threat: f.threat,
+                })
+                .collect(),
         },
-    )
+        ScanAnswer::Failed(why) => Verdict::error(why),
+    })
 }
 
 /// Scan files or folders (absolute paths), waiting (up to about five
@@ -182,7 +144,7 @@ pub fn scan_watched(
         return Verdict::error(format!("{} is not there", p.display()));
     }
     if !cli.exists() {
-        return Verdict::error("oysterAV is not installed (oyst-cli not found)");
+        return Verdict::error(uq_handoff::OYST_MISSING);
     }
     let tries = tries.max(1);
     for attempt in 0..tries {
