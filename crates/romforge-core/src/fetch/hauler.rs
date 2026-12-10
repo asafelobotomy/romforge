@@ -11,6 +11,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use crate::Error;
+use crate::uq_handoff::{self, FetchEvent, FetchOutcome};
 
 /// The `hauler` program: `ROMFORGE_HAULER` (empty turns hand-off off), else
 /// `hauler` on PATH. Never in unit tests, which use their own servers.
@@ -18,11 +19,7 @@ fn program() -> Option<String> {
     if cfg!(test) {
         return None;
     }
-    match std::env::var("ROMFORGE_HAULER") {
-        Ok(p) if p.is_empty() => None,
-        Ok(p) => Some(p),
-        Err(_) => Some("hauler".into()),
-    }
+    uq_handoff::hauler_program("ROMFORGE_HAULER")
 }
 
 /// Offer a GET of `url` (with `headers`) to Hauler, saved at `to`.
@@ -45,8 +42,7 @@ pub(super) fn fetch_with(
     progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
 ) -> Option<Result<(), Error>> {
     let mut cmd = Command::new(program);
-    cmd.arg("fetch").arg(url).arg("--to").arg(to);
-    cmd.args(["--from", "romforge", "--json"]);
+    cmd.args(uq_handoff::fetch_args(url, to, "romforge", None));
     for (k, v) in headers {
         cmd.arg("--header").arg(format!("{k}: {v}"));
     }
@@ -58,18 +54,14 @@ pub(super) fn fetch_with(
     let mut stopped = false;
     if let Some(out) = child.stdout.take() {
         for line in BufReader::new(out).lines().map_while(|l| l.ok()) {
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else {
-                continue;
-            };
-            match v["event"].as_str() {
-                Some("progress") if !stopped => {
-                    let go_on = progress(v["received"].as_u64().unwrap_or(0), v["size"].as_u64());
-                    if !go_on {
+            match uq_handoff::read_fetch_line(&line) {
+                FetchEvent::Progress { received, size } if !stopped => {
+                    if !progress(received, size) {
                         stopped = true;
                         stop(&mut child);
                     }
                 }
-                Some("failed") => error = v["error"].as_str().map(str::to_owned),
+                FetchEvent::Failed(e) => error = Some(e),
                 _ => {}
             }
         }
@@ -78,15 +70,15 @@ pub(super) fn fetch_with(
     if stopped {
         return Some(Err(Error::Cancelled));
     }
-    match code {
-        Some(0) => Some(Ok(())),
-        Some(3) => Some(Err(Error::Cancelled)),
-        Some(1) => Some(Err(Error::Http(format!(
+    match uq_handoff::fetch_outcome(code, error) {
+        FetchOutcome::Done => Some(Ok(())),
+        FetchOutcome::Cancelled => Some(Err(Error::Cancelled)),
+        FetchOutcome::Failed(e) => Some(Err(Error::Http(format!(
             "Hauler couldn't download {}: {}",
             super::short(url),
-            error.unwrap_or_else(|| "it failed".into())
+            e.unwrap_or_else(|| "it failed".into())
         )))),
-        _ => None,
+        FetchOutcome::NotTaken => None,
     }
 }
 

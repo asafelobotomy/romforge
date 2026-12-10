@@ -21,3 +21,7 @@ files = ["scripts/check-loc.sh"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-handoff]
+version = "1.0.0"
+files = ["crates/romforge-core/src/uq_handoff.rs"]
