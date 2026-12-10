@@ -59,6 +59,7 @@
           "/usr/share/uq/settings/pages/romforge/RecentSection.qml": "../../uq/pages/romforge/RecentSection.qml",
           "/usr/share/uq/settings/pages/romforge/logic.js": "../../uq/pages/romforge/logic.js",
           "/usr/share/uq/settings/pages/romforge/page.toml": "../../uq/pages/romforge/page.toml",
+          "/usr/share/uq/settings/pages/romforge/uq-page.js": "../../uq/pages/romforge/uq-page.js",
           "/usr/share/uq/diag/romforge.toml": "../../uq/diag/romforge.toml",
           "/usr/share/doc/romforge/copyright": "../../LICENSE"
         },
