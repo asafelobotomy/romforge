@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.28.0" date="2026-12-10">
+      <description><p>A game you start tells GameMode it is running, so uQ's scheduler gives the emulator game priority. Hand-offs to oysterAV and hauler use uQ's shared kit.</p></description>
+    </release>
     <release version="0.27.0" date="2026-12-09">
       <description><p>RAR archives (RAR 1.5 to 5) are read in scans, patches, ScummVM games and Cleanup &amp; rename; Play asks to repack one. A CHD shows progress while it is scanned, and Cleanup &amp; rename compresses CHDs on several threads. Stop is heard between a TOSEC release's DATs, and the next download resumes. Patches inside multi-patch zips and 7z work. Arcade sets two systems verify go to one, hacks and homebrew DATs are checked for, and Auto-identify can run after each scan. xemu's shader cache stays in RomForge's folder, and Play explains that a PS3 PKG is installed from RPCS3's File menu.</p></description>
     </release>

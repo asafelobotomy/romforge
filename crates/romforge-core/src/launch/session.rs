@@ -52,6 +52,8 @@ pub struct Session {
     began: Instant,
     /// Stop was asked for (an ending then is no failure).
     stopping: std::sync::atomic::AtomicBool,
+    /// Registered with GameMode (unregistered when it ends).
+    gamemode: bool,
     /// A Flatpak's emulator, as seen below its wrapper while that ran: the
     /// wrapper can end first (a signal it doesn't pass on), and the game
     /// has ended only once these have too.
@@ -85,6 +87,7 @@ impl Session {
         let started = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
+        let gamemode = super::gamemode::register(child.id());
         Ok(Session {
             playing: Playing {
                 pid: child.id(),
@@ -99,6 +102,7 @@ impl Session {
             began: Instant::now(),
             stopping: std::sync::atomic::AtomicBool::new(false),
             app: Mutex::new(Vec::new()),
+            gamemode,
         })
     }
 
@@ -137,6 +141,9 @@ impl Session {
             }
             std::thread::sleep(Duration::from_millis(250));
         };
+        if self.gamemode {
+            super::gamemode::unregister(self.playing.pid);
+        }
         let seconds = self.began.elapsed().as_secs();
         let asked = self.stopping.load(std::sync::atomic::Ordering::SeqCst);
         Ended {

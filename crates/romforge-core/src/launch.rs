@@ -48,6 +48,7 @@ pub use tools::*;
 mod command;
 use command::command;
 mod flatpak;
+mod gamemode;
 
 /// How a program is started.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
