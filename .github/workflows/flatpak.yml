@@ -16,6 +16,12 @@ on:
         type: string
         required: true
 
+# A newer push to the same pull request stops the older run. Pushes to main and release
+# calls (workflow_call) each get their own group, so a release upload is never cut off.
+concurrency:
+  group: flatpak-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -26,6 +32,7 @@ env:
 jobs:
   flatpak:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
