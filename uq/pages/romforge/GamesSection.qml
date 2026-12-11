@@ -122,8 +122,4 @@ ColumnLayout {
         enabled: section.host && !section.host.gamesLoading
         onClicked: section.host.moreGames()
     }
-    QQC2.Button {
-        text: "Open romforge"
-        onClicked: section.host.openApp()
-    }
 }
