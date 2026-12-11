@@ -164,6 +164,13 @@ SettingsPage {
             page.ctx.command.unwatch(page.watching);
     }
 
+    headerItems: [
+        QQC2.Button {
+            text: "Open romforge"
+            onClicked: page.openApp()
+        }
+    ]
+
     SettingsTab {
         title: "Library"
         iconName: "applications-games"
@@ -188,11 +195,6 @@ SettingsPage {
                                 page.overview = Logic.overviewView(result);
                         });
                     }
-                },
-                QQC2.Button {
-                    text: "Open romforge"
-                    highlighted: true
-                    onClicked: page.openApp()
                 }
             ]
 
