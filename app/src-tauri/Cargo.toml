@@ -18,7 +18,7 @@ tauri-plugin-opener = "2"
 # One romforge per session: a second start brings the open one forward.
 tauri-plugin-single-instance = "2"
 # uQ's theme: a watch on its state folder (`uq_tokens.rs`).
-notify = { version = "8", default-features = false }
+notify = { version = "9", default-features = false }
 
 # The radial menu's overlay: GTK for its window, and gtk-layer-shell
 # opened at run time (`overlay.rs`), so romforge starts without it.
