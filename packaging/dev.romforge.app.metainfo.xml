@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.28.1" date="2026-12-11">
+      <description><p>An icon on every setting row in its uQ Settings page, and Open romforge in the page header.</p></description>
+    </release>
     <release version="0.28.0" date="2026-12-10">
       <description><p>A game you start tells GameMode it is running, so uQ's scheduler gives the emulator game priority. Hand-offs to oysterAV and hauler use uQ's shared kit.</p></description>
     </release>
