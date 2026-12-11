@@ -52,7 +52,7 @@
    picks by hand is its own status ("identified by you") and is never shown
    or counted as verified.
 9. **Licenses:** dependencies must be MIT, Apache-2.0, BSD, Zlib, ISC,
-   Unlicense or similar. MPL-2.0 is accepted only for the crates Tauri
+   Unlicense, BSL-1.0 or similar. MPL-2.0 is accepted only for the crates Tauri
    itself pulls into the app, each named in `deny.toml`; never in
    romforge-core or the CLI. The one artwork under another licence is the
    ScummVM Team's logo (GPL) on romforge's ScummVM platform icon
