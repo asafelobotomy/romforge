@@ -1520,7 +1520,9 @@ or 8 MB in all, variables not named `--fs-…`.
   the on-screen keys, A types, Y a space, B deletes (and leaves when the
   line is empty), Start (or down off the last row) goes to the results.
   Every word must be in a title; titles starting with what you typed come
-  first.
+  first. On a keyboard the letters type, Backspace deletes, Enter or Tab
+  goes to the results, and Escape goes from the results back to typing,
+  else out of the search.
 - **uQ's on-screen keyboard** (`romforge_core::uq::osk`): on
   [uQ](https://github.com/asafelobotomy/uq) with its controller service
   (`uqpad`), the search opens uQ's keyboard instead of its own when uQ
@@ -1545,8 +1547,9 @@ or 8 MB in all, variables not named `--fs-…`.
   jump five items in a long menu.
 - **Attract mode and screensaver** (Settings → Display; off by default):
   after 3, 5 or 10 minutes untouched, games are shown in turn with their
-  fanart or box art; 10 or 30 minutes after that the screen dims. Any
-  button wakes it, landing on the game it showed. `ROMFORGE_ATTRACT_SECONDS`
+  fanart or box art (typing a search counts as use); 10 or 30 minutes
+  after that the screen dims and stops changing pictures. Any button, key
+  or click wakes it, landing on the game it showed, with any menu closed. `ROMFORGE_ATTRACT_SECONDS`
   overrides the time (for trying a theme).
 - **Music** (Settings → Display): a folder of yours (MP3, Ogg, Opus, FLAC,
   M4A, WAV, and the folders in it) played while the fullscreen mode is

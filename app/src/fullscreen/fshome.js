@@ -32,7 +32,9 @@ const titleOf = (r) => {
   if (t === undefined) titles.set(r, (t = displayTitle(r).toLowerCase()));
   return t;
 };
-const byTitle = new Intl.Collator().compare;
+// Numbers by value ("Mega Man 2" before "Mega Man 10"), as the
+// desktop's list sorts (sort.js).
+const byTitle = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
 
 // The games of platform `key`, in `sort` order ("title" or "year"); the
 // history lists keep their own order (latest, or longest played, first).

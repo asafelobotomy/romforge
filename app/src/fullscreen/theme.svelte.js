@@ -128,11 +128,12 @@ export function applyTheme(node, applied, dark) {
 // Returns the stop function.
 // One look at a time (a slow answer never has a second start beside it),
 // and none while the window is hidden (a game is playing).
+const builtin = (id) => !!theme.view?.themes?.find((t) => t.id === id)?.builtin;
 export function watchTheme() {
   let looking = false;
   const t = setInterval(async () => {
     const a = theme.applied;
-    if (!a || looking || document.hidden) return;
+    if (!a || looking || document.hidden || builtin(a.theme)) return;
     looking = true;
     try {
       const stamp = await invoke("theme_stamp", { id: a.theme }).catch(() => a.stamp);

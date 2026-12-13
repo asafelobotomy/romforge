@@ -27,8 +27,10 @@
   }
   // `next` reads and writes state: untracked, or the effect would re-run
   // itself without end.
+  $effect(() => untrack(next));
+  // Held while the screensaver dims it: nothing to see, so nothing to load.
   $effect(() => {
-    untrack(next);
+    if (saver) return;
     const t = setInterval(next, 8000);
     return () => clearInterval(t);
   });
@@ -56,6 +58,7 @@
 <style>
   .attract { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; overflow: hidden; transition: filter 3s ease; }
   .saver { filter: brightness(0.06); }
+  .saver .hero { animation-play-state: paused; }
   .slide { position: absolute; inset: 0; display: grid; place-items: center; animation: fade 1.2s ease; }
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: drift 8s linear; }
   .box { max-height: 70vh; max-width: 60vw; object-fit: contain; filter: drop-shadow(0 2vh 4vh #000c); }

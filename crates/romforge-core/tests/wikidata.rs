@@ -42,6 +42,19 @@ fn serve(busy: Arc<AtomicBool>) -> (String, Arc<Mutex<Vec<String>>>) {
                 }
             }
             let target = line.split_whitespace().nth(1).unwrap_or("").to_owned();
+            // Wikipedia's API (the descriptions after Wikidata): no articles,
+            // so the tests never reach the real one.
+            if target.starts_with("/w/api.php") {
+                let body = br#"{"batchcomplete":true,"query":{"pages":[]}}"#;
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(body);
+                let _ = stream.flush();
+                continue;
+            }
             // A studio's logo, as Commons serves a thumbnail.
             if target.starts_with("/img/") {
                 let body = b"\x89PNG\r\n\x1a\nlogo";
@@ -204,6 +217,7 @@ fn library(endpoint: &str) -> (Library, EnrichOptions, tempfile::TempDir) {
     // No libretro: point its base at nothing so only Wikidata answers.
     opts.metadata_base = format!("{endpoint}/none");
     opts.wikidata = Some(endpoint.to_owned());
+    opts.wikipedia = endpoint.trim_end_matches("/sparql").to_owned();
     (lib, opts, cache)
 }
 

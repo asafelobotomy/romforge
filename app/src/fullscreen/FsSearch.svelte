@@ -111,8 +111,12 @@
       query = typed(query, e.key === " " ? "space" : e.key);
       on = "keys";
     } else if (e.key === "Backspace") query = typed(query, "delete");
-    else if (e.key === "Escape") close();
+    // Escape: from the results back to typing, else out (the help bar's).
+    else if (e.key === "Escape") on === "results" ? keys() : close();
     else if (e.key === "Enter") on === "results" ? pad("accept") : press("done");
+    // Tab is Start: the results (and the focus stays off the desktop's
+    // buttons under the mode).
+    else if (e.key === "Tab") on === "keys" && press("done");
     // uQ's keyboard moves its own cursor; romforge's isn't on screen.
     else if (keyboard === "uq" && on === "keys") return;
     else if (e.key === "ArrowDown" && on === "keys" && found.length && pos.row === ROWS.length - 1) results();
