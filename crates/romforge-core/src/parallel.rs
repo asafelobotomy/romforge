@@ -17,7 +17,8 @@ pub fn threads(setting: usize) -> usize {
 
 /// Run `work` on every item, on up to `threads` threads; whatever it sends
 /// reaches `each` on the calling thread, as it comes. With one thread (or
-/// one item) everything runs on the calling thread. `work` may stop early
+/// one item) everything runs on the calling thread. Worker threads run at
+/// background priority ([`crate::background`]). `work` may stop early
 /// (a cancel) by returning without sending.
 pub fn stream<T: Send, R: Send>(
     items: Vec<T>,
@@ -39,6 +40,7 @@ pub fn stream<T: Send, R: Send>(
             let tx = tx.clone();
             let (queue, work) = (&queue, &work);
             s.spawn(move || {
+                crate::background::lower_this_thread();
                 loop {
                     let next = queue.lock().unwrap_or_else(|e| e.into_inner()).next();
                     let Some(item) = next else { break };

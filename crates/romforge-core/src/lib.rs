@@ -7,6 +7,7 @@
 pub mod artsources;
 mod atomic;
 pub mod av;
+pub mod background;
 pub mod cache;
 pub mod chunks;
 pub mod cleanup;
