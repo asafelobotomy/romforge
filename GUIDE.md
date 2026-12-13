@@ -647,8 +647,12 @@ a translation or hack. ▸ expands it to its other versions under headings
 that fold on their own: **Other regions**, **Editions** (special editions,
 re-releases, demos and betas), **Translations**, **Hacks**, and
 **Patches** (the patch files a scan found, as Translations and Hacks). A
-game you have only translations, hacks or patches of is still listed by
-its original, marked *not in your library*; a patch file for no game you
+game you have translations or hacks of but not its original is listed by
+the best of them (by the same region order), which stands in for the
+original: Play, Details and "Always run" work on that ROM, and with
+several, Play asks which, as for any game with versions. One you have
+only patch files of is still listed by its original, marked *not in your
+library*; a patch file for no game you
 have is listed under the DAT game its readme names (or on its own). Its
 Details offer **Apply…** when you have the game it is for. `romforge-cli
 games` prints the same tree. Move the folder from Settings (**Move…**) or by hand: when

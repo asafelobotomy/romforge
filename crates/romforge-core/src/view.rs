@@ -265,7 +265,8 @@ pub fn library(conn: &Connection) -> Result<LibraryView, Error> {
 /// The library as the app and `games` list it: [`library`], plus the patch
 /// files a scan found, every game's versions under its original by
 /// [`Category`], and the original itself ([`RowStatus::Missing`]) when you
-/// have only translations, hacks or patches of it.
+/// have only patches of it (with a playable translation or hack and no
+/// original, that ROM is the game's main row).
 pub fn listing(conn: &Connection) -> Result<LibraryView, Error> {
     let mut rows = rows_of(conn)?;
     rows.extend(patch_rows(conn)?);
