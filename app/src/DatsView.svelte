@@ -1,12 +1,13 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFolder } from "@tauri-apps/plugin-dialog";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { size } from "./lib.js";
   import SortButton from "./SortButton.svelte";
   import DatGames from "./DatGames.svelte";
   import DatsAdvanced from "./DatsAdvanced.svelte";
   import { sorted, remembered, remember } from "./sort.js";
+  import { downloadable, downloadNote, systemList, unrecognisedLine, withoutDats } from "./recognised.js";
 
   // Always mounted, so the DAT picked and the filter last until the app
   // closes; drawn only while `active`. `call` and `run` are the app's invoke
@@ -77,7 +78,42 @@
 
   async function downloadDats() {
     const r = await run("Downloading DATs… (a few minutes the first time)", "download_dats", { extras });
-    if (r) note = `DATs: ${r.imported} imported, ${r.unchanged} unchanged` + (r.errors.length ? `; errors: ${r.errors.join("; ")}` : "");
+    if (r) note = downloadNote(r);
+    await loadDats();
+    await load();
+  }
+
+  // Only the DATs of the systems your files are for: the scanned files'
+  // (game and copier headers, extensions, folder names), or, before any
+  // scan, a folder's you pick.
+  async function downloadMine() {
+    let seen = await call("recognised_systems", undefined, true);
+    let where = "Your scanned files are";
+    if (seen && !seen.files) {
+      const dir = await pickFolder({ directory: true, multiple: false, title: "Your games' folder: romforge downloads the DATs of the systems in it" });
+      if (typeof dir !== "string") return;
+      seen = await run("Looking at what the folder holds…", "recognise_folder", { dir });
+      where = "That folder's files are";
+    }
+    if (!seen) return;
+    const keys = downloadable(seen);
+    if (!keys.length) {
+      note = seen.files
+        ? [`romforge couldn't tell which systems your ${seen.files.toLocaleString()} files are for.`, withoutDats(seen), "Download DATs for all systems covers them."].filter(Boolean).join(" ")
+        : "No game files found there. Download DATs for all systems gets every system's.";
+      return;
+    }
+    const these = keys.length === 1 ? "this system" : `these ${keys.length} systems`;
+    const extra = [unrecognisedLine(seen), withoutDats(seen)].filter(Boolean).join(" ");
+    const ok = await ask(`${where} for ${systemList(seen)}. Download the DATs for ${these}?${extra ? `\n\n${extra}` : ""}`, {
+      title: "Download DATs for your systems",
+      kind: "info",
+      okLabel: `Download DATs for ${these}`,
+      cancelLabel: "Cancel",
+    });
+    if (!ok) return;
+    const r = await run(`Downloading DATs for ${keys.length === 1 ? "1 system" : `${keys.length} systems`}…`, "download_dats", { extras, systems: keys });
+    if (r) note = downloadNote(r);
     await loadDats();
     await load();
   }
@@ -118,6 +154,7 @@
 {#if active}
   <section class="wide">
     <div class="bar">
+      <button onclick={downloadMine} disabled={!!busy} title="Only the systems romforge recognises your games as: by their headers, extensions and folder names">Download DATs for my systems</button>
       <button onclick={downloadDats} disabled={!!busy}>Download DATs for all systems</button>
       <label class="toggle" title="Also fetch libretro's ROM hack and homebrew DATs"><input type="checkbox" bind:checked={extras} /> Include hacks and homebrew</label>
       <button onclick={mameDat} disabled={!!busy} title="Arcade: import your installed MAME's own list (mame -listxml), the DAT that matches it">Read MAME's list</button>
@@ -172,7 +209,7 @@
           </tbody>
         </table>
         {#if !summary.dats.length}
-          <p class="empty">No DATs yet. Download DATs for all systems gets them, and your games are identified against them.</p>
+          <p class="empty">No DATs yet. Download DATs for my systems gets the ones your games need (for all systems, every one), and your games are identified against them.</p>
         {/if}
       </div>
       {#if currentDat}

@@ -44,6 +44,7 @@ const STOPPABLE = new Set([
   "convert_apply",
   "organize_apply",
   "download_dats",
+  "recognise_folder",
   "extdb_download",
   "firmware_download",
   "download_core",

@@ -109,8 +109,8 @@ fn now(conn: &Connection) -> Result<String, Error> {
 
 /// The systems you have files for (keys): files matched to a game (by a
 /// strong hash, in their folder's scope), named by you, ScummVM games,
-/// folders scanned for one system, and files whose extension only one
-/// system uses (before any of its DATs is in). Not
+/// folders scanned for one system, and files [`crate::recognise`] puts
+/// on one system (before any of its DATs is in). Not
 /// [`crate::report::systems_in_use`], the systems with DATs.
 pub(crate) fn systems_with_files(conn: &Connection) -> Result<BTreeSet<&'static str>, Error> {
     let mut ids: BTreeSet<i64> = BTreeSet::new();
@@ -134,20 +134,9 @@ pub(crate) fn systems_with_files(conn: &Connection) -> Result<BTreeSet<&'static 
         .filter_map(systems::by_id)
         .map(|s| s.key)
         .collect();
-    let mut names = conn.prepare("SELECT path, member FROM files")?;
-    let mut exts: BTreeSet<String> = BTreeSet::new();
-    for row in names.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
-        let (path, member) = row?;
-        let name = if member.is_empty() { path } else { member };
-        if let Some((_, e)) = name.rsplit_once('.') {
-            exts.insert(e.to_ascii_lowercase());
-        }
-    }
-    out.extend(
-        exts.iter()
-            .filter_map(|e| systems::by_extension(e))
-            .map(|s| s.key),
-    );
+    // What the files themselves say (`recognise.rs`): game and copier
+    // headers, extensions, folder names.
+    out.extend(crate::recognise::scanned(conn)?.systems.iter().map(|s| s.key));
     Ok(out)
 }
 

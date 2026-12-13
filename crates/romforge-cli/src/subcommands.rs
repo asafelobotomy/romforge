@@ -29,11 +29,14 @@ pub enum DatCommand {
     /// disc systems Redump game and BIOS DATs from redump.org, and home
     /// computers TOSEC DATs from tosecdev.org's pack. Run it again to update.
     Download {
-        #[arg(required_unless_present = "all")]
+        #[arg(required_unless_present_any = ["all", "mine"])]
         systems: Vec<String>,
         /// Every system that has a DAT source
-        #[arg(long, conflicts_with = "systems")]
+        #[arg(long, conflicts_with_all = ["systems", "mine"])]
         all: bool,
+        /// Only the systems your scanned files are for (see `dat recognise`)
+        #[arg(long, conflicts_with = "systems")]
+        mine: bool,
         /// Also libretro's ROM hack and homebrew DATs
         #[arg(long)]
         extras: bool,
@@ -48,6 +51,10 @@ pub enum DatCommand {
         #[arg(long)]
         all: bool,
     },
+    /// Which systems your files are for, told by their game and copier
+    /// headers, extensions and folder names: the scanned files', or those
+    /// in DIR (not scanned; nothing is hashed or written)
+    Recognise { dir: Option<PathBuf> },
     /// List imported DATs
     List,
     /// List known system keys

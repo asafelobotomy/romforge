@@ -14,6 +14,11 @@ pub struct HeaderRule {
     pub len: usize,
     /// How the bytes after the header are put back in order.
     pub reorder: Reorder,
+    /// The systems (keys in `systems/table.rs`) whose dumps carry it.
+    pub systems: &'static [&'static str],
+    /// Told by a magic number, so the header alone says the system; a
+    /// rule told by size only (`snes-copier`) just narrows the extension's.
+    pub magic: bool,
     detect: fn(prefix: &[u8], size: u64) -> bool,
 }
 
@@ -84,36 +89,48 @@ pub const HEADERS: &[HeaderRule] = &[
         kind: "ines",
         len: 16,
         reorder: Reorder::None,
+        systems: &["NES"],
+        magic: true,
         detect: |p, _| p.starts_with(b"NES\x1a"),
     },
     HeaderRule {
         kind: "fds",
         len: 16,
         reorder: Reorder::None,
+        systems: &["FDS"],
+        magic: true,
         detect: |p, _| p.starts_with(b"FDS\x1a"),
     },
     HeaderRule {
         kind: "lynx",
         len: 64,
         reorder: Reorder::None,
+        systems: &["Lynx"],
+        magic: true,
         detect: |p, _| p.starts_with(b"LYNX"),
     },
     HeaderRule {
         kind: "a7800",
         len: 128,
         reorder: Reorder::None,
+        systems: &["Atari 7800"],
+        magic: true,
         detect: |p, _| p.get(1..10) == Some(b"ATARI7800"),
     },
     HeaderRule {
         kind: "n64-v64",
         len: 0,
         reorder: Reorder::Swap16,
+        systems: &["N64"],
+        magic: true,
         detect: |p, size| p.starts_with(&N64_V64) && size % 4 == 0,
     },
     HeaderRule {
         kind: "n64-n64",
         len: 0,
         reorder: Reorder::Swap32,
+        systems: &["N64"],
+        magic: true,
         detect: |p, size| p.starts_with(&N64_N64) && size % 4 == 0,
     },
     // Super Magic Drive: a 512-byte header (bytes 8-9 are AA BB, byte 1 is
@@ -123,6 +140,8 @@ pub const HEADERS: &[HeaderRule] = &[
         kind: "smd",
         len: 512,
         reorder: Reorder::SmdBlocks,
+        systems: &["Genesis"],
+        magic: true,
         detect: |p, size| {
             p.get(1) == Some(&3) && p.get(8..10) == Some(&[0xAA, 0xBB]) && size % SMD_BLOCK as u64 == 512
         },
@@ -134,6 +153,8 @@ pub const HEADERS: &[HeaderRule] = &[
         kind: "snes-copier",
         len: 512,
         reorder: Reorder::None,
+        systems: &["SNES", "TurboGrafx-16", "SuperGrafx"],
+        magic: false,
         detect: |_, size| size % 1024 == 512,
     },
 ];
@@ -144,6 +165,11 @@ pub fn detect(prefix: &[u8], size: u64) -> Option<&'static HeaderRule> {
     HEADERS
         .iter()
         .find(|h| size > h.len as u64 && (h.detect)(prefix, size))
+}
+
+/// The rule stored as `kind` (a file's `header_kind`).
+pub fn by_kind(kind: &str) -> Option<&'static HeaderRule> {
+    HEADERS.iter().find(|h| h.kind == kind)
 }
 
 #[cfg(test)]

@@ -166,3 +166,32 @@ impl Progress {
         }
     }
 }
+
+/// `dat recognise`: each system, its files and what told them.
+pub fn print_recognised(r: &romforge_core::recognise::Recognition) {
+    for s in &r.systems {
+        let by: Vec<String> = s.by.iter().map(|h| format!("{h:?}")).collect();
+        let dats = if s.downloadable {
+            ""
+        } else {
+            "  (no DATs to download)"
+        };
+        println!("{:<20} {:>7} files  by {}{dats}", s.key, s.files, by.join(", "));
+    }
+    let exts: Vec<String> = r
+        .unrecognised_exts
+        .iter()
+        .take(8)
+        .map(|(e, n)| format!("{e} {n}"))
+        .collect();
+    println!(
+        "{} files, {} not recognised{}",
+        r.files,
+        r.unrecognised,
+        if exts.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", exts.join(", "))
+        }
+    );
+}
