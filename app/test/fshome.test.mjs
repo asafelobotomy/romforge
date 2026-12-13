@@ -35,3 +35,9 @@ test("shelves: lately played, favourites, then all, empty rows left out", () => 
   assert.deepEqual(s[1].games.map((r) => r.title), ["Mario"]);
   assert.equal(s[2].games.length, 3);
 });
+
+test("titles sort numbers by value, as the desktop's list does", () => {
+  const m = { favourites: new Set(), played: new Map() };
+  const all = [row("NES", "Mega Man 10"), row("NES", "Mega Man 2"), row("NES", "mega man 3")];
+  assert.deepEqual(gamesFor("*", all, m, "title").map((r) => r.title), ["Mega Man 2", "mega man 3", "Mega Man 10"]);
+});

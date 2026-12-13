@@ -57,7 +57,7 @@ export function search(all, query, limit = 40) {
   return hits.slice(0, limit).map((h) => h.r);
 }
 
-const collator = new Intl.Collator();
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const keys = new WeakMap();
 
 // A game's searchable text and its shown title, normalized.

@@ -240,6 +240,8 @@
   // Woken on a game: it is the one focused.
   function wokeOn(g) {
     if (!g) return;
+    menu = null;
+    boxOpen = false;
     platformKey = "*";
     gameId = g.id;
     screen = "home";
@@ -348,17 +350,19 @@
     .then((v) => (quitChord = v.quit_chord))
     .catch(() => {});
 
-  let help = $derived(helpBar({ menu, screen, buttons, button, quitChord, boxOpen, focus, layout, fav: isFavourite(game), keyboard, searchOn, playing: playing && !ui.splash }));
+  let help = $derived(helpBar({ menu, screen, buttons, button, quitChord, boxOpen, focus, layout, fav: isFavourite(game), keyboard, searchOn, playing: playing && !ui.splash, keys: !fs.padSeen }));
 </script>
 
 <svelte:window
   bind:innerWidth={winW}
   bind:innerHeight={winH}
   onmousemove={() => poke() && wokeOn(attractGame)}
-  onpointerdown={() => (input = "pointer")}
+  onpointerdown={() => ((input = "pointer"), poke() && wokeOn(attractGame))}
   onkeydown={(e) => {
     input = "key";
-    if (idle.mode) return void (e.preventDefault(), poke(), wokeOn(attractGame));
+    // Any key holds attract mode off (typing a search too), and one that
+    // wakes it does nothing else.
+    if (poke()) return void (e.preventDefault(), wokeOn(attractGame));
     if (screen === "search" && !menu && !playing) return finder?.key(e);
     if (e.key === "/" && !menu) return void (e.preventDefault(), (screen = "search"));
     const a = keyAction(e.key);
