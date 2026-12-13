@@ -64,7 +64,7 @@ fn scan_without_dats_says_how_to_get_them() {
     assert!(out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
-        err.contains("no DATs are imported") && err.contains("dat download --all"),
+        err.contains("no DATs are imported") && err.contains("dat download --mine"),
         "{err}"
     );
     // With one imported, nothing is said.
