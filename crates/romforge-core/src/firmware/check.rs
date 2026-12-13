@@ -73,12 +73,36 @@ impl Checker {
             };
             return self.state_of(f, place, state, missing);
         }
+        let state = self.plain(f, &place);
+        if state == State::Missing {
+            // The emulator also takes it under another name, or any file
+            // of its kind in that folder (PCSX2's BIOS): found that way,
+            // it is shown where it is.
+            let dir = place.parent().map(Path::to_path_buf).unwrap_or_default();
+            let other = f
+                .aliases
+                .iter()
+                .map(|a| dir.join(a))
+                .map(|p| (self.plain(f, &p), p))
+                .find(|(s, _)| *s != State::Missing);
+            if let Some((state, p)) = other {
+                return self.state_of(f, p, state, missing);
+            }
+            if let Some(p) = super::content::find(f, &dir) {
+                return self.state_of(f, p, State::Present, missing);
+            }
+        }
+        self.state_of(f, place, state, missing)
+    }
+
+    /// A plain file at `place`, by its size and hashes.
+    fn plain(&mut self, f: &FileReq, place: &Path) -> State {
         let digest = self
             .seen
-            .entry(place.clone())
-            .or_insert_with(|| digest(&place))
+            .entry(place.to_path_buf())
+            .or_insert_with(|| digest(place))
             .clone();
-        let state = match digest {
+        match digest {
             None => State::Missing,
             Some(d) => {
                 let size_ok = f.size.is_none_or(|s| s == d.size);
@@ -90,8 +114,7 @@ impl Checker {
                     State::WrongHash
                 }
             }
-        };
-        self.state_of(f, place, state, missing)
+        }
     }
 
     fn state_of(&self, f: &FileReq, place: PathBuf, state: State, missing: Vec<String>) -> FileState {
