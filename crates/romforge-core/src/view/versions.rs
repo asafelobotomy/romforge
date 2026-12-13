@@ -19,7 +19,9 @@ use crate::Error;
 ///
 /// For a `listing`, patch rows join their game's group too, a game's
 /// original is its main row (added as [`RowStatus::Missing`] when only
-/// translations, hacks or patches of it are here), and every other version
+/// patches of it are here), else, with no original, its best playable
+/// translation or hack stands in for it, so Play, Details and "Always
+/// run" work on that ROM as on an original; every other version
 /// gets its [`Category`] and the row it is made from. With Settings
 /// `show_missing_versions`, DAT titles in the same group that you don't
 /// have are listed as Missing too.
@@ -82,9 +84,11 @@ pub(super) fn group_versions(conn: &Connection, rows: &mut Vec<GameRow>, listing
             RowStatus::Verified | RowStatus::Incomplete | RowStatus::ByYou
         )
     };
+    // A translation or hack you can play: with no original, the game's main row.
+    let stand_in = |r: &GameRow| r.status == RowStatus::Derivative && r.playable;
     for idx in groups.values_mut() {
-        // Only translations, hacks or patches: their original goes on top.
-        if listing && !idx.iter().any(|&i| original(&rows[i])) {
+        // Only patches (nothing to play): their original goes on top.
+        if listing && !idx.iter().any(|&i| original(&rows[i]) || stand_in(&rows[i])) {
             let first = &rows[idx[0]];
             let sid = first.system_id;
             let title = idx
@@ -125,23 +129,31 @@ pub(super) fn group_versions(conn: &Connection, rows: &mut Vec<GameRow>, listing
                 )
             })
             .unwrap_or(&idx[0]);
-        // Prefer an owned original over a Missing placeholder as main.
-        let best = idx
+        // Prefer an owned original over a Missing placeholder as main,
+        // else a playable translation or hack, so Play on the game plays it.
+        let ranked = |i: &usize| {
+            let r = &rows[*i];
+            let (retail, region, revision) = rank(&r.title, &regions);
+            (
+                retail,
+                region,
+                -priority.get(i).copied().unwrap_or(1),
+                revision,
+                std::cmp::Reverse(r.title.clone()),
+            )
+        };
+        let best = (idx
             .iter()
             .copied()
             .filter(|&i| original(&rows[i]))
-            .max_by_key(|&i| {
-                let r = &rows[i];
-                let (retail, region, revision) = rank(&r.title, &regions);
-                (
-                    retail,
-                    region,
-                    -priority.get(&i).copied().unwrap_or(1),
-                    revision,
-                    std::cmp::Reverse(r.title.clone()),
-                )
-            })
-            .unwrap_or(best);
+            .max_by_key(ranked))
+        .or_else(|| {
+            idx.iter()
+                .copied()
+                .filter(|&i| stand_in(&rows[i]))
+                .max_by_key(ranked)
+        })
+        .unwrap_or(best);
         let main_title = rows[best].name.title.clone();
         for &i in &idx {
             let category = (listing && i != best).then(|| match base_of(&rows[i]) {
