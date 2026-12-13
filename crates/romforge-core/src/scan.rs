@@ -178,7 +178,7 @@ pub(crate) fn is_archive(ext: &str) -> bool {
 
 /// Whether a file (or archive member) with this name should be hashed.
 /// Members are never archives themselves: nested archives are not opened.
-fn wanted(name: &str, opts: &ScanOptions) -> bool {
+pub(crate) fn wanted(name: &str, opts: &ScanOptions) -> bool {
     // A game's details as import writes them (`.md` is a Mega Drive
     // extension too).
     // Patches are listed apart, to pair with their games.
@@ -190,7 +190,7 @@ fn wanted(name: &str, opts: &ScanOptions) -> bool {
 /// An archive member worth hashing: not one of the files cleanup and
 /// import put in an archive's `romforge/` folder (art, and details as
 /// `.romforge.md`, which `.md` would otherwise take for a Mega Drive ROM).
-fn wanted_member(name: &str, opts: &ScanOptions) -> bool {
+pub(crate) fn wanted_member(name: &str, opts: &ScanOptions) -> bool {
     !crate::layout::is_extra(name) && wanted(name, opts)
 }
 

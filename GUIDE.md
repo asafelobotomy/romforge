@@ -62,7 +62,24 @@ On your own collection, get DATs first, then scan a folder.
 
 ```bash
 romforge-cli dat download SNES PlayStation    # or --all for every system
+romforge-cli dat recognise ~/roms             # which systems a folder's files are for
+romforge-cli dat download --mine              # only the systems your scanned files are for
 ```
+
+`dat recognise` (the app's **Download DATs for my systems**) tells a
+file's system without hashing it or needing a DAT (`recognise.rs`): by
+its game header (`ident.rs`: a checksum, magic or boot file) or a copier
+header's magic (`headers.rs`), else an extension only one system uses
+(`.sfc`, `.gba`), else, for an extension many share (`.bin`, `.iso`,
+`.cue`), a size-only copier header, a folder named after one of them
+(`PSX/`, `Sega Saturn/`: its key, name, DAT, Redump, LaunchBox or BIOS
+names) or the system the folder was scanned for. Only a file whose
+extension is shared has its first bytes read (1 MiB at most); zip
+members are read the same way, 7z and RAR members by name. What nothing
+singles out stays unrecognised (it is never given a default system), and
+the DATs for all systems cover it. A recognised system only picks which
+DATs to download: it is never a match. Refresh's online lists use the
+same recognition for "the systems you have files for".
 
 Cartridge systems (`[no-intro]` in `dat systems`) get No-Intro DATs from
 [libretro-database](https://github.com/libretro/libretro-database)'s mirror,
@@ -100,7 +117,8 @@ are new) on a throwaway copy of the library and keeps nothing, as the app's
 Scan folder [dry run] does.
 
 While no DAT is imported, `scan` (as the app's Scan folder) offers to
-download them first (`dat download --all`) at a terminal; in a script or
+download them first at a terminal: the DATs of the systems recognised in
+the folder, or every system's when none is; in a script or
 with `-q` it only says so on stderr. Files scanned without DATs are
 identified once DATs are imported, without a rescan.
 
@@ -1066,6 +1084,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Display, Playing and Fullscreen settings, music, bookshelf | `settings --language/--while-playing/--music-dir/--shelf-…` | Settings |
 | Moving old save states into `Saves/` | `saves merge-states [--apply \| --undo]`, `saves of GAME` | Saves |
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
+| Only your systems' DATs | `dat recognise [DIR]`, `dat download --mine` | DATs → Download DATs for my systems |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
 
@@ -1115,9 +1134,13 @@ The toolbar:
   throwaway copy of the library and lists what it holds (verified,
   candidate, unknown; what's new), then scans it for real or not as you
   say.
-  While no DAT is imported, Scan folder first offers to download them
-  (as **Download DATs for all systems** on the DATs page does), since without one every
-  file stays unidentified; either way the scan goes ahead after.
+  While no DAT is imported, Scan folder first looks at what the folder
+  holds and offers to download the DATs of the systems it recognises
+  there (all systems' when it recognises none, as **Download DATs for all
+  systems** on the DATs page does), since without one every file stays
+  unidentified; either way the scan goes ahead after. **Download DATs for
+  my systems** on the DATs page does the same for your scanned files (or,
+  before any scan, a folder you pick).
 - **Rename & Cleanup** shows the plan first (Undo and Empty trash are
   there too). **Rename & Cleanup [apply now]** on the ▾ menu does the
   whole job at once: every identified game renamed by its DAT, repacked
@@ -1801,7 +1824,8 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   picked per game), `steam`, `uq` (uQ's launcher search and theme
   tokens); one table of systems (`systems/table.rs`),
   one of copier headers and byte orders (`headers.rs`), one of game ID
-  readers (`ident.rs`), one of hotkeys (`hotkeys.rs`), `saves` (gathering,
+  readers (`ident.rs`), and the one place a file's system is told from
+  those without a DAT (`recognise.rs`), one of hotkeys (`hotkeys.rs`), `saves` (gathering,
   backups and the index of `Saves/`, milestone 27)
 - Shared names, so nothing is written twice:
   - emulators and what romforge can do with each (`abilities`: import a

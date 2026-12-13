@@ -42,6 +42,7 @@ pub mod parallel;
 pub mod patch;
 pub mod patcher;
 pub mod rar;
+pub mod recognise;
 mod report;
 pub mod rvz;
 pub mod saves;

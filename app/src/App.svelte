@@ -220,7 +220,7 @@
     const dir = await chooseFolder(mode === "dry" ? "A folder to scan (dry run: nothing is kept until you say so)" : "A folder to scan");
     const go = dir && (mode === "advanced" ? await runOpts.ask("scan", dir) : { action: mode === "dry" ? "preview" : "scan" });
     if (!go) return;
-    await datsFirst(run); // no DAT yet: offer to download them first
+    await datsFirst(run, dir); // no DAT yet: offer to download them (its systems') first
     if (go.action === "preview") return previewer.show(dir, go.options);
     const r = await run(`Scanning ${dir}…`, "scan_folder", { dir, options: go.options });
     if (r) await scanned(r);

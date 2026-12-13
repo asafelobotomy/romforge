@@ -4,9 +4,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use romforge_core::extdb::{ExtDb, ExtDbInfo};
+use romforge_core::recognise::Recognition;
 use romforge_core::{DatStatus, ImportedDat, Library};
 
-use crate::db::{Db, Res, in_folder, read, read_net, with, write_net};
+use crate::db::{Db, Res, blocking, in_folder, read, read_net, with, write_net};
 use crate::jobs::Job;
 
 #[derive(serde::Serialize)]
@@ -78,6 +79,28 @@ pub async fn mame_dat(db: tauri::State<'_, Db>) -> Res<romforge_core::ImportedDa
 #[tauri::command]
 pub async fn has_dats(db: tauri::State<'_, Db>) -> Res<bool> {
     read(&db, move |lib| lib.has_dats()).await
+}
+
+/// The systems of the files this library has scanned (DATs view's
+/// "Download DATs for my systems").
+#[tauri::command]
+pub async fn recognised_systems(db: tauri::State<'_, Db>) -> Res<Recognition> {
+    read(&db, move |lib| lib.recognised_systems()).await
+}
+
+/// The systems of the files in `dir`, before it is scanned (Scan folder
+/// with no DAT yet offers to download only theirs). Reads names, and the
+/// first bytes of files whose extension several systems share.
+#[tauri::command]
+pub async fn recognise_folder(app: tauri::AppHandle, dir: String, job: Option<u64>) -> Res<Recognition> {
+    let mut job = Job::start(&app, job);
+    blocking(move || {
+        let cancel = job.cancel.clone();
+        romforge_core::recognise::folder(std::path::Path::new(&dir), &cancel, |n| {
+            job.count(n, 0, format!("{n} files looked at"))
+        })
+    })
+    .await
 }
 
 /// `systems`: only these platforms (their keys; Advanced), else every

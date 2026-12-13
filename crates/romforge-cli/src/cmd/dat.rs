@@ -5,7 +5,7 @@ use anyhow::{Context, Result, bail};
 use romforge_core::{DatState, ImportedDat, Library, extdb, fetch};
 
 use crate::args::Command;
-use crate::print::{print_dats, print_imported};
+use crate::print::{print_dats, print_imported, print_recognised};
 use crate::subcommands::{DatCommand, DatabasesCommand, ScummvmCommand};
 
 pub fn run(lib: &mut Library, command: Command) -> Result<()> {
@@ -26,7 +26,30 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 Ok(())
             })?;
         }
-        Command::Dat(DatCommand::Download { systems, all, extras }) => {
+        Command::Dat(DatCommand::Recognise { dir }) => {
+            let seen = match dir {
+                Some(dir) => romforge_core::recognise::folder(&dir, &Default::default(), |_| {})?,
+                None => lib.recognised_systems()?,
+            };
+            print_recognised(&seen);
+        }
+        Command::Dat(DatCommand::Download {
+            mut systems,
+            all,
+            mine,
+            extras,
+        }) => {
+            if mine {
+                let seen = lib.recognised_systems()?;
+                systems = seen.downloadable().into_iter().map(str::to_owned).collect();
+                if systems.is_empty() {
+                    bail!(
+                        "no system recognised in the {} scanned files; scan a folder first, or use --all",
+                        seen.files
+                    );
+                }
+                eprintln!("your systems: {}", systems.join(", "));
+            }
             let mut failed = 0;
             let mut report =
                 |key: &str, source: fetch::Source, result: Result<Vec<ImportedDat>, romforge_core::Error>| {

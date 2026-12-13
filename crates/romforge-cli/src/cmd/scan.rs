@@ -28,7 +28,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 }
                 Err(e) => return Err(e.into()),
             };
-            offer_dats(lib, quiet)?;
+            offer_dats(lib, &dir, quiet)?;
             let opts = ScanOptions {
                 all_files,
                 jobs: jobs.unwrap_or(0),
@@ -222,7 +222,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
 /// unknown), as the app's Scan folder warns too: at a terminal, offer to
 /// download them first (`dat download --all`); otherwise (a script, a pipe
 /// or `--quiet`), say how on stderr and scan as asked.
-fn offer_dats(lib: &mut Library, quiet: bool) -> Result<()> {
+fn offer_dats(lib: &mut Library, dir: &std::path::Path, quiet: bool) -> Result<()> {
     if lib.has_dats()? {
         return Ok(());
     }
@@ -230,23 +230,38 @@ fn offer_dats(lib: &mut Library, quiet: bool) -> Result<()> {
     if !ask {
         eprintln!(
             "note: no DATs are imported, so nothing can be identified; \
-             run `romforge-cli dat download --all` (files already scanned are identified then)"
+             run `romforge-cli dat download --mine` (or `--all`) and the scanned files are identified then"
         );
         return Ok(());
     }
-    eprint!(
-        "No DATs are imported yet, so romforge can't identify any game: every file would \
-         stay unknown.\nDownload them first (a few minutes the first time)? [Y/n] "
-    );
+    // Only the DATs of the systems the folder holds, when any is told.
+    let seen = romforge_core::recognise::folder(dir, &Default::default(), |_| {})?;
+    let systems: Vec<String> = seen.downloadable().into_iter().map(str::to_owned).collect();
+    if systems.is_empty() {
+        eprint!(
+            "No DATs are imported yet, so romforge can't identify any game: every file would \
+             stay unknown.\nDownload them first (a few minutes the first time)? [Y/n] "
+        );
+    } else {
+        eprint!(
+            "No DATs are imported yet, so romforge can't identify any game: every file would \
+             stay unknown.\nThe folder holds files for {} ({} not recognised).\n\
+             Download the DATs for these systems first? [Y/n] ",
+            systems.join(", "),
+            seen.unrecognised
+        );
+    }
     std::io::stderr().flush()?;
     let mut answer = String::new();
     std::io::stdin().lock().read_line(&mut answer)?;
     if !matches!(answer.trim().to_ascii_lowercase().as_str(), "" | "y" | "yes") {
         return Ok(());
     }
+    let all = systems.is_empty();
     let download = Command::Dat(DatCommand::Download {
-        systems: Vec::new(),
-        all: true,
+        systems,
+        all,
+        mine: false,
         extras: false,
     });
     // Some sources failing still leaves the others' DATs: scan anyway.
