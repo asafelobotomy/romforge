@@ -43,7 +43,12 @@ pub fn in_order(
                 let handles: Vec<_> = batch
                     .iter()
                     .zip(next..)
-                    .map(|(b, i)| s.spawn(move || work(i, b)))
+                    .map(|(b, i)| {
+                        s.spawn(move || {
+                            crate::background::lower_this_thread();
+                            work(i, b)
+                        })
+                    })
                     .collect();
                 handles
                     .into_iter()

@@ -162,6 +162,7 @@ impl Worker {
     fn new<D: sha1::Digest + Send + 'static>() -> Worker {
         let (tx, rx) = std::sync::mpsc::sync_channel::<std::sync::Arc<[u8]>>(8);
         let done = std::thread::spawn(move || {
+            crate::background::lower_this_thread();
             let mut d = D::new();
             for chunk in rx {
                 d.update(&chunk);

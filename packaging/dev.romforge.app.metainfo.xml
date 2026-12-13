@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.28.2" date="2026-12-13">
+      <description><p>Library scans, DAT imports and cleanup run at background priority, so the desktop and a running game stay smooth while a big library is read.</p></description>
+    </release>
     <release version="0.28.1" date="2026-12-11">
       <description><p>An icon on every setting row in its uQ Settings page, and Open romforge in the page header.</p></description>
     </release>
