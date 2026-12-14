@@ -26,6 +26,24 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 Ok(())
             })?;
         }
+        Command::Dat(DatCommand::Unused) => {
+            for u in lib.unused_dat_systems()? {
+                println!("{:<20} {:>3} DATs {:>9} ROMs  {}", u.key, u.dats, u.roms, u.name);
+            }
+        }
+        Command::Dat(DatCommand::Remove { systems, unused }) => {
+            let keys: Vec<String> = match unused {
+                true => lib
+                    .unused_dat_systems()?
+                    .iter()
+                    .map(|u| u.key.to_owned())
+                    .collect(),
+                false => systems,
+            };
+            let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+            let gone = lib.remove_dats_of(&keys)?;
+            println!("removed {gone} DATs ({})", keys.join(", "));
+        }
         Command::Dat(DatCommand::Recognise { dir }) => {
             let seen = match dir {
                 Some(dir) => romforge_core::recognise::folder(&dir, &Default::default(), |_| {})?,

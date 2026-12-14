@@ -1,7 +1,7 @@
 <script>
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFiles } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFiles } from "@tauri-apps/plugin-dialog";
 
   // Advanced, on the DATs screen: DAT files from disk, the DATs of one
   // platform, and which of No-Intro's you lack or have an old copy of
@@ -59,12 +59,42 @@
     checking = false;
   }
 
+  // DATs of systems you have no games for: listed, then removed once asked.
+  async function removeUnused() {
+    failure = "";
+    let unused;
+    try {
+      unused = await invoke("unused_dat_systems");
+    } catch (e) {
+      failure = String(e);
+      return;
+    }
+    if (!unused.length) {
+      note = "Every system with DATs here has games of yours.";
+      return;
+    }
+    const roms = unused.reduce((n, u) => n + u.roms, 0);
+    const names = unused.map((u) => u.name).join(", ");
+    const ok = await ask(`Remove the DATs of ${unused.length} system${unused.length === 1 ? "" : "s"} you have no games for (${roms.toLocaleString()} ROMs)? ${names}.\n\nDownload DATs brings them back.`, {
+      title: "Remove unused DATs",
+      kind: "warning",
+      okLabel: `Remove ${unused.length === 1 ? "1 system's" : `${unused.length} systems'`} DATs`,
+      cancelLabel: "Keep them",
+    });
+    if (!ok) return;
+    const gone = await run("Removing unused DATs…", "remove_dats_of", { systems: unused.map((u) => u.key) });
+    if (gone !== null) {
+      note = `Removed ${gone} DAT${gone === 1 ? "" : "s"} of ${names}.`;
+      await reload();
+    }
+  }
+
   const labels = { missing: "not imported", outdated: "outdated", mirror: "from libretro's mirror", current: "current" };
   const shown = $derived((status ?? []).filter((s) => s.state !== "current"));
 </script>
 
 <details bind:open={opened} class="adv">
-  <summary>Advanced: DAT files, one platform, No-Intro's list</summary>
+  <summary>Advanced: DAT files, one platform, unused DATs, No-Intro's list</summary>
   <section class="setting">
     <label class="flabel" for="da-system">Platform</label>
     <select id="da-system" bind:value={system}>
@@ -76,6 +106,11 @@
       <button onclick={importFiles} disabled={!!busy}>Import DAT files…</button>
       <button onclick={downloadOne} disabled={!!busy || !system}>Download this platform's DATs</button>
     </div>
+  </section>
+  <section class="setting">
+    <span class="flabel">Unused DATs</span>
+    <p class="hint">The DATs of systems none of your games are for (by what romforge recognises in your scanned files). Removing them makes the library smaller; Download DATs brings them back.</p>
+    <button onclick={removeUnused} disabled={!!busy}>Remove DATs for systems I have no games for…</button>
   </section>
   <section class="setting">
     <span class="flabel">No-Intro's DATs</span>

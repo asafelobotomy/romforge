@@ -12,7 +12,7 @@ fn games_you_have(
         "WITH {HAD},
               games_in AS (SELECT DISTINCT r.game_id FROM had JOIN roms r ON r.rom_id = had.rom_id),
               {GAME_HAVE}
-         SELECT d.system_id, g.name, r.crc32, r.size
+         SELECT d.system_id, g.name, nullif(lower(hex(r.crc32_bin)), ''), r.size
          FROM game_have gh JOIN games g ON g.game_id = gh.game_id
          JOIN dats d ON d.dat_id = g.dat_id
          JOIN roms r ON r.game_id = g.game_id
@@ -362,9 +362,9 @@ fn extdb_fill(
 fn game_roms(conn: &Connection, system_id: i64, title: &str) -> Result<Vec<(String, u64)>, Error> {
     Ok(conn
         .prepare_cached(
-            "SELECT r.sha1, r.size FROM games g JOIN dats d ON d.dat_id = g.dat_id
+            "SELECT nullif(lower(hex(r.sha1_bin)), ''), r.size FROM games g JOIN dats d ON d.dat_id = g.dat_id
                JOIN roms r ON r.game_id = g.game_id
-             WHERE d.system_id = ?1 AND g.name = ?2 AND r.sha1 IS NOT NULL AND r.size IS NOT NULL
+             WHERE d.system_id = ?1 AND g.name = ?2 AND r.sha1_bin IS NOT NULL AND r.size IS NOT NULL
              UNION SELECT sha1, size FROM manual_ids WHERE system_id = ?1 AND title = ?2",
         )?
         .query_map(params![system_id, title], |r| Ok((r.get(0)?, r.get(1)?)))?

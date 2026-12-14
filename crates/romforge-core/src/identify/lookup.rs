@@ -75,9 +75,10 @@ pub(super) struct Hit {
 
 pub(super) fn lookup(conn: &Connection, d: &Digest) -> Result<Vec<RomRow>, Error> {
     let mut stmt = conn.prepare_cached(
-        "SELECT r.rom_id, g.dat_id, d.system_id, r.size, r.crc32, r.md5, r.sha1, r.game_id
+        "SELECT r.rom_id, g.dat_id, d.system_id, r.size, nullif(lower(hex(r.crc32_bin)), ''),
+                nullif(lower(hex(r.md5_bin)), ''), nullif(lower(hex(r.sha1_bin)), ''), r.game_id
          FROM roms r JOIN games g ON g.game_id = r.game_id JOIN dats d ON d.dat_id = g.dat_id
-         WHERE r.sha1 = ?1 OR r.md5 = ?2 OR r.crc32 = ?3",
+         WHERE r.sha1_bin = unhex(?1) OR r.md5_bin = unhex(?2) OR r.crc32_bin = unhex(?3)",
     )?;
     let rows = stmt.query_map(params![d.sha1, d.md5, d.crc32], |r| {
         Ok(RomRow {
@@ -99,7 +100,7 @@ pub(super) fn disks(conn: &Connection, sha1: &str) -> Result<Vec<RomRow>, Error>
     let mut stmt = conn.prepare_cached(
         "SELECT r.rom_id, g.dat_id, d.system_id, r.game_id
          FROM roms r JOIN games g ON g.game_id = r.game_id JOIN dats d ON d.dat_id = g.dat_id
-         WHERE r.disk = 1 AND r.sha1 = ?1",
+         WHERE r.disk = 1 AND r.sha1_bin = unhex(?1)",
     )?;
     let rows = stmt.query_map([sha1], |r| {
         Ok(RomRow {

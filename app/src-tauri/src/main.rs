@@ -214,6 +214,8 @@ fn main() {
             dats::has_dats,
             dats::recognised_systems,
             dats::recognise_folder,
+            dats::unused_dat_systems,
+            dats::remove_dats_of,
             dats::import_dat_files,
             dats::nointro_status,
             dats::mame_dat,

@@ -39,6 +39,7 @@ use crate::systems::System;
 
 mod dats;
 mod download;
+mod fresh;
 mod hauler;
 mod kinds;
 mod request;
@@ -50,6 +51,7 @@ mod watch;
 
 pub use dats::*;
 pub use download::*;
+pub use fresh::*;
 pub use kinds::*;
 pub use request::*;
 pub use small::*;

@@ -108,12 +108,14 @@ fn pair(conn: &Connection) -> Result<(), Error> {
     };
     let mut dat_by_crc = conn.prepare_cached(
         "SELECT DISTINCT d.system_id, g.name FROM roms r JOIN games g ON g.game_id = r.game_id
-         JOIN dats d ON d.dat_id = g.dat_id WHERE r.size = ?1 AND r.crc32 = ?2 AND d.system_id IS NOT NULL",
+         JOIN dats d ON d.dat_id = g.dat_id WHERE r.size = ?1 AND r.crc32_bin = unhex(?2) AND d.system_id IS NOT NULL",
     )?;
-    let mut dat_by_name = conn.prepare_cached(
+    let mut dat_by_name = conn.prepare_cached(concat!(
         "SELECT DISTINCT d.system_id, g.name FROM roms r JOIN games g ON g.game_id = r.game_id
-         JOIN dats d ON d.dat_id = g.dat_id WHERE r.name = ?1 COLLATE NOCASE AND d.system_id IS NOT NULL",
-    )?;
+         JOIN dats d ON d.dat_id = g.dat_id WHERE ",
+        crate::db::rom_name!("r", "g"),
+        " = ?1 COLLATE NOCASE AND d.system_id IS NOT NULL"
+    ))?;
     let mut set = conn.prepare_cached(
         "UPDATE patch_files SET system_id = ?2, title = ?3, paired_by = ?4 WHERE path = ?1",
     )?;

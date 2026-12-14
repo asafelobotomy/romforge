@@ -25,10 +25,12 @@ pub(super) fn load(
     opts: &OrganizeOptions,
 ) -> Result<BTreeMap<String, BTreeMap<String, Member>>, Error> {
     let mut stmt = conn.prepare(concat!(
-        "SELECT f.path, f.member, f.status, coalesce(s.key, d.name), g.name, r.name,
+        "SELECT f.path, f.member, f.status, coalesce(s.key, d.name), g.name, ",
+        crate::db::rom_name!("r", "g"),
+        ",
                 (SELECT count(*) FROM roms r2 WHERE r2.game_id = g.game_id),
                 (SELECT count(*) FROM roms r3 WHERE r3.game_id = g.game_id
-                   AND (lower(r3.name) LIKE '%.cue' OR lower(r3.name) LIKE '%.gdi'))
+                   AND (lower(r3.packed_name) LIKE '%.cue' OR lower(r3.packed_name) LIKE '%.gdi'))
          FROM files f
          LEFT JOIN matches m ON m.file_id = f.file_id AND m.out_of_scope = 0
               AND m.via IN ",

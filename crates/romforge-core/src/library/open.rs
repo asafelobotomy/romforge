@@ -109,6 +109,10 @@ impl Library {
             if let Err(e) = identified {
                 return result.and(Err(e.into()));
             }
+            // Replaced or removed DATs leave free pages behind.
+            if dirty {
+                crate::db::reclaim_space(&self.conn);
+            }
         }
         result
     }

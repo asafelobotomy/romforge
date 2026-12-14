@@ -114,7 +114,7 @@ pub(super) fn facts(
     let mut roms = conn.prepare_cached(
         "SELECT DISTINCT d.system_id, g.name FROM roms r JOIN games g ON g.game_id = r.game_id
          JOIN dats d ON d.dat_id = g.dat_id
-         WHERE r.crc32 = ?1 AND r.size = ?2 AND d.system_id IS NOT NULL",
+         WHERE r.crc32_bin = unhex(?1) AND r.size = ?2 AND d.system_id IS NOT NULL",
     )?;
     for id in d.row.file_ids() {
         let (path, member, crc, sha1): (String, String, String, String) =
@@ -150,7 +150,7 @@ pub(super) fn facts(
     let mut nkit = BTreeSet::new();
     let mut by_crc = conn.prepare_cached(
         "SELECT DISTINCT d.system_id, g.name FROM roms r JOIN games g ON g.game_id = r.game_id
-         JOIN dats d ON d.dat_id = g.dat_id WHERE r.crc32 IN (?1, ?2) AND d.system_id IS NOT NULL",
+         JOIN dats d ON d.dat_id = g.dat_id WHERE r.crc32_bin IN (unhex(?1), unhex(?2)) AND d.system_id IS NOT NULL",
     )?;
     for c in ids.iter().filter_map(|i| i.source_crc) {
         let (be, le) = (format!("{c:08x}"), format!("{:08x}", c.swap_bytes()));

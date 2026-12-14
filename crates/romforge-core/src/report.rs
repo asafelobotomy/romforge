@@ -57,7 +57,7 @@ pub(crate) const GAME_HAVE: &str = "
                sum(NOT r.sheet AND h.rom_id IS NOT NULL) AS data_have,
                sum(r.sheet) AS sheet_total,
                sum(r.sheet AND h.rom_id IS NOT NULL) AS sheet_have
-        FROM (SELECT rom_id, game_id, lower(name) LIKE '%.cue' AS sheet FROM roms
+        FROM (SELECT rom_id, game_id, lower(packed_name) LIKE '%.cue' AS sheet FROM roms
               WHERE game_id IN (SELECT game_id FROM games_in)
                 AND coalesce(status, '') NOT IN ('nodump', 'optional')) r
         LEFT JOIN had h ON h.rom_id = r.rom_id

@@ -48,12 +48,14 @@ pub fn preview(
     match found.scraper {
         Scraper::Dat => {
             let Some(sys) = system else { return Ok(p) };
-            let mut stmt = conn.prepare(
-                "SELECT d.name, r.name, r.size, r.crc32, r.md5 IS NULL AND r.sha1 IS NULL
+            let mut stmt = conn.prepare(concat!(
+                "SELECT d.name, ",
+                crate::db::rom_name!("r", "g"),
+                ", r.size, nullif(lower(hex(r.crc32_bin)), ''), r.md5_bin IS NULL AND r.sha1_bin IS NULL
                  FROM games g JOIN dats d ON d.dat_id = g.dat_id
                  JOIN roms r ON r.game_id = g.game_id
-                 WHERE d.system_id = ?1 AND g.name = ?2 ORDER BY d.dat_id, r.rom_id",
-            )?;
+                 WHERE d.system_id = ?1 AND g.name = ?2 ORDER BY d.dat_id, r.rom_id"
+            ))?;
             let rows: Vec<DatRom> = stmt
                 .query_map(params![sys.id, found.title], |r| {
                     Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))

@@ -81,6 +81,31 @@ the DATs for all systems cover it. A recognised system only picks which
 DATs to download: it is never a match. Refresh's online lists use the
 same recognition for "the systems you have files for".
 
+`dat unused` lists the systems whose DATs are in but that none of your
+files are for, and `dat remove KEY… | --unused` (DATs → Advanced →
+**Remove DATs for systems I have no games for**) removes their DATs,
+serial and clone lists; `dat download` brings them back.
+
+Downloading again asks first. Each DAT, serial list and clone list's
+server validator (its `ETag`, else `Last-Modified`) is kept in
+`settings` as `http:<url>` and sent back as `If-None-Match` /
+`If-Modified-Since` while what it downloaded is still in the library; a
+304 counts as "already imported" and nothing is fetched or parsed
+(`fetch/fresh.rs`, `library/fresh.rs`). Enrich's libretro metadata files
+(`metadat/<field>/<system>.dat`, libretro's own DATs) are kept the same
+way in the cache folder's `metadat/` (`enrich/metacache.rs`), so a run
+reads unchanged ones from disk. The folder can be deleted at any time.
+
+The library keeps DATs as rows, not files. ROM hashes are bytes
+(`roms.crc32_bin`, `md5_bin`, `sha1_bin`: read back with
+`lower(hex(…))`, looked up with `unhex(?)`), and a ROM named after its
+game and more (`Game (USA).sfc`) keeps only `char(1)` and the rest in
+`roms.packed_name` (read with `db::rom_name!`), migrations 54 and 55: on
+every No-Intro DAT plus FBNeo and MAME 2003-Plus (369,000 ROMs) the
+library went from 85 MB to 65 MB. When removed or replaced DATs leave a
+quarter of the database free (and at least 4 MB), the batch that freed
+it ends with a `VACUUM`.
+
 Cartridge systems (`[no-intro]` in `dat systems`) get No-Intro DATs from
 [libretro-database](https://github.com/libretro/libretro-database)'s mirror,
 because DAT-o-MATIC only hands DATs out through its download form. Disc
@@ -1089,6 +1114,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Moving old save states into `Saves/` | `saves merge-states [--apply \| --undo]`, `saves of GAME` | Saves |
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
 | Only your systems' DATs | `dat recognise [DIR]`, `dat download --mine` | DATs → Download DATs for my systems |
+| Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
 

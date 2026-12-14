@@ -31,8 +31,8 @@ fn arcade(conn: &Connection) -> Result<scan::Arcade, Error> {
             out.sets.insert(n?);
         }
     }
-    let mut stmt =
-        conn.prepare("SELECT DISTINCT lower(sha1) FROM roms WHERE disk = 1 AND sha1 IS NOT NULL")?;
+    let mut stmt = conn
+        .prepare("SELECT DISTINCT lower(hex(sha1_bin)) FROM roms WHERE disk = 1 AND sha1_bin IS NOT NULL")?;
     for s in stmt.query_map([], |r| r.get::<_, String>(0))? {
         out.disks.insert(s?);
     }
