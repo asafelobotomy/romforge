@@ -32,6 +32,8 @@ pub(crate) fn now_utc() -> String {
         .unwrap_or_default()
 }
 
+mod compact;
+pub(crate) use compact::*;
 mod migrations_20_35;
 mod migrations_2_19;
 mod migrations_36_51;
@@ -267,6 +269,15 @@ fn init(mut conn: Connection) -> Result<Connection, Error> {
     tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     seed_systems(&tx)?;
     tx.commit()?;
+    // Migrations 54 and 55 rewrote every ROM row in place, leaving the
+    // table's pages half empty: packed again once (a busy library is
+    // packed by the next batch that frees pages instead). Other migrations
+    // free little.
+    if version > 0 && version < 55 {
+        let _ = conn.execute_batch("VACUUM");
+    } else if version > 0 && version < SCHEMA_VERSION {
+        reclaim_space(&conn);
+    }
     Ok(conn)
 }
 
@@ -342,3 +353,6 @@ fn seed_systems(conn: &Connection) -> Result<(), Error> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

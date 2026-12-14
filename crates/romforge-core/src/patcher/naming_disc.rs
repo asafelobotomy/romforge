@@ -127,14 +127,16 @@ pub(super) fn name_patched_discs(conn: &Connection) -> Result<usize, Error> {
 fn verified_tracks(conn: &Connection, system_id: i64, title: &str) -> Result<Vec<Track>, Error> {
     Ok(conn
         .prepare_cached(concat!(
-            "SELECT DISTINCT r.name, f.path, f.size FROM files f JOIN matches m ON m.file_id = f.file_id
+            "SELECT DISTINCT ",
+            crate::db::rom_name!("r", "g"),
+            " AS rom, f.path, f.size FROM files f JOIN matches m ON m.file_id = f.file_id
              JOIN roms r ON r.rom_id = m.rom_id JOIN games g ON g.game_id = r.game_id
              JOIN dats d ON d.dat_id = g.dat_id
              WHERE d.system_id = ?1 AND g.name = ?2 AND m.via IN ",
             crate::report::strong!(),
             " AND m.stripped = 0 AND f.member = '' AND f.status IN ",
             crate::report::holding!(),
-            " ORDER BY r.name"
+            " ORDER BY rom"
         ))?
         .query_map(params![system_id, title], |r| {
             Ok(Track {

@@ -35,14 +35,33 @@ impl Library {
         let Some(url) = source.url() else {
             return Ok(0);
         };
-        let Some(body) = fetch::get_optional(&url)? else {
-            return Ok(0);
-        };
         let tag = match source {
             fetch::Source::SerialDat(_) => "libretro-dat",
             _ => "libretro",
         };
-        self.store_serials_from(system_key, &body, tag)
+        let system =
+            systems::by_key(system_key).ok_or_else(|| Error::UnknownSystem(system_key.to_owned()))?;
+        let there = self
+            .conn
+            .prepare_cached("SELECT 1 FROM serials WHERE system_id = ?1 AND source = ?2")?
+            .exists(params![system.id, tag])?;
+        // Unchanged (or not on the server): what is stored stays.
+        let Some((body, validator)) = self.changed_list(&url, there)? else {
+            return Ok(0);
+        };
+        let n = self.store_serials_from(system_key, &body, tag)?;
+        super::fresh::keep(&self.conn, &url, validator.as_deref())?;
+        Ok(n)
+    }
+
+    /// Whether the clone list named `list` is stored for `system_key`.
+    pub(super) fn has_clone_list(&self, system_key: &str, list: &str) -> Result<bool, Error> {
+        let system =
+            systems::by_key(system_key).ok_or_else(|| Error::UnknownSystem(system_key.to_owned()))?;
+        Ok(self
+            .conn
+            .prepare_cached("SELECT 1 FROM clone_groups WHERE system_id = ?1 AND list = ?2")?
+            .exists(params![system.id, list])?)
     }
 
     /// DAT titles of `system_key` with `serial` (compared by
@@ -146,7 +165,7 @@ impl Library {
             )?;
             let mut by_crc = tx.prepare(
                 "SELECT DISTINCT g.name FROM roms r JOIN games g ON g.game_id = r.game_id
-                 JOIN dats d ON d.dat_id = g.dat_id WHERE d.system_id = ?1 AND r.crc32 = ?2",
+                 JOIN dats d ON d.dat_id = g.dat_id WHERE d.system_id = ?1 AND r.crc32_bin = unhex(?2)",
             )?;
             for rec in &records {
                 let serials: Vec<String> = rec

@@ -25,7 +25,9 @@ pub(crate) fn verified_parts(
     source: &Source,
 ) -> Result<Option<PartsAndCopies>, Error> {
     let mut stmt = conn.prepare(concat!(
-        "SELECT g.game_id, r.rom_id, r.name, f.path, f.member, f.size, f.sha1, f.status, m.owns
+        "SELECT g.game_id, r.rom_id, ",
+        crate::db::rom_name!("r", "g"),
+        ", f.path, f.member, f.size, f.sha1, f.status, m.owns
          FROM games g JOIN dats d ON d.dat_id = g.dat_id
          JOIN roms r ON r.game_id = g.game_id
          LEFT JOIN matches m ON m.rom_id = r.rom_id AND m.out_of_scope = 0 AND m.via IN ",

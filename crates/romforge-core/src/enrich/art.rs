@@ -127,16 +127,7 @@ pub(super) fn system_art(
     opts.cancel.check()
 }
 
-/// [`fetch::get_optional`], unless `url`'s host rate-limited this run; a
-/// host that does now is added to `halted`.
-pub(super) fn get_halting(
-    url: &str,
-    halted: &mut std::collections::HashSet<String>,
-) -> Result<Option<Vec<u8>>, Error> {
-    halting(&fetch::Request::get(url), halted)
-}
-
-/// [`get_halting`] for a picture ([`fetch::Request::image`]'s limits).
+/// [`fetch::get_optional`] for a picture ([`fetch::Request::image`]'s limits).
 pub(super) fn get_image_halting(
     url: &str,
     halted: &mut std::collections::HashSet<String>,

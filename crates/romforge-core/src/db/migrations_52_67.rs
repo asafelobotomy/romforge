@@ -8,4 +8,30 @@ pub(super) const MIGRATIONS_52_67: &[&str] = &[
     // ones --detect named, shown as identified by you, never detected.
     "ALTER TABLE scummvm_ids ADD COLUMN by_you INTEGER NOT NULL DEFAULT 0;
      ALTER TABLE folder_games ADD COLUMN by_you INTEGER NOT NULL DEFAULT 0;",
+    // 54: ROM hashes as bytes, not hex text: the ROM table and its hash
+    // indexes take about a quarter less room (read back as hex with
+    // `lower(hex(..))`, compared with `unhex(..)`). The old columns are
+    // dropped in place, so no match is lost.
+    "DROP INDEX roms_sha1;
+     DROP INDEX roms_md5;
+     DROP INDEX roms_crc32;
+     ALTER TABLE roms ADD COLUMN crc32_bin BLOB;
+     ALTER TABLE roms ADD COLUMN md5_bin BLOB;
+     ALTER TABLE roms ADD COLUMN sha1_bin BLOB;
+     UPDATE roms SET crc32_bin = unhex(crc32), md5_bin = unhex(md5), sha1_bin = unhex(sha1);
+     ALTER TABLE roms DROP COLUMN crc32;
+     ALTER TABLE roms DROP COLUMN md5;
+     ALTER TABLE roms DROP COLUMN sha1;
+     CREATE INDEX roms_sha1 ON roms(sha1_bin);
+     CREATE INDEX roms_md5 ON roms(md5_bin);
+     CREATE INDEX roms_crc32 ON roms(crc32_bin);",
+    // 55: a ROM named after its game and more (`Game (USA).sfc`, most
+    // cartridge ROMs) keeps only `char(1)` and the rest (`.sfc`); read back
+    // with `db::rom_name!`. The column is renamed so no query reads the
+    // packed form as a name.
+    "ALTER TABLE roms RENAME COLUMN name TO packed_name;
+     UPDATE roms SET packed_name = char(1) || substr(roms.packed_name, length(g.name) + 1)
+     FROM games g
+     WHERE g.game_id = roms.game_id AND g.name <> ''
+       AND substr(roms.packed_name, 1, length(g.name)) = g.name;",
 ];

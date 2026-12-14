@@ -115,6 +115,15 @@ pub fn request(req: &Request) -> Result<Option<Vec<u8>>, Error> {
     let Some(mut response) = respond(req)? else {
         return Ok(None);
     };
+    read_body(req, &mut response).map(Some)
+}
+
+/// A response's body, read in pieces so a watched download shows how far
+/// it is ([`super::watching`]) and can be stopped.
+pub(super) fn read_body(
+    req: &Request,
+    response: &mut ureq::http::Response<ureq::Body>,
+) -> Result<Vec<u8>, Error> {
     let total = response
         .headers()
         .get("content-length")
@@ -124,8 +133,6 @@ pub fn request(req: &Request) -> Result<Option<Vec<u8>>, Error> {
         .with_config()
         .limit(req.max_body.unwrap_or(MAX_BODY))
         .reader();
-    // Read in pieces so a watched download shows how far it is
-    // ([`super::watching`]) and can be stopped.
     let mut out = Vec::new();
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -142,7 +149,7 @@ pub fn request(req: &Request) -> Result<Option<Vec<u8>>, Error> {
             }
         })?;
         if n == 0 {
-            return Ok(Some(out));
+            return Ok(out);
         }
         out.extend_from_slice(&buf[..n]);
         if !super::watch::report(out.len() as u64, total) {

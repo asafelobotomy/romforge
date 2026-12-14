@@ -37,10 +37,12 @@ pub(super) fn fit_sheets(tx: &Transaction) -> Result<(), Error> {
          WHERE m.file_id = ?1 AND m.via IN ",
         crate::report::strong!()
     ))?;
-    let mut roms_of = tx.prepare(
-        "SELECT rom_id, name, lower(name) LIKE '%.cue' FROM roms
-         WHERE game_id = ?1 AND coalesce(status, '') NOT IN ('nodump', 'optional') ORDER BY rom_id",
-    )?;
+    let mut roms_of = tx.prepare(concat!(
+        "SELECT r.rom_id, ",
+        crate::db::rom_name!("r", "g"),
+        ", lower(r.packed_name) LIKE '%.cue' FROM roms r JOIN games g ON g.game_id = r.game_id
+         WHERE r.game_id = ?1 AND coalesce(r.status, '') NOT IN ('nodump', 'optional') ORDER BY r.rom_id"
+    ))?;
     let mut insert = tx.prepare(
         "INSERT INTO matches (file_id, rom_id, via, stripped, out_of_scope) VALUES (?1, ?2, 'sheet', 0, 0)",
     )?;

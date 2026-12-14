@@ -95,10 +95,13 @@ impl Library {
             return Ok(Vec::new());
         }
         if let fetch::Source::CloneList(..) = source {
-            if let (Some(url), fetch::Source::CloneList(name, group)) = (source.url(), source)
-                && let Some(body) = fetch::get_optional(&url)?
-            {
-                self.store_clone_list(system_key, &format!("{name} ({group})"), &body)?;
+            if let (Some(url), fetch::Source::CloneList(name, group)) = (source.url(), source) {
+                let list = format!("{name} ({group})");
+                let there = self.has_clone_list(system_key, &list)?;
+                if let Some((body, validator)) = self.changed_list(&url, there)? {
+                    self.store_clone_list(system_key, &list, &body)?;
+                    super::fresh::keep(&self.conn, &url, validator.as_deref())?;
+                }
             }
             return Ok(Vec::new());
         }
@@ -106,18 +109,25 @@ impl Library {
             return self.download_tosec(system_key, name, each);
         }
         let url = source.url().unwrap_or_default();
-        let body = fetch_one(&url)?;
-        self.import_one(system_key, &url, &body)
+        let since = self.dat_since(system_key, &url)?;
+        let got = fetch_one(&url, since.as_deref())?;
+        self.import_one(system_key, &url, got)
     }
 
-    /// Import a one-DAT source's download ([`fetch_one`]).
+    /// Import a one-DAT source's download ([`fetch_one`]); unchanged on the
+    /// server, the DAT already in. The server's validator is kept for the
+    /// next download.
     pub(super) fn import_one(
         &mut self,
         system_key: &str,
         url: &str,
-        body: &[u8],
+        got: fetch::Fetched,
     ) -> Result<Vec<ImportedDat>, Error> {
-        let mut dats = fetch::dats_in(body)?;
+        let (body, validator) = match got {
+            fetch::Fetched::Unchanged => return Ok(vec![self.unchanged_dat(url)?]),
+            fetch::Fetched::Body(b, v) => (b, v),
+        };
+        let mut dats = fetch::dats_in(&body)?;
         if dats.len() != 1 {
             return Err(Error::Dat(format!(
                 "{url}: expected one DAT, found {}",
@@ -125,7 +135,9 @@ impl Library {
             )));
         }
         let dat = dats.remove(0);
-        Ok(vec![self.import_dat_bytes(&dat.bytes, url, Some(system_key))?])
+        let imported = self.import_dat_bytes(&dat.bytes, url, Some(system_key))?;
+        super::fresh::keep(&self.conn, url, validator.as_deref())?;
+        Ok(vec![imported])
     }
 
     /// Download and import every DAT of a system ([`fetch::sources`]; hacks
@@ -163,14 +175,18 @@ pub(super) fn is_one_file(source: fetch::Source) -> bool {
     )
 }
 
-/// Download a one-DAT source (no database), refusing a web page.
-pub(super) fn fetch_one(url: &str) -> Result<Vec<u8>, Error> {
-    let body = fetch::get(url)?;
-    let head = String::from_utf8_lossy(&body[..body.len().min(512)]).to_ascii_lowercase();
-    if head.contains("<html") || head.contains("<!doctype html") {
-        return Err(Error::Http(format!("{url}: got a web page, not a DAT")));
+/// Download a one-DAT source (no database) unless it is unchanged since
+/// `since` (its validator), refusing a web page.
+pub(super) fn fetch_one(url: &str, since: Option<&str>) -> Result<fetch::Fetched, Error> {
+    let got = fetch::get_if_changed(url, since)?
+        .ok_or_else(|| Error::Http(format!("{}: HTTP 404", fetch::short(url))))?;
+    if let fetch::Fetched::Body(body, _) = &got {
+        let head = String::from_utf8_lossy(&body[..body.len().min(512)]).to_ascii_lowercase();
+        if head.contains("<html") || head.contains("<!doctype html") {
+            return Err(Error::Http(format!("{url}: got a web page, not a DAT")));
+        }
     }
-    Ok(body)
+    Ok(got)
 }
 
 mod all;

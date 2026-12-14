@@ -103,6 +103,22 @@ pub async fn recognise_folder(app: tauri::AppHandle, dir: String, job: Option<u6
     .await
 }
 
+/// The systems whose DATs are in but that you have no files for.
+#[tauri::command]
+pub async fn unused_dat_systems(db: tauri::State<'_, Db>) -> Res<Vec<romforge_core::UnusedDats>> {
+    read(&db, move |lib| lib.unused_dat_systems()).await
+}
+
+/// Remove every DAT of these systems (keys); how many went.
+#[tauri::command]
+pub async fn remove_dats_of(db: tauri::State<'_, Db>, systems: Vec<String>) -> Res<usize> {
+    with(&db, move |lib| {
+        let keys: Vec<&str> = systems.iter().map(String::as_str).collect();
+        lib.remove_dats_of(&keys)
+    })
+    .await
+}
+
 /// `systems`: only these platforms (their keys; Advanced), else every
 /// platform's.
 #[tauri::command]

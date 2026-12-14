@@ -1,6 +1,8 @@
 //! A stand-in web server on 127.0.0.1 for tests: answers each path with
 //! what `answer` says (404 for `None`), and logs the paths asked for.
-//! Several connections are served at once, as a real host would.
+//! Several connections are served at once, as a real host would. Each
+//! body gets an ETag, and a request whose `If-None-Match` sends it back
+//! gets a 304 (logged as `<path> 304`).
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -24,21 +26,40 @@ pub fn serve(
                 if reader.read_line(&mut line).is_err() {
                     return;
                 }
+                let mut if_none_match = None;
                 loop {
                     let mut h = String::new();
                     if reader.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" {
                         break;
                     }
+                    if let Some((k, v)) = h.split_once(':')
+                        && k.eq_ignore_ascii_case("if-none-match")
+                    {
+                        if_none_match = Some(v.trim().to_owned());
+                    }
                 }
                 let path = line.split_whitespace().nth(1).unwrap_or("/").to_owned();
-                seen.lock().unwrap().push(path.clone());
-                let (status, body) = match answer(&path) {
-                    Some(b) => ("200 OK", b),
-                    None => ("404 Not Found", b"not found".to_vec()),
+                let (status, body, etag) = match answer(&path) {
+                    Some(b) => {
+                        let etag = format!("\"{:x}\"", crc(&b));
+                        match if_none_match.as_deref() == Some(etag.as_str()) {
+                            true => ("304 Not Modified", Vec::new(), etag),
+                            false => ("200 OK", b, etag),
+                        }
+                    }
+                    None => ("404 Not Found", b"not found".to_vec(), String::new()),
+                };
+                seen.lock().unwrap().push(match status.starts_with("304") {
+                    true => format!("{path} 304"),
+                    false => path.clone(),
+                });
+                let etag = match etag.is_empty() {
+                    true => String::new(),
+                    false => format!("ETag: {etag}\r\n"),
                 };
                 let _ = write!(
                     stream,
-                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    "HTTP/1.1 {status}\r\n{etag}Content-Length: {}\r\nConnection: close\r\n\r\n",
                     body.len()
                 );
                 let _ = stream.write_all(&body);
@@ -46,4 +67,11 @@ pub fn serve(
         }
     });
     (base, log)
+}
+
+/// A stable fingerprint of a body, for its ETag.
+fn crc(b: &[u8]) -> u64 {
+    b.iter().fold(0xcbf29ce484222325, |h: u64, &x| {
+        (h ^ x as u64).wrapping_mul(0x100000001b3)
+    })
 }

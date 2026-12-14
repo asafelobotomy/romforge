@@ -63,6 +63,29 @@ fn sources_download_together_and_import_in_order() {
     assert!(lib.has_dats().unwrap());
     assert_eq!(log.lock().unwrap().len(), 5);
 
+    // Again: each server says its DAT is unchanged (304), so nothing is
+    // downloaded or imported again, and each counts as unchanged.
+    let mut again = Vec::new();
+    lib.download_sources_with(
+        &sources,
+        &Cancel::default(),
+        |_| {},
+        |key, _, r| {
+            again.push((
+                key,
+                r.map(|d| d.iter().all(|d| d.unchanged))
+                    .map_err(|e| e.to_string()),
+            ))
+        },
+    )
+    .unwrap();
+    assert_eq!(again[0], ("SNES", Ok(true)));
+    assert_eq!(again[4], ("NES", Ok(true)));
+    let asked = log.lock().unwrap().clone();
+    assert!(asked.contains(&"/snes.dat 304".to_owned()), "{asked:?}");
+    assert!(asked.contains(&"/nes.dat 304".to_owned()), "{asked:?}");
+    let log_len = asked.len();
+
     // Stopped before it starts: nothing more is asked for.
     let cancel = Cancel::new();
     cancel.cancel();
@@ -70,5 +93,5 @@ fn sources_download_together_and_import_in_order() {
         .download_sources_with(&sources, &cancel, |_| {}, |_, _, _| panic!("nothing runs"))
         .unwrap();
     assert!(stopped);
-    assert_eq!(log.lock().unwrap().len(), 5);
+    assert_eq!(log.lock().unwrap().len(), log_len);
 }

@@ -82,6 +82,7 @@ pub use identify::{Scope, Status};
 pub use library::{
     AvTarget, DatState, DatStatus, FolderScan, ImportedDat, ListOptions, ListsReport, PlatformIcons,
     PreviewGame, RefreshResult, Refreshed, ScanPreview, ScanProgress, ScanReport, ScummvmList, SkippedKind,
+    UnusedDats,
 };
 pub use report::{DatGame, DatSummary, LibraryFile, LibraryFilter, Summary, SystemInfo};
 pub use scan::ScanOptions;

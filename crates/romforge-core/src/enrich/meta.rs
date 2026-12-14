@@ -30,7 +30,7 @@ pub(super) fn libretro_meta(
             opts.metadata_base,
             fetch::encode_segment(lr_name)
         );
-        let body = match get_halting(&url, halted_hosts) {
+        let body = match super::metacache::get_kept(&opts.cache_dir, &url, halted_hosts) {
             Ok(Some(b)) => b,
             Ok(None) => continue,
             Err(e) => {
@@ -140,7 +140,7 @@ pub(super) fn dat_metadata<'g>(
             field: name,
         });
         let url = format!("{}/{}.dat", opts.dats_base, fetch::encode_segment(name));
-        let body = match get_halting(&url, halted_hosts) {
+        let body = match super::metacache::get_kept(&opts.cache_dir, &url, halted_hosts) {
             Ok(Some(b)) => b,
             Ok(None) => continue,
             Err(e) => {

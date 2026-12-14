@@ -71,17 +71,28 @@ impl Library {
                 if cancel.is_set() {
                     return Ok(true);
                 }
+                // What each one-file DAT's server said last time, to ask
+                // whether it changed.
+                let mut work = Vec::with_capacity(chunk.len());
+                for &(key, source) in chunk {
+                    let since = match is_one_file(source) {
+                        true => lib.dat_since(key, &source.url().unwrap_or_default())?,
+                        false => None,
+                    };
+                    work.push((key, source, since));
+                }
                 crate::parallel::map_ordered(
-                    chunk.to_vec(),
+                    work,
                     threads,
-                    |(key, source)| {
-                        let body = is_one_file(source).then(|| fetch_one(&source.url().unwrap_or_default()));
+                    |(key, source, since)| {
+                        let body = is_one_file(source)
+                            .then(|| fetch_one(&source.url().unwrap_or_default(), since.as_deref()));
                         (key, source, body)
                     },
                     |_, (key, source, body)| {
                         // One failing does not stop the rest.
                         let result = match body {
-                            Some(Ok(b)) => lib.import_one(key, &source.url().unwrap_or_default(), &b),
+                            Some(Ok(got)) => lib.import_one(key, &source.url().unwrap_or_default(), got),
                             Some(Err(e)) => Err(e),
                             // Stop is heard between a TOSEC pack's DATs.
                             None => crate::job::watching(cancel, || {

@@ -126,8 +126,8 @@ impl Library {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             )?;
             let mut add_rom = tx.prepare(
-                "INSERT INTO roms (game_id, name, size, crc32, md5, sha1, status, disk)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO roms (game_id, packed_name, size, crc32_bin, md5_bin, sha1_bin, status, disk)
+                 VALUES (?1, ?2, ?3, unhex(?4), unhex(?5), unhex(?6), ?7, ?8)",
             )?;
             let mut add_serial = tx.prepare(
                 "INSERT OR IGNORE INTO serials (system_id, title, serial, key, source)
@@ -156,7 +156,14 @@ impl Library {
                 }
                 for rom in &game.roms {
                     add_rom.execute(params![
-                        game_id, rom.name, rom.size, rom.crc32, rom.md5, rom.sha1, rom.status, rom.disk
+                        game_id,
+                        crate::db::pack_rom_name(&game.name, &rom.name),
+                        rom.size,
+                        rom.crc32,
+                        rom.md5,
+                        rom.sha1,
+                        rom.status,
+                        rom.disk
                     ])?;
                     roms += 1;
                 }
