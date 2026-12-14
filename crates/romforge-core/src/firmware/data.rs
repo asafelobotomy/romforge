@@ -190,7 +190,13 @@ fn file(v: &Value) -> Option<FileReq> {
             })
             .collect(),
         regions: strings(v.get("region")),
-        variant_group: v.get("variant_group").and_then(Value::as_str).map(str::to_owned),
+        // `group` (a plain name) also marks alternatives: PX68k's fonts,
+        // PicoDrive's Mega-CD BIOSes; pom2's per-machine objects are not.
+        variant_group: v
+            .get("variant_group")
+            .or_else(|| v.get("group"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
         aliases: strings(v.get("aliases"))
             .into_iter()
             .filter(|a| !a.is_empty() && !a.contains('/') && relative(a))

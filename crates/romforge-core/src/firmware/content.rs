@@ -114,4 +114,26 @@ mod tests {
         let other = FileReq { romdir: false, ..f };
         assert_eq!(find(&other, t.path()), None, "only kinds romforge can tell");
     }
+
+    #[test]
+    fn aliases_groups_and_contents_are_read_from_the_list() {
+        let doc = serde_json::json!({"items": [{"id": "x", "profile": {"files": [
+            {"name": "colecovision.rom", "required": true, "aliases": ["coleco.rom", "../up.rom"]},
+            {"name": "cgrom.dat", "required": true, "group": "font"},
+            {"name": "boot.rom", "required": true, "group": {"boot": 1}},
+            {"name": "ps2.bin", "required": true, "found_by": "content",
+             "validation": ["size", "romdir"], "min_size": 4, "max_size": 8}
+        ]}}]});
+        let (profiles, _) = super::super::data::parse(doc.to_string().as_bytes()).unwrap();
+        let files = &profiles[0].files;
+        assert_eq!(
+            files[0].aliases,
+            ["coleco.rom"],
+            "an alias can't leave the folder"
+        );
+        assert_eq!(files[1].variant_group.as_deref(), Some("font"));
+        assert_eq!(files[2].variant_group, None);
+        assert!(files[3].romdir && !files[0].romdir);
+        assert_eq!((files[3].min_size, files[3].max_size), (Some(4), Some(8)));
+    }
 }
