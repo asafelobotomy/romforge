@@ -13,7 +13,7 @@ pub async fn steam_status() -> Res<Status> {
 /// What adding romforge for `account` would write (the dry run).
 fn plan(account: &str) -> Result<SteamPlan, romforge_core::Error> {
     let (root, account) = steam::resolve(Some(account))?;
-    steam::plan(&root, &account, &steam::this_exe()?)
+    steam::plan_start(&root, &account, &steam::this_start()?)
 }
 
 #[tauri::command]

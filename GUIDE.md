@@ -1677,6 +1677,40 @@ romforge-cli steam remove
 
 `ROMFORGE_STEAM_ROOT` points romforge at another Steam folder (tests).
 
+Steam running is seen in `/proc` (a `steam` or `steamwebhelper`
+process) or by Steam's command pipe having a reader (`~/.steam/steam.pipe`,
+the Flatpak Steam's under `~/.var/app/com.valvesoftware.Steam`): it is
+opened for writing without waiting, which fails when no one reads it, and
+nothing is written. Inside romforge's Flatpak `/proc` shows only the
+sandbox, so the pipe is what sees Steam there.
+
+What the shortcut starts (`steam/start.rs`): in romforge's Flatpak,
+`/usr/bin/flatpak` with `run <FLATPAK_ID> --fullscreen` (Steam can't
+start a program inside the sandbox); as an AppImage, `$APPIMAGE`; else the
+app. From the Flatpak, Settings → Steam and `steam status`/`add` also say
+that Game Mode may not show its emulators. gamescope gives a window the
+focus by its Steam app id, which it reads from the process's cgroup
+(`app-steam-app<id>-<pid>.scope`) or its `reaper SteamLaunch AppId=<id>`
+ancestor (`src/Utils/Process.cpp`, `steamcompmgr.cpp`); an emulator
+started through `flatpak-spawn --host` is a child of
+`flatpak-session-helper`, with neither, so Steam's game (romforge's
+window) keeps the focus. The AppImage and native installs start emulators
+as their own children, which carry the id.
+
+**Game Mode's window.** gamescope's own Wayland socket has no
+`wl_subcompositor`, and a GTK window there draws nothing; its Xwayland
+shows it. So at start-up, when the session is gamescope's
+(`WAYLAND_DISPLAY` is `gamescope-*` or `GAMESCOPE_WAYLAND_DISPLAY` is set)
+and there is an X display, the app sets `GDK_BACKEND=x11` unless it is
+set already (`romforge_core::gamescope`, which the overlay's choice below
+uses too).
+
+**On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
+romforge looks; Flatpak emulators from Discover are found as Flatpaks.
+Steam's RetroArch (`steamapps/common/RetroArch`) needs Steam's Linux
+runtime to start, so romforge doesn't use it. The Flatpak can read SD cards
+and USB drives (`--filesystem=/run/media`, where SteamOS mounts them).
+
 ## On the uQ desktop
 
 romforge's side of uQ's Phase 4 integrations. Everything here is inert

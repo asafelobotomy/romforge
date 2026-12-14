@@ -70,8 +70,7 @@ pub fn show(app: &AppHandle, on: bool) {
 /// `GAMESCOPE_WAYLAND_DISPLAY`, no `WAYLAND_DISPLAY`; others set
 /// `WAYLAND_DISPLAY` to its socket.
 fn in_gamescope() -> bool {
-    std::env::var("WAYLAND_DISPLAY").is_ok_and(|w| w.starts_with("gamescope"))
-        || std::env::var("GAMESCOPE_WAYLAND_DISPLAY").is_ok_and(|w| !w.is_empty())
+    romforge_core::gamescope::session(|k| std::env::var(k).ok())
 }
 
 /// In gamescope only the focused window and windows marked as an external

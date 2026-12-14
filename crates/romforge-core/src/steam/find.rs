@@ -104,9 +104,33 @@ pub fn users(root: &Path) -> Vec<User> {
 }
 
 /// Whether Steam's client is running (it rewrites `shortcuts.vdf` when it
-/// closes, so romforge writes only while it isn't). Read from /proc.
+/// closes, so romforge writes only while it isn't). Read from /proc, and
+/// from Steam's command pipe (`~/.steam/steam.pipe`, the Flatpak Steam's
+/// under `~/.var/app`): inside romforge's Flatpak /proc shows only the
+/// sandbox, while the pipe has a reader whenever Steam runs.
 pub fn running() -> bool {
-    running_in(Path::new("/proc"))
+    let pipes: Vec<PathBuf> = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|h| {
+            vec![
+                h.join(".steam/steam.pipe"),
+                h.join(".var/app/com.valvesoftware.Steam/.steam/steam.pipe"),
+            ]
+        })
+        .unwrap_or_default();
+    running_in(Path::new("/proc")) || pipes.iter().any(|p| pipe_read(p))
+}
+
+/// Whether someone has the FIFO at `path` open for reading: opening it to
+/// write without waiting fails (ENXIO) when no one has. Nothing is written.
+pub(super) fn pipe_read(path: &Path) -> bool {
+    use std::os::unix::fs::{FileTypeExt, OpenOptionsExt};
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_fifo())
+        && std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(path)
+            .is_ok()
 }
 
 pub(super) fn running_in(proc: &Path) -> bool {

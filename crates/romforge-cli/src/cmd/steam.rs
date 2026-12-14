@@ -37,10 +37,13 @@ pub fn run(command: &SteamCommand) -> Result<()> {
             if let Some(exe) = &s.exe {
                 println!("adding now would start {}", exe.display());
             }
+            if s.flatpak {
+                println!("note: {}", steam::FLATPAK_GAME_MODE);
+            }
         }
         SteamCommand::Add { dry_run, user } => {
             let (root, account) = root_and_user(user.as_deref())?;
-            let p = steam::plan(&root, &account, &steam::this_exe()?)?;
+            let p = steam::plan_start(&root, &account, &steam::this_start()?)?;
             println!(
                 "{} romforge in Steam user {account}'s library: {} {} ({} other shortcuts kept)",
                 if p.replaces { "replace" } else { "add" },
@@ -50,6 +53,9 @@ pub fn run(command: &SteamCommand) -> Result<()> {
             );
             for f in &p.files {
                 println!("  write {}", f.display());
+            }
+            if let Some(w) = &p.warning {
+                println!("note: {w}");
             }
             if *dry_run {
                 return Ok(());
