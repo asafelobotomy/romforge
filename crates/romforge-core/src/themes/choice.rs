@@ -11,7 +11,7 @@ use super::{DEFAULT, Manifest, Vars, find, stamp};
 use crate::Error;
 
 /// The `settings` row it is kept in.
-const KEY: &str = "fs_theme";
+pub(crate) const KEY: &str = "fs_theme";
 
 /// Text sizes, in percent of the theme's own.
 pub const TEXT_SIZES: &[u32] = &[90, 100, 115, 130];

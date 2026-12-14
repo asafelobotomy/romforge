@@ -15,6 +15,7 @@
   import MalwareSettings from "./MalwareSettings.svelte";
   import ScummvmNameSetting from "./ScummvmNameSetting.svelte";
   import ArcadeFirstSetting from "./ArcadeFirstSetting.svelte";
+  import ResetSetting from "./ResetSetting.svelte";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library (its Media/ paths change with a move).
@@ -81,6 +82,7 @@
     ["sources", "Sources"],
     ["steam", "Steam"],
     ["uq", "uQ search"],
+    ["reset", "Reset"],
     ["credits", "Credits"],
   ];
   let stab = $state("folders");
@@ -321,6 +323,8 @@
       <SteamSettings />
       {:else if stab === "uq"}
       <UqSearchSettings />
+      {:else if stab === "reset"}
+      <ResetSetting />
       {:else}
       <section class="setting credits">
         {#snippet link(url, text)}<button class="linkish" onclick={() => openUrl(url)}>{text}</button>{/snippet}

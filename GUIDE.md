@@ -712,6 +712,26 @@ look up where it is only once they hold the lock a move takes
 RomForge folder, Organize hands over to Import (its earlier batches can
 still be undone).
 
+### Reset romforge
+
+Settings → Reset → **Reset romforge…** (`romforge-cli reset`) wipes the
+parts you pick, each on its own (`reset.rs`, `library/reset.rs`):
+**settings** (the owner's rows of `settings`, emulator settings and the
+theme; romforge's bookkeeping, such as download validators, stays),
+the **library** list (scanned folders and their files; the files stay),
+**games** (the files in `Games/`, and what the library lists under it),
+**DATs** (with the serial and clone lists and the libretro metadat
+cache), downloaded **databases** (`Databases/`), **metadata** (what
+Enrich and the Wikidata and manual lookups keep, and `Media/`; manual
+notes stay), **BIOS** files (`Bios/`), **saves** (`Saves/`, `States/`,
+`Screenshots/`) and downloaded **emulators** (`Emulators/`). `Bios/`,
+`Saves/` and `Emulators/` keep their folders, which emulators expect.
+Nothing is picked to begin with; the dialog shows what each part holds,
+marks the ones nothing can download again, and needs RESET typed before
+it runs (the CLI lists them unless `--yes`). Files are deleted, not
+trashed. The RomForge folder and the database file always stay; the
+window reloads afterwards.
+
 ## BIOS files
 
 ```bash
