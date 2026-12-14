@@ -24,6 +24,9 @@ finish-args:
   - --device=all
   # ROM collections, BIOS files and emulator folders live anywhere under the home folder.
   - --filesystem=home
+  # SD cards and USB drives (a Steam Deck's SD card is under /run/media; EmuDeck keeps
+  # Emulation/roms there).
+  - --filesystem=/run/media
   # uQ's theme (tokens.json). The folder above theme/: uqd swaps theme/ on every change.
   - --filesystem=~/.local/state/uq:ro
   # The tray icon.

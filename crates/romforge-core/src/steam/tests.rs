@@ -247,3 +247,51 @@ fn the_template_stays_while_another_account_has_romforge() {
     assert!(remove_unless(&root, "999", false).unwrap());
     assert!(!template.exists(), "the last one takes it");
 }
+
+#[test]
+fn a_steam_pipe_with_a_reader_says_steam_runs() {
+    use std::os::unix::fs::OpenOptionsExt;
+    let t = tempfile::tempdir().unwrap();
+    let pipe = t.path().join("steam.pipe");
+    assert!(!find::pipe_read(&pipe), "no pipe");
+    std::fs::write(&pipe, b"").unwrap();
+    assert!(!find::pipe_read(&pipe), "a plain file isn't Steam's pipe");
+    std::fs::remove_file(&pipe).unwrap();
+    let c = std::ffi::CString::new(pipe.as_os_str().as_encoded_bytes()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+    assert!(!find::pipe_read(&pipe), "Steam closed: no reader");
+    let reader = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(&pipe)
+        .unwrap();
+    assert!(find::pipe_read(&pipe), "Steam open: it reads the pipe");
+    drop(reader);
+    assert!(!find::pipe_read(&pipe));
+}
+
+#[test]
+fn steam_starts_the_flatpak_the_appimage_or_the_app() {
+    let none = |_: &str| None::<String>;
+    let s = start::start_from(none, "/usr/bin/romforge-app".into()).unwrap();
+    assert_eq!(s, Start::app(Path::new("/usr/bin/romforge-app")));
+    assert_eq!(s.args, "--fullscreen");
+    let image = |k: &str| (k == "APPIMAGE").then(|| "/home/deck/Applications/romforge.AppImage".to_owned());
+    let s = start::start_from(image, "/tmp/.mount_x/usr/bin/romforge-app".into()).unwrap();
+    assert_eq!(s.exe, Path::new("/home/deck/Applications/romforge.AppImage"));
+    assert!(!s.flatpak);
+    let flatpak = |k: &str| (k == "FLATPAK_ID").then(|| "io.github.asafelobotomy.romforge".to_owned());
+    let s = start::start_from(flatpak, "/app/bin/romforge-app".into()).unwrap();
+    assert_eq!(s.exe, Path::new("/usr/bin/flatpak"));
+    assert_eq!(s.args, "run io.github.asafelobotomy.romforge --fullscreen");
+    assert!(s.flatpak);
+    let (_t, root) = steam();
+    let p = plan_start(&root, "1234", &s).unwrap();
+    assert_eq!(p.exe, "\"/usr/bin/flatpak\"");
+    assert_eq!(p.launch_options, s.args);
+    assert_eq!(p.warning.as_deref(), Some(FLATPAK_GAME_MODE));
+    assert_eq!(
+        plan(&root, "1234", Path::new("/x/romforge-app")).unwrap().warning,
+        None
+    );
+}

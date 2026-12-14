@@ -18,6 +18,7 @@ use crate::Error;
 
 pub mod find;
 mod remove;
+mod start;
 pub mod template;
 pub mod vdf;
 pub use remove::remove;
@@ -26,6 +27,7 @@ use remove::remove_unless;
 use remove::{remove_art, shortcuts_of};
 
 pub use find::{User, roots, running, users};
+pub use start::{Start, this_start};
 use vdf::{Map, Value};
 
 /// The shortcut's name in Steam's library.
@@ -73,6 +75,8 @@ pub struct SteamPlan {
     pub others: usize,
     /// Every file written.
     pub files: Vec<PathBuf>,
+    /// Something that won't work as it should from this install.
+    pub warning: Option<String>,
 }
 
 fn quoted(p: &Path) -> String {
@@ -153,33 +157,21 @@ pub fn resolve(user: Option<&str>) -> Result<(PathBuf, String), Error> {
     Ok((root, account))
 }
 
-/// The exe Steam should start: the AppImage when romforge is one (it is
-/// mounted somewhere new on each run), else the app: this program, or the
-/// `romforge-app` beside the CLI (packages and builds put both together).
-pub fn this_exe() -> Result<PathBuf, Error> {
-    if let Some(a) = std::env::var_os("APPIMAGE") {
-        return Ok(PathBuf::from(a));
-    }
-    let me = std::env::current_exe()?;
-    if me
-        .file_name()
-        .is_some_and(|n| n.to_string_lossy().starts_with("romforge-cli"))
-    {
-        let app = me.with_file_name("romforge-app");
-        if !app.is_file() {
-            return Err(Error::Settings(format!(
-                "romforge-app isn't next to {} (Steam starts the app, not the CLI)",
-                me.display()
-            )));
-        }
-        return Ok(app);
-    }
-    Ok(me)
-}
+/// What a Flatpak romforge can't do in Steam's Game Mode, said before it
+/// is added and in Settings.
+pub const FLATPAK_GAME_MODE: &str = "romforge is a Flatpak here: it starts emulators outside its sandbox, \
+     and Steam's Game Mode may not show their windows (they aren't part of the game Steam started). \
+     On a Steam Deck, use romforge's AppImage for Game Mode.";
 
 /// What adding romforge to the Steam in `root` for `account` would write
-/// (nothing is written).
+/// (nothing is written), the shortcut starting `exe --fullscreen`.
 pub fn plan(root: &Path, account: &str, exe: &Path) -> Result<SteamPlan, Error> {
+    plan_start(root, account, &Start::app(exe))
+}
+
+/// As [`plan`], the shortcut starting `start`.
+pub fn plan_start(root: &Path, account: &str, start: &Start) -> Result<SteamPlan, Error> {
+    let exe = start.exe.as_path();
     let shortcuts = shortcuts_of(root, account);
     if !root.join("userdata").join(account).is_dir() {
         return Err(Error::Settings(format!(
@@ -201,7 +193,8 @@ pub fn plan(root: &Path, account: &str, exe: &Path) -> Result<SteamPlan, Error> 
         others: all.iter().filter(|e| !is_ours(e)).count(),
         shortcuts,
         exe: exe_q,
-        launch_options: "--fullscreen".into(),
+        launch_options: start.args.clone(),
+        warning: start.flatpak.then(|| FLATPAK_GAME_MODE.to_owned()),
         app_id: id,
         replaces,
         files,
@@ -325,6 +318,8 @@ pub struct Status {
     pub added: Vec<(String, String)>,
     /// What a shortcut would start now.
     pub exe: Option<PathBuf>,
+    /// romforge runs as a Flatpak ([`FLATPAK_GAME_MODE`]).
+    pub flatpak: bool,
 }
 
 pub fn status() -> Status {
@@ -346,12 +341,14 @@ pub fn status() -> Status {
                 .collect()
         })
         .unwrap_or_default();
+    let start = this_start().ok();
     Status {
         root,
         users,
         running: running(),
         added,
-        exe: this_exe().ok(),
+        exe: start.as_ref().map(|s| s.exe.clone()),
+        flatpak: start.is_some_and(|s| s.flatpak),
     }
 }
 

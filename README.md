@@ -100,12 +100,23 @@ Quit works everywhere. RetroArch, DuckStation and PCSX2 get the full set.
 
 ## On a Steam Deck
 
-**Settings → Steam → Add to Steam…** puts romforge in your Steam library
-(close Steam first): it opens in the fullscreen mode, with its own art,
-and starts your games itself. A **romforge (Deck)** controller template
-comes with it; pick it once in romforge's controller settings in Steam.
-It maps the back buttons: L4 quits a game, R4 held opens the ring of
-hotkeys.
+Use the **AppImage**: put `romforge-x86_64.AppImage` in `~/Applications`
+(Desktop Mode), make it executable and open it. The Flatpak runs too, but
+Steam's Game Mode may not show the emulators it starts, as they run
+outside its sandbox. Your SD card (`/run/media/…`) and EmuDeck's
+`~/Emulation` folders can be scanned like any other; EmuDeck's emulators
+in `~/Applications` and Flatpak emulators from Discover are found on their
+own. RetroArch from Steam can't be started outside Steam: install
+RetroArch from Discover instead.
+
+**Settings → Steam → Add to Steam…** then puts romforge in your Steam
+library (in Desktop Mode, Exit Steam from its tray icon first): back in
+Game Mode it opens in the fullscreen mode, with its own art, and starts
+your games itself. A **romforge (Deck)** controller template comes with
+it; pick it once in romforge's controller settings in Steam. It maps the
+back buttons: L4 quits a game, R4 held opens the ring of hotkeys. The
+fullscreen search has its own keyboard for the pad; elsewhere, Steam + X
+brings up Steam's.
 
 ## Themes
 

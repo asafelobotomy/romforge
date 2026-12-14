@@ -74,6 +74,9 @@ fn main() {
     // In a Flatpak, use the host's folders, shared with the AUR install.
     romforge_core::host::adopt_host_dirs();
     answer_version_or_help();
+    // Steam's Game Mode (gamescope): GTK draws nothing on gamescope's own
+    // Wayland socket, so the window goes on its Xwayland.
+    romforge_core::gamescope::use_its_x11();
     let context = tauri::generate_context!();
     // `--overlay`: only the radial menu's overlay, for a game uQ's launcher
     // provider started (`companion.rs`); no library, no main window.

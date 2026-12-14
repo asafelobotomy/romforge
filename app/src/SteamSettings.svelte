@@ -74,8 +74,11 @@
       </select>
     {/if}
     <p>{added ? `In this Steam library (starts ${added}).` : "Not in this Steam library yet."}</p>
+    {#if status.flatpak}
+      <p class="hint warn">romforge is a Flatpak here, and Steam's Game Mode may not show the emulators it starts (they run outside its sandbox). On a Steam Deck, use romforge's AppImage for Game Mode.</p>
+    {/if}
     {#if status.running}
-      <p class="hint warn">Steam is running: close it first. It rewrites its list of games when it closes, so anything added now would be lost.</p>
+      <p class="hint warn">Steam is running: close it first (on a Steam Deck in Desktop Mode, Exit Steam from its tray icon). It rewrites its list of games when it closes, so anything added now would be lost.</p>
     {/if}
     {#if plan}
       <div class="plan">
