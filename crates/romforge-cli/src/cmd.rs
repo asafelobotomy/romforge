@@ -13,6 +13,7 @@ pub mod marks;
 pub mod organize;
 pub mod oysterav;
 pub mod patch;
+pub mod reset;
 pub mod saves;
 pub mod scan;
 pub mod search;

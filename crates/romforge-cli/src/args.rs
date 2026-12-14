@@ -357,6 +357,10 @@ pub enum Command {
     Oysterav(crate::cmd::oysterav::OysterAvArgs),
     /// Files the antivirus flagged on import, and what to do with them.
     Threats(crate::cmd::threats::ThreatsArgs),
+    /// Wipe parts of romforge to start again: settings, library, games,
+    /// dats, databases, metadata, bios, saves, emulators (or `all`).
+    /// Lists what each holds unless --yes.
+    Reset(crate::cmd::reset::ResetArgs),
     /// What the library holds: games and platforms, recent additions, BIOS
     /// and game lists still missing. Reads only.
     Overview {

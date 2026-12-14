@@ -12,7 +12,7 @@ use sha2::{Digest as _, Sha256};
 use super::art::Halted;
 use super::*;
 
-pub(super) const METADAT_DIR: &str = "metadat";
+pub(crate) const METADAT_DIR: &str = "metadat";
 
 /// Where `url`'s copy and its validator are kept.
 fn paths(cache: &Path, url: &str) -> (PathBuf, PathBuf) {

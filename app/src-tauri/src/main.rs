@@ -324,6 +324,8 @@ fn main() {
             settings::set_fs_details,
             settings::set_fs_bookshelf,
             settings::settings_info,
+            settings::reset_preview,
+            settings::reset_romforge,
             dats::scummvm_list,
             dats::scummvm_name,
             search::search_queue,

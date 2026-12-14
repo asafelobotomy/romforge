@@ -2,7 +2,9 @@
 
 use romforge_core::settings::{Settings, default_staging_dir};
 
-use crate::db::{Db, Res, edit, read};
+use romforge_core::reset::{Done, Part, PartInfo};
+
+use crate::db::{Db, Res, edit, read, read_net, with};
 
 #[tauri::command]
 pub async fn get_settings(db: tauri::State<'_, Db>) -> Res<Settings> {
@@ -12,6 +14,20 @@ pub async fn get_settings(db: tauri::State<'_, Db>) -> Res<Settings> {
 #[tauri::command]
 pub async fn save_settings(db: tauri::State<'_, Db>, settings: Settings) -> Res<Settings> {
     edit(&db, move |lib| lib.save_settings_from_form(&settings)).await
+}
+
+/// Reset romforge…: what each part holds (its folders are measured, so
+/// on a connection of its own).
+#[tauri::command]
+pub async fn reset_preview(db: tauri::State<'_, Db>) -> Res<Vec<PartInfo>> {
+    read_net(&db, move |lib| lib.reset_preview()).await
+}
+
+/// Reset romforge…: wipe the parts the owner picked and confirmed. Waits
+/// for a running job, as the jobs queue runs it.
+#[tauri::command]
+pub async fn reset_romforge(db: tauri::State<'_, Db>, parts: Vec<Part>) -> Res<Vec<Done>> {
+    with(&db, move |lib| lib.reset(&parts)).await
 }
 
 /// The fullscreen mode's Start → Details: keep which details it shows.

@@ -17,7 +17,7 @@ use std::time::UNIX_EPOCH;
 
 mod manifest;
 pub use manifest::*;
-mod choice;
+pub(crate) mod choice;
 pub use choice::*;
 pub mod remote;
 

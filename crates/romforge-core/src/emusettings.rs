@@ -102,7 +102,7 @@ pub struct NotInstalled {
     pub appimage: bool,
 }
 
-const PREFIX: &str = "emu.";
+pub(crate) const PREFIX: &str = "emu.";
 const GLOBAL: &str = "global";
 
 /// Emulators with settings of their own (not ones sharing another's).

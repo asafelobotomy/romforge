@@ -31,7 +31,7 @@ mod fields;
 mod icons;
 mod info;
 mod meta;
-mod metacache;
+pub(crate) mod metacache;
 pub mod regions;
 mod run;
 #[cfg(test)]
