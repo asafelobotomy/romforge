@@ -185,6 +185,24 @@ pub fn plan(
                 matched = Match::NameOnly;
             }
         } else {
+            // A dump another emulator's hash vouches for also fills a place
+            // of its name that lists no hash (Gearcoleco's colecovision.rom).
+            // Only for a system it is already accepted for (3DS keys never
+            // fill Cemu's `keys.txt`).
+            let systems: Vec<&str> = hits.iter().flat_map(|(_, p)| p.systems.iter().copied()).collect();
+            let more: Vec<_> = places
+                .iter()
+                .filter(|(pl, p)| {
+                    !hits.iter().any(|(h, _)| h == pl)
+                        && p.systems.iter().any(|s| systems.contains(s))
+                        && p.reqs.iter().any(|f| {
+                            !f.hashed()
+                                && f.size.is_none_or(|s| s == d.size)
+                                && f.name.eq_ignore_ascii_case(&name)
+                        })
+                })
+                .collect();
+            hits.extend(more);
             matched = Match::Accepted;
         }
         rows.push((id, d, matched, hits));
