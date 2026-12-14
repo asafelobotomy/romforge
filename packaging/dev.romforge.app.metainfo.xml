@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.29.0" date="2026-12-14">
+      <description><p>Play a game you have only translations or hacks of; download DATs for just the systems your files are for; fullscreen fixes for search keys, attract mode and sort order; and BIOS files are now found the way emulators find them, so PCSX2 sees any PS2 BIOS in its folder and more BIOS packs land where every emulator looks.</p></description>
+    </release>
     <release version="0.28.2" date="2026-12-13">
       <description><p>Library scans, DAT imports and cleanup run at background priority, so the desktop and a running game stay smooth while a big library is read.</p></description>
     </release>
