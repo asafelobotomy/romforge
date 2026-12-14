@@ -76,6 +76,10 @@ fn merged(files: Vec<FileReq>) -> Vec<FileReq> {
         }
         m.required |= f.required;
         m.hle &= f.hle;
+        add(&mut m.aliases, &f.aliases);
+        m.romdir |= f.romdir;
+        m.min_size = m.min_size.or(f.min_size);
+        m.max_size = m.max_size.or(f.max_size);
     }
     out
 }

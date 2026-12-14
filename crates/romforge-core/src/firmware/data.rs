@@ -59,6 +59,13 @@ pub struct FileReq {
     pub regions: Vec<String>,
     /// Files of one group are alternatives: one of them is enough.
     pub variant_group: Option<String>,
+    /// Other names the emulator also takes it under, in the same folder.
+    pub aliases: Vec<String>,
+    /// The emulator takes any file in its folder that is a PS2 BIOS (found
+    /// by its romdir, whatever its name: `content.rs`), within these sizes.
+    pub romdir: bool,
+    pub min_size: Option<u64>,
+    pub max_size: Option<u64>,
 }
 
 impl FileReq {
@@ -183,7 +190,21 @@ fn file(v: &Value) -> Option<FileReq> {
             })
             .collect(),
         regions: strings(v.get("region")),
-        variant_group: v.get("variant_group").and_then(Value::as_str).map(str::to_owned),
+        // `group` (a plain name) also marks alternatives: PX68k's fonts,
+        // PicoDrive's Mega-CD BIOSes; pom2's per-machine objects are not.
+        variant_group: v
+            .get("variant_group")
+            .or_else(|| v.get("group"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        aliases: strings(v.get("aliases"))
+            .into_iter()
+            .filter(|a| !a.is_empty() && !a.contains('/') && relative(a))
+            .collect(),
+        romdir: v.get("found_by").and_then(Value::as_str) == Some("content")
+            && strings(v.get("validation")).iter().any(|k| k == "romdir"),
+        min_size: v.get("min_size").and_then(Value::as_u64),
+        max_size: v.get("max_size").and_then(Value::as_u64),
         ..FileReq::default()
     })
 }

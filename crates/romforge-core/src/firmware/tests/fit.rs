@@ -97,3 +97,41 @@ fn a_name_only_file_goes_where_its_folders_point_and_never_over_an_accepted_one(
     );
     assert_eq!(std::fs::read(home.bios().join("cemu/keys.txt")).unwrap(), wiiu);
 }
+
+#[test]
+fn a_vouched_for_dump_also_fills_an_unhashed_place_of_its_name_for_its_system() {
+    let t = tempfile::tempdir().unwrap();
+    let home = Home::create(t.path()).unwrap();
+    let dir = t.path().join("db");
+    std::fs::create_dir_all(&dir).unwrap();
+    let os7 = b"coleco os7".to_vec();
+    let doc = serde_json::json!({"items": [
+        {"id": "bluemsx", "profile": {"cores": ["bluemsx"], "systems": ["colecovision"],
+            "files": [{"name": "coleco.rom", "sha1": sha1(&os7)}]}},
+        {"id": "gearcoleco", "profile": {"cores": ["gearcoleco"], "systems": ["colecovision"],
+            "files": [{"name": "colecovision.rom", "required": true, "size": os7.len()}]}},
+        {"id": "x", "profile": {"cores": ["fuse"], "systems": ["sinclair-zx-spectrum"],
+            "files": [{"name": "colecovision.rom"}]}}
+    ]});
+    std::fs::write(dir.join(FILE), doc.to_string()).unwrap();
+    let drop = t.path().join("drop");
+    std::fs::create_dir_all(&drop).unwrap();
+    std::fs::write(drop.join("colecovision.rom"), &os7).unwrap();
+    let p = plan(&dir, &home, &Env::default(), &[drop], &mut |_, _, _| {}).unwrap();
+    let f = &p.files[0];
+    assert_eq!(f.matched, Match::Accepted);
+    let mut places: Vec<_> = f
+        .targets
+        .iter()
+        .map(|t| t.place.strip_prefix(home.bios()).unwrap())
+        .collect();
+    places.sort();
+    assert_eq!(
+        places,
+        [
+            Path::new("RetroArch/coleco.rom"),
+            Path::new("RetroArch/colecovision.rom")
+        ],
+        "Gearcoleco's place too, never another system's"
+    );
+}
