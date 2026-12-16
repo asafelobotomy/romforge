@@ -64,10 +64,6 @@
 
 {#if active && homeRoot}
   <section class="wide">
-    <p class="hint">
-      Your RomForge folder takes care of this: <b>Import</b> moves identified games into it, one file each, named by
-      the DAT and sorted by platform, with every version of a game kept and grouped. Organize is for setups without one.
-    </p>
     <div class="bar">
       <button class="primary" onclick={openImport} disabled={!!busy}>Open Import</button>
       <span class="spacer"></span>
@@ -79,6 +75,10 @@
         <button onclick={() => (confirmUndo = true)} disabled={!!busy} title="Earlier Organize batches can still be undone">Undo last Organize batch…</button>
       {/if}
     </div>
+    <p class="hint">
+      Your RomForge folder takes care of this: <b>Import</b> moves identified games into it, one file each, named by
+      the DAT and sorted by platform, with every version of a game kept and grouped. Organize is for setups without one.
+    </p>
     <Batches kind="organize" {busy} {run} done={(m) => { note = m; return load(); }} />
   </section>
 {:else if active}

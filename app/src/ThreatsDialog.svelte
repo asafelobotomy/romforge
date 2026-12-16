@@ -72,5 +72,4 @@
   .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
   .threat { color: var(--bad); }
   .do { display: flex; gap: 0.4rem; flex: none; }
-  .danger { color: var(--bad); border-color: var(--bad); }
 </style>

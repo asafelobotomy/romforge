@@ -79,9 +79,6 @@
 <style>
   .inspector { border-left: 1px solid var(--line); padding: 0 0 1rem 0.9rem; min-width: 0; overflow-y: auto; }
   header h2 { margin: 0.4rem 0 0.2rem; font-size: 1.1rem; overflow-wrap: anywhere; }
-  .tabs { display: flex; gap: 0.3rem; margin: 0.6rem 0; border-bottom: 1px solid var(--line); }
-  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 0.3rem 0.6rem; }
-  .tabs button.active { border-bottom-color: var(--accent); color: var(--accent); }
   .count { font-size: 0.75em; opacity: 0.75; }
   .files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem; }
   .files li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: var(--radius-control); }

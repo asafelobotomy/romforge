@@ -133,7 +133,7 @@
     <div class="dialog tall" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
 
-      <div class="stabs" role="tablist">
+      <div class="tabs" role="tablist">
         {#each TABS as [k, label]}
           <button role="tab" aria-selected={stab === k} class:active={stab === k} onclick={() => (stab = k)}>{label}</button>
         {/each}
@@ -376,10 +376,6 @@
 <style>
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .two input { width: 100%; box-sizing: border-box; }
-  .stabs { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 0.25rem 0 0.25rem; }
-  .stabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.35rem 0.7rem; color: var(--muted); background: none; }
-  .stabs button.active { color: var(--text); border-bottom-color: var(--accent); }
-  .stabs + :global(.setting) { border-top: none; }
   .credits ul { margin: 0.2rem 0 0.5rem; padding-left: 1.2rem; }
   .linkish { border: none; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
 </style>

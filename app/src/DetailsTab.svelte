@@ -206,7 +206,6 @@
   .shot { display: block; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 0; line-height: 0; }
   .shot img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   figure { margin: 0; }
-  figcaption { font-size: 0.72rem; color: var(--muted); padding: 0.2rem 0.1rem 0; line-height: 1.3; }
   figure.empty span { display: grid; place-items: center; text-align: center; padding: 0.5rem; color: var(--muted); font-size: 0.8rem; border: 1px dashed var(--line); border-radius: var(--radius-control); }
   .fanart { margin-bottom: 0.75rem; }
   .fanart .shot { margin: 0 auto; }

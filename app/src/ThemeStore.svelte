@@ -108,7 +108,7 @@
           </div>
         </article>
       {/each}
-      <div class="bar end"><button onclick={() => (open = false)}>Close</button></div>
+      <div class="actions"><button onclick={() => (open = false)}>Close</button></div>
     </div>
   </div>
 {/if}
@@ -123,6 +123,4 @@
   .about p { margin: 0 0 0.35rem; }
   .licence { padding: 0.5rem 0.7rem; border-radius: var(--radius-control); background: var(--accent-bg); }
   .bad { color: var(--bad); }
-  .end { justify-content: flex-end; }
-  .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>

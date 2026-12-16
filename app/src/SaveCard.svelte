@@ -36,17 +36,17 @@
 </button>
 
 <style>
-  .card { display: flex; gap: 0.7rem; padding: 0.55rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel, transparent); min-width: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .card { display: flex; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel, transparent); min-width: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   .card:hover { border-color: var(--accent); }
   .card.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
   .cover { flex: none; border-radius: var(--radius-small); overflow: hidden; display: grid; place-items: center; background: var(--accent-bg, #8883); }
   .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .kind { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); }
-  .about { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; font-size: 0.82rem; }
-  .game { font-weight: 700; font-size: 0.92rem; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .about { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; font-size: 0.85rem; }
+  .game { font-weight: 600; font-size: 0.9rem; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .game.none { font-weight: 600; }
   .counts { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .pill { font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 0.7rem; background: var(--accent-bg, #8883); }
+  .pill { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--accent-bg, #8883); }
   .pill.state { outline: 1px solid var(--line); background: none; }
   .meta { color: var(--muted); }
 </style>
