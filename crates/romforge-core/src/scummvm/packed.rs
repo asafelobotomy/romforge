@@ -30,7 +30,7 @@ pub fn is_archive(path: &Path) -> bool {
 /// An archive's members by name and size, read once while its size and
 /// time stay the same.
 pub(super) fn members(archive: &Path) -> Option<(Stamp, Arc<Members>)> {
-    let stamp = Stamp::of(archive)?;
+    let stamp = Stamp::of_set(archive)?;
     let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
     let seen = seen.get_or_insert_with(HashMap::new);
     match seen.get(archive) {

@@ -112,3 +112,29 @@ fn cleanup_repacks_a_rar_into_a_zip_and_undo_restores_it() {
     assert_eq!(std::fs::read(s.source.join("Test GB.rar")).unwrap(), original);
     assert!(!zip.exists());
 }
+
+/// A volume set is stamped by all its volumes: a change to a later one
+/// alone reads the set again on the next scan.
+#[test]
+fn a_changed_later_volume_reads_its_set_again() {
+    let t = tempfile::tempdir().unwrap();
+    for v in ["vol5.part1.rar", "vol5.part2.rar"] {
+        std::fs::copy(fixtures().join("rar").join(v), t.path().join(v)).unwrap();
+    }
+    let mut lib = Library::open_in_memory().unwrap();
+    let opts = romforge_core::ScanOptions {
+        all_files: true,
+        ..Default::default()
+    };
+    let scan = |lib: &mut Library| lib.scan_with(t.path(), Scope::All, &opts, |_| {}).unwrap();
+    assert_eq!(scan(&mut lib).hashed, 1);
+    assert_eq!(scan(&mut lib).unchanged, 1, "nothing changed");
+    let later = std::fs::File::options()
+        .write(true)
+        .open(t.path().join("vol5.part2.rar"))
+        .unwrap();
+    let when = later.metadata().unwrap().modified().unwrap() + std::time::Duration::from_secs(60);
+    later.set_modified(when).unwrap();
+    let again = scan(&mut lib);
+    assert_eq!((again.unchanged, again.hashed), (0, 1), "{again:?}");
+}
