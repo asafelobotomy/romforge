@@ -23,6 +23,7 @@ pub(super) fn command(
 ) -> (PathBuf, Vec<String>, Vec<(String, String)>) {
     match runner {
         Runner::Program(p) => (p.clone(), args, env.to_vec()),
+        Runner::SteamRuntime { run, program } => super::steam_ra::command(run, program, args, grants, env),
         Runner::Flatpak { id, command } => {
             let mut a = vec!["run".to_owned()];
             for g in grants.iter().filter_map(|g| grantable(g)) {

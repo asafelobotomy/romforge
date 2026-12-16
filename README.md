@@ -106,8 +106,9 @@ Steam's Game Mode may not show the emulators it starts, as they run
 outside its sandbox. Your SD card (`/run/media/…`) and EmuDeck's
 `~/Emulation` folders can be scanned like any other; EmuDeck's emulators
 in `~/Applications` and Flatpak emulators from Discover are found on their
-own. RetroArch from Steam can't be started outside Steam: install
-RetroArch from Discover instead.
+own. RetroArch from Steam works too, once Steam has installed "Steam
+Linux Runtime 3.0 (sniper)"; RetroArch from Discover needs nothing
+else.
 
 **Settings → Steam → Add to Steam…** then puts romforge in your Steam
 library (in Desktop Mode, Exit Steam from its tray icon first): back in
