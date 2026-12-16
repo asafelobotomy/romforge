@@ -216,10 +216,10 @@
 
       <section class="setting">
         <label for="icons">Platform icons</label>
-        <p class="hint">The picture beside each platform in the sidebar, fetched once: controllers and systems from RetroArch's own icon sets, logos from Wikidata (Wikimedia Commons).</p>
-        {#each [["", "Controller icons"], ["systematic", "System icons"], ["logo", "Platform logos"]] as [v, label]}
+        <p class="hint">The picture beside each platform in the sidebar, fetched once: each platform's own logo from Wikimedia Commons (else its Simple Icons mark), or controllers and systems from RetroArch's own icon sets.</p>
+        {#each [["", "Platform logos"], ["flatui", "Controller icons"], ["systematic", "System icons"]] as [v, label]}
           <label class="toggle">
-            <input type="radio" name="platform-icons" checked={(draft.platform_icons || "") === v || (v === "" && draft.platform_icons === "flatui")} onchange={() => (draft.platform_icons = v)} />
+            <input type="radio" name="platform-icons" checked={(draft.platform_icons || "") === v || (v === "" && draft.platform_icons === "logo")} onchange={() => (draft.platform_icons = v)} />
             {label}
           </label>
         {/each}
@@ -342,7 +342,8 @@
           downloaded to this computer as they are; romforge draws its own, in their flatui style, for platforms flatui
           lacks (some generated with OpenAI's GPT Image; the ScummVM one carries the ScummVM Team's logo, GPL).
           Platform logos come from Wikimedia Commons through Wikidata (each logo's Commons page gives its terms; many
-          are trademarks).
+          are trademarks), else from {@render link("https://simpleicons.org", "Simple Icons")}
+          ({@render link("https://creativecommons.org/publicdomain/zero/1.0/", "CC0")}; the marks are their owners' trademarks).
         </p>
         <p class="hint">
           Studio logos and people's photos come from {@render link("https://commons.wikimedia.org", "Wikimedia Commons")}

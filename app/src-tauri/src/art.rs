@@ -64,6 +64,8 @@ pub fn serve_art(roots: &[PathBuf], uri_path: &str, query: Option<&str>) -> taur
         Some("png") => Some("image/png"),
         Some("jpg" | "jpeg") => Some("image/jpeg"),
         Some("webp") => Some("image/webp"),
+        // Platform logos: Simple Icons' marks and romforge's own glyphs.
+        Some("svg") => Some("image/svg+xml"),
         // Video snaps Enrich saved (Settings), played from a Blob.
         Some("mp4") => Some("video/mp4"),
         // Manuals (milestone 26), read with pdf.js.
@@ -93,6 +95,19 @@ pub fn serve_art(roots: &[PathBuf], uri_path: &str, query: Option<&str>) -> taur
         return not_found();
     };
     match std::fs::read(&real) {
+        // An SVG opened on its own runs no script and loads nothing.
+        Ok(data) if mime == "image/svg+xml" => response(
+            200,
+            &[
+                ("Content-Type", mime),
+                ("Cache-Control", "no-cache"),
+                (
+                    "Content-Security-Policy",
+                    "default-src 'none'; style-src 'unsafe-inline'",
+                ),
+            ],
+            data,
+        ),
         Ok(data) => respond(200, mime, data),
         Err(_) => not_found(),
     }

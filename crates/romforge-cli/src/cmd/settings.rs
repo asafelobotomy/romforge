@@ -309,7 +309,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             println!(
                 "platform icons  {}",
                 if s.platform_icons.is_empty() {
-                    "flatui"
+                    "logo"
                 } else {
                     &s.platform_icons
                 }

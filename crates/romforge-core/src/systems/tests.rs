@@ -88,6 +88,26 @@ fn sub_systems_are_among_the_retrobios_ids() {
     }
 }
 
+#[test]
+fn own_glyphs_and_marks_are_for_real_platforms() {
+    for key in crate::enrich::own_glyph_keys() {
+        assert!(by_key(key).is_some(), "{key}");
+    }
+    for s in SYSTEMS {
+        let (slug, colour) = s.mark;
+        assert!(
+            slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()),
+            "{}",
+            s.key
+        );
+        assert!(
+            slug.is_empty() || (colour.len() == 6 && colour.bytes().all(|b| b.is_ascii_hexdigit())),
+            "{}",
+            s.key
+        );
+    }
+}
+
 /// Every platform's colour carries white text (WCAG AA, 4.5:1): the
 /// badges and the fullscreen mode's spines write on it.
 #[test]
