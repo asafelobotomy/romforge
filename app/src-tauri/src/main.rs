@@ -235,6 +235,8 @@ fn main() {
             cleanup::cleanup_batches,
             cleanup::trash_contents,
             cleanup::empty_trash,
+            cleanup::scummvm_cached,
+            cleanup::scummvm_unpack,
             patch::patch_plan,
             patch::patch_apply,
             patch::patches_beside,

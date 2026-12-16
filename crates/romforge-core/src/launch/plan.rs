@@ -161,11 +161,19 @@ pub fn plan_row_in(
         .iter()
         .find(|r| r.id == row_id)
         .ok_or_else(|| Error::Launch(format!("no library row {row_id:?}")))?;
-    if !row.playable {
-        return Err(Error::Launch(format!(
-            "{} isn't identified yet (Search), so it isn't started",
-            row.title
-        )));
+    // A ScummVM game still in its archive plays from its copy in the
+    // cache, once Play has unpacked one there.
+    let cached = row
+        .folder
+        .as_deref()
+        .filter(|_| row.packed)
+        .and_then(|f| crate::cleanup::cached_copy(Path::new(f)));
+    if !row.playable && cached.is_none() {
+        return Err(Error::Launch(if row.packed {
+            format!("{} is still in its archive: unpack it first", row.title)
+        } else {
+            format!("{} isn't identified yet (Search), so it isn't started", row.title)
+        }));
     }
     let system = row
         .system
@@ -187,7 +195,9 @@ pub fn plan_row_in(
             files.retain(|f| f.0 == own.0);
         }
     }
-    if let Some(folder) = &row.folder {
+    if let Some(dir) = cached {
+        files = vec![(dir, String::new())];
+    } else if let Some(folder) = &row.folder {
         let folder = PathBuf::from(folder);
         // A DOS game in a folder starts from its program (DOSBox mounts the
         // folder around it); in an archive, from the archive. A folder of

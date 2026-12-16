@@ -9,15 +9,16 @@ use crate::settings::Settings;
 
 /// The Source a cleanup reads (`from`, else the Source folder; with a
 /// RomForge folder, everywhere outside it) and the folder it writes to.
+/// `anywhere`: Convert and Unpack, which write beside what they take.
 pub(super) fn source_and_dest(
     s: &Settings,
     home: Option<&Home>,
     from: Option<&Path>,
-    convert: bool,
+    anywhere: bool,
 ) -> Result<(Source, PathBuf), Error> {
     Ok(match home {
-        // Convert takes discs wherever they are.
-        _ if convert => (Source::Folder(PathBuf::from("/")), PathBuf::new()),
+        // Convert takes discs wherever they are; Unpack, archives.
+        _ if anywhere => (Source::Folder(PathBuf::from("/")), PathBuf::new()),
         Some(h) => {
             let source = match from {
                 Some(f) if h.contains(f) => {
@@ -56,6 +57,15 @@ pub(super) fn without_track_suffix(stem: &str) -> &str {
         return stem;
     }
     name
+}
+
+/// Where Unpack puts a ScummVM game's archive: a folder beside it, named
+/// as the archive without its extension.
+pub(crate) fn beside_archive(archive: &Path) -> PathBuf {
+    let stem = archive
+        .file_stem()
+        .map_or_else(|| "game".into(), |s| s.to_string_lossy());
+    archive.with_file_name(crate::organize::sanitize(stem.trim()))
 }
 
 #[cfg(test)]

@@ -7,7 +7,8 @@
   import Wordmark from "../Wordmark.svelte";
   import { fs, leave, remembered, remember } from "./fs.svelte.js";
   import { homeAction, keyAction, listMove, menuMove } from "./fsnav.js";
-  import { alwaysRunMenu, ask, contextMenu, emulatorMenu, mainMenu, optionsMenu, playMenu, storeMenu } from "./fsmenus.js";
+  import { alwaysRunMenu, ask, contextMenu, emulatorMenu, mainMenu, optionsMenu, playMenu, storeMenu, unpackMenu } from "./fsmenus.js";
+  import { canStart } from "../unpack.js";
   import { run } from "../jobs.svelte.js";
   import FsCarousel from "./FsCarousel.svelte";
   import FsBox from "./FsBox.svelte";
@@ -36,7 +37,8 @@
   // game's own page, menus, and a help bar; all of it by pad or keyboard.
   // `play(row, art)` starts a game as the desktop's Play does;
   // `desktop(id)` leaves for the desktop library with that game picked.
-  let { lib, icons = {}, iconStyle = "", playing = null, play, desktop, note = "", error = "" } = $props();
+  // `unpack(row, how)` unpacks a ScummVM game still in its archive (unpack.js).
+  let { lib, icons = {}, iconStyle = "", playing = null, play, unpack, desktop, note = "", error = "" } = $props();
 
   const saved = remembered();
   let sort = $state(saved.sort ?? "title");
@@ -149,14 +151,12 @@
     theme: (s) => void pickTheme(s),
     // Get themes: fetched, then shown (the menu says so meanwhile).
     store: () => later("Get themes", "Fetching the list…", () => invoke("themes_available").then((a) => storeMenu(act, a), () => storeMenu(act, null))),
-    install: (t) => {
-      run(`Getting the ${t.name} theme…`, "theme_install", { id: t.id }).then(async (done) => {
-        if (done === null) return;
-        await loadThemes();
-        // Only if nothing else is open by now (it may have taken minutes).
-        if (!menu && !playing) menu = ask(`${t.name} is in. Use it now?`, () => act.useTheme(t.id));
-      });
-    },
+    install: (t) => void run(`Getting the ${t.name} theme…`, "theme_install", { id: t.id }).then(async (done) => {
+      if (done === null) return;
+      await loadThemes();
+      // Only if nothing else is open by now (it may have taken minutes).
+      if (!menu && !playing) menu = ask(`${t.name} is in. Use it now?`, () => act.useTheme(t.id));
+    }),
     useTheme: (id) => void pickTheme({ ...theme.view.selection, theme: id, scheme: "", layout: "" }),
     leave,
     quit: () => void invoke("quit"),
@@ -164,6 +164,7 @@
     art: (a) => void (art = a),
     desktop: (g) => void desktop(g.id),
     play: (g) => void choose(g),
+    unpack: (g, how) => void unpack(g, how).then((r) => r && start(r)),
     playVersion: (g, v, always) => void (always ? invoke("set_always_run", { rowId: g.id, version: v.id }).catch(() => {}) : Promise.resolve()).then(() => start(v)),
     alwaysRun: (g) => later("Version to play", "Looking…", () => invoke("always_run", { rowId: g.id }).then((k) => alwaysRunMenu(act, g, k))),
     forgetAlwaysRun: (g) => void invoke("set_always_run", { rowId: g.id, version: null }).catch(() => {}),
@@ -174,8 +175,7 @@
     toggleMusic: () => toggleMusic(),
     volume: (v) => setVolume(v),
     // The emulator for this game: fetched, then a menu of the installed ones.
-    emulator: (g) =>
-      later("Emulator", "Looking…", () => invoke("game_emulator", { system: g.system, title: g.title }).then((e) => emulatorMenu(act, g, e))),
+    emulator: (g) => later("Emulator", "Looking…", () => invoke("game_emulator", { system: g.system, title: g.title }).then((e) => emulatorMenu(act, g, e))),
     setEmulator: (g, name) => void invoke("set_game_emulator", { system: g.system, title: g.title, name }).catch(() => {}),
   };
   // A menu that has to fetch first: a placeholder now, the menu once
@@ -194,23 +194,28 @@
   // Play: a game with several versions asks which (unless one is kept
   // with "Don't ask again"); anything else starts at once.
   // A game whose own file can't play (Missing, Incomplete) while another
-  // version can is still played: `can_play`, and the core picks.
+  // version can is still played: `can_play`, and the core picks. One
+  // still in its archive (ScummVM) asks how to unpack it first.
   async function choose(g) {
-    if (!g?.can_play) return;
+    if (!canStart(g)) return;
+    if (g.packed && !(await invoke("scummvm_cached", { rowId: g.id }).catch(() => false))) {
+      if (!menu && !playing) menu = unpackMenu(act, g);
+      return;
+    }
     const c = await invoke("play_choice", { rowId: g.id }).catch(() => ({ run: g.id }));
     if (c.run) start(lib.rows.find((r) => r.id === c.run) ?? g);
     else if (!menu && !playing) menu = playMenu(act, g, c.versions);
   }
   function start(g) {
-    if (!g?.playable) return;
+    if (!canStart(g)) return;
     const p = g.pictures ?? {};
-    play(g, { box3d: artSrc(p.box3d), boxart: artSrc(p.boxart), platform: g.system_name });
+    play(g, { box3d: artSrc(p.box3d), boxart: artSrc(p.boxart), platform: g.system_name }, () => null);
   }
 
   let buttons = $derived(
     game
       ? [
-          ...(game.can_play ? [{ id: "play", label: "Play", primary: true, run: () => choose(game) }] : []),
+          ...(canStart(game) ? [{ id: "play", label: "Play", primary: true, run: () => choose(game) }] : []),
           ...(versionsOf(game).length ? [{ id: "versions", label: "Versions", run: () => (menu = optionsMenu(act, game, versionsOf(game))) }] : []),
           { id: "favourite", label: isFavourite(game) ? "★ Favourite" : "☆ Favourite", run: () => toggleFavourite(game) },
           ...(game.can_play ? [{ id: "emulator", label: "Emulator…", run: () => (menu = act.emulator(game)) }] : []),
@@ -219,10 +224,7 @@
       : [],
   );
 
-  function pressMenu(i) {
-    const next = menu?.items[i]?.run();
-    menu = next ?? null;
-  }
+  const pressMenu = (i) => (menu = menu?.items[i]?.run() ?? null);
 
   // Attract mode and the screensaver (Settings; off unless set there).
   $effect(() => {

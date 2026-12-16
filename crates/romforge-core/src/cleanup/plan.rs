@@ -29,9 +29,9 @@ pub(super) fn plan_as(
     how: How,
 ) -> Result<CleanupPlan, Error> {
     let s = settings::load(conn)?;
-    let convert = how == How::Convert;
-    let in_place = convert || s.in_place;
-    let (source, dest) = places::source_and_dest(&s, home, from, convert)?;
+    let (convert, unpack) = (how == How::Convert, how == How::Unpack);
+    let in_place = convert || unpack || s.in_place;
+    let (source, dest) = places::source_and_dest(&s, home, from, convert || unpack)?;
     let mut plan = CleanupPlan {
         dest: dest.clone(),
         keep_originals: s.keep_originals,
@@ -88,6 +88,9 @@ pub(super) fn plan_as(
         if convert && (!system.is_disc_based || system.arcade || row.folder.is_some()) {
             continue;
         }
+        if unpack && !row.packed {
+            continue;
+        }
         if in_place && (system.arcade || (row.folder.is_some() && !row.packed)) {
             if only.is_some() {
                 plan.skipped.push((
@@ -137,6 +140,9 @@ pub(super) fn plan_as(
             )? {
                 Ok(None) => {}
                 Ok(Some(mut it)) => {
+                    if unpack {
+                        it.target = places::beside_archive(Path::new(place));
+                    }
                     if it.target.exists() {
                         plan.skipped.push((
                             row.title.clone(),
