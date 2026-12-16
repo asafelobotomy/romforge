@@ -104,21 +104,35 @@ pub fn users(root: &Path) -> Vec<User> {
 }
 
 /// Whether Steam's client is running (it rewrites `shortcuts.vdf` when it
-/// closes, so romforge writes only while it isn't). Read from /proc, and
-/// from Steam's command pipe (`~/.steam/steam.pipe`, the Flatpak Steam's
-/// under `~/.var/app`): inside romforge's Flatpak /proc shows only the
-/// sandbox, while the pipe has a reader whenever Steam runs.
+/// closes, so romforge writes only while it isn't).
 pub fn running() -> bool {
-    let pipes: Vec<PathBuf> = std::env::var_os("HOME")
+    let dots: Vec<PathBuf> = std::env::var_os("HOME")
         .map(PathBuf::from)
         .map(|h| {
             vec![
-                h.join(".steam/steam.pipe"),
-                h.join(".var/app/com.valvesoftware.Steam/.steam/steam.pipe"),
+                h.join(".steam"),
+                h.join(".var/app/com.valvesoftware.Steam/.steam"),
             ]
         })
         .unwrap_or_default();
-    running_in(Path::new("/proc")) || pipes.iter().any(|p| pipe_read(p))
+    running_with(Path::new("/proc"), &dots)
+}
+
+/// Whether Steam runs, seen in `proc` or through the `~/.steam` folders in
+/// `dots` (the native Steam's, the Flatpak Steam's). Either sign is enough:
+/// - a `steam` or `steamwebhelper` process in `proc` (inside romforge's
+///   Flatpak /proc shows only the sandbox);
+/// - `steam.pipe`, the FIFO the `steam` process reads commands from, has a
+///   reader (the folder is shared with romforge's Flatpak; the Flatpak
+///   Steam's through its own `--filesystem` permission).
+///
+/// Checked against a real (Flatpak) Steam: both signs are there while it
+/// runs and gone within 0.1 s of it stopping. The pipe gets its reader a
+/// few seconds after Steam starts. `steam.pid` and `registry.vdf`'s
+/// `SteamPID` are not used: both stay behind after Steam stops, and the
+/// Flatpak Steam's pid is its sandbox's, another process's on the host.
+pub(super) fn running_with(proc: &Path, dots: &[PathBuf]) -> bool {
+    running_in(proc) || dots.iter().any(|d| pipe_read(&d.join("steam.pipe")))
 }
 
 /// Whether someone has the FIFO at `path` open for reading: opening it to

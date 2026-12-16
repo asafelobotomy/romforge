@@ -1702,7 +1702,15 @@ process) or by Steam's command pipe having a reader (`~/.steam/steam.pipe`,
 the Flatpak Steam's under `~/.var/app/com.valvesoftware.Steam`): it is
 opened for writing without waiting, which fails when no one reads it, and
 nothing is written. Inside romforge's Flatpak `/proc` shows only the
-sandbox, so the pipe is what sees Steam there.
+sandbox, so the pipe is what sees Steam there; `--filesystem=home` doesn't
+reach other apps' `~/.var/app` folders, so the manifest also grants
+`~/.var/app/com.valvesoftware.Steam`. Checked against a real Flatpak Steam
+(2026-12): the `steam` process holds the pipe open for reading while it
+runs, and both signs go within 0.1 s of Steam stopping; the pipe gets its
+reader a few seconds after Steam starts, so from the Flatpak a Steam that
+has only just started can look stopped. `steam.pid` and `registry.vdf`'s
+`SteamPID` are not used: both stay behind after Steam stops, and the
+Flatpak Steam's pid is its sandbox's (on the host, another process's).
 
 What the shortcut starts (`steam/start.rs`): in romforge's Flatpak,
 `/usr/bin/flatpak` with `run <FLATPAK_ID> --fullscreen` (Steam can't

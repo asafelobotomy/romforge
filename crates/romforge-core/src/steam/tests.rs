@@ -295,3 +295,48 @@ fn steam_starts_the_flatpak_the_appimage_or_the_app() {
         None
     );
 }
+
+/// What a real Steam leaves behind (checked against a Flatpak Steam): while
+/// it runs, the `steam` process reads `steam.pipe`; once it stops, the pipe,
+/// `steam.pid` (a pid now someone else's) and `registry.vdf` stay, and none
+/// of them may say Steam runs.
+#[test]
+fn only_a_live_steam_counts_not_what_it_leaves_behind() {
+    use std::os::unix::fs::OpenOptionsExt;
+    let t = tempfile::tempdir().unwrap();
+    let proc = t.path().join("proc");
+    std::fs::create_dir_all(proc.join("1377")).unwrap();
+    std::fs::write(proc.join("1377/comm"), "dconf-service\n").unwrap();
+    let native = t.path().join("home/.steam");
+    let flatpak = t.path().join("home/.var/app/com.valvesoftware.Steam/.steam");
+    for d in [&native, &flatpak] {
+        std::fs::create_dir_all(d).unwrap();
+        std::fs::write(d.join("steam.pid"), "1377\n").unwrap();
+        std::fs::write(
+            d.join("registry.vdf"),
+            "\"Registry\"\n{\n\t\"HKCU\"\n\t{\n\t\t\"Software\"\n\t\t{\n\t\t\t\"Valve\"\n\t\t\t{\n\t\t\t\t\"Steam\"\n\t\t\t\t{\n\t\t\t\t\t\"SteamPID\"\t\t\"1377\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+        )
+        .unwrap();
+        let c = std::ffi::CString::new(d.join("steam.pipe").as_os_str().as_encoded_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+    }
+    let dots = [native.clone(), flatpak.clone()];
+    assert!(!find::running_with(&proc, &dots), "Steam stopped");
+    assert!(!find::running_with(&proc, &[]));
+
+    // Inside romforge's Flatpak: no Steam in /proc, only the Flatpak Steam's pipe.
+    let reader = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(flatpak.join("steam.pipe"))
+        .unwrap();
+    assert!(find::running_with(&proc, &dots), "the Flatpak Steam runs");
+    assert!(!find::running_with(&proc, &dots[..1]), "not the native one");
+    drop(reader);
+    assert!(!find::running_with(&proc, &dots));
+
+    // Outside: the process is seen even before Steam opens its pipe.
+    std::fs::create_dir_all(proc.join("4242")).unwrap();
+    std::fs::write(proc.join("4242/comm"), "steam\n").unwrap();
+    assert!(find::running_with(&proc, &dots), "Steam starting");
+}
