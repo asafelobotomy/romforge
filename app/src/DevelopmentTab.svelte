@@ -35,7 +35,7 @@
       <h3>{heading}</h3>
       {@render cards(roles)}
       {#if rows.length}
-        <dl class="facts wide">
+        <dl class="facts ident">
           {#each rows as [k, v, url]}
             <dt>{k}</dt>
             <dd>{#if url}<a href={url} onclick={(e) => { e.preventDefault(); openUrl(url).catch((err) => (error = String(err))); }}>{v}</a>{:else}{v}{/if}</dd>
@@ -51,8 +51,8 @@
 
 <style>
   figure { margin: 0; }
-  figcaption { font-size: 0.72rem; color: var(--muted); padding: 0.2rem 0.1rem 0; line-height: 1.3; }
-  .facts.wide { max-width: 40rem; margin: 0 auto; }
+  /* Centred under its heading, as the other tabs' facts are. */
+  .facts.ident { max-width: 40rem; margin: 0 auto; grid-template-columns: auto minmax(0, auto); }
   .role { margin: 0.5rem 0 0.3rem; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
   .cards { display: flex; flex-wrap: wrap; gap: 0.9rem; justify-content: center; margin-bottom: 0.4rem; }
   .credit { width: 7.5rem; display: flex; flex-direction: column; align-items: center; }

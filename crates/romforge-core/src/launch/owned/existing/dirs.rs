@@ -30,15 +30,9 @@ pub struct Xdg {
 
 impl Xdg {
     pub fn detect(home_dir: &Path) -> Xdg {
-        let var = |v: &str, fallback: &str| {
-            std::env::var_os(v)
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .unwrap_or_else(|| home_dir.join(fallback))
-        };
         Xdg {
-            config: var("XDG_CONFIG_HOME", ".config"),
-            data: var("XDG_DATA_HOME", ".local/share"),
+            config: crate::layout::XDG_CONFIG.dir_in(home_dir),
+            data: crate::layout::XDG_DATA.dir_in(home_dir),
         }
     }
 }

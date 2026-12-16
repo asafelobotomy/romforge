@@ -12,15 +12,21 @@ pub fn libretro_name(system: &systems::System) -> Option<&'static str> {
 pub const PLATFORM_ICONS_BASE: &str =
     "https://raw.githubusercontent.com/libretro/retroarch-assets/master/xmb";
 
+/// Where Simple Icons' marks (CC0) are served, one SVG per slug, at a
+/// fixed release so a mark never changes under the cache.
+pub const MARKS_BASE: &str = "https://raw.githubusercontent.com/simple-icons/simple-icons/16.41.0/icons";
+
 /// Where platform pictures come from: RetroArch's icons
 /// ([`PLATFORM_ICONS_BASE`]), Wikidata's SPARQL endpoint (the logos'
-/// items) and Commons (a logo the systems table names by file).
+/// items), Commons (a logo the systems table names by file) and Simple
+/// Icons ([`MARKS_BASE`], the mark of a platform Commons has no logo of).
 #[derive(Debug, Clone, Copy)]
 pub struct IconSources<'a> {
     pub assets: &'a str,
     pub wikidata: &'a str,
     /// Where a Commons file is served by name (as Wikidata's P154 gives it).
     pub commons: &'a str,
+    pub marks: &'a str,
 }
 
 impl IconSources<'static> {
@@ -29,12 +35,13 @@ impl IconSources<'static> {
         assets: PLATFORM_ICONS_BASE,
         wikidata: crate::wikidata::ENDPOINT,
         commons: "https://commons.wikimedia.org/wiki/Special:FilePath/",
+        marks: MARKS_BASE,
     };
 }
 
 /// Bumped when the systems table's icons or logos change: the kept icons
 /// and `.missing` marks are then fetched again.
-const ICONS_REVISION: &str = "2";
+const ICONS_REVISION: &str = "3";
 
 /// romforge's own icon of a platform: system key, PNG.
 macro_rules! own {
@@ -66,9 +73,63 @@ const OWN_ICONS: &[(&str, &[u8])] = &[
     own!("ScummVM"),
 ];
 
+/// romforge's own line glyphs (CC0, drawn in code like uQ's icons), the
+/// logo of a platform with none on Commons and no Simple Icons mark.
+macro_rules! glyph {
+    ($key:literal, $kind:literal) => {
+        (
+            $crate::systems::key!($key),
+            include_bytes!(concat!("../../assets/platform-glyphs/", $kind, ".svg")).as_slice(),
+        )
+    };
+}
+const OWN_GLYPHS: &[(&str, &[u8])] = &[
+    glyph!("Arcade", "arcade"),
+    glyph!("MAME 2003-Plus", "arcade"),
+    glyph!("FBNeo", "arcade"),
+    glyph!("PC", "tower"),
+    glyph!("Enterprise 128", "computer"),
+    glyph!("ZX 81", "computer"),
+    glyph!("Odyssey2", "console"),
+    glyph!("Arcadia 2001", "console"),
+    glyph!("Super Cassette Vision", "console"),
+    glyph!("Super A'Can", "console"),
+    glyph!("Casio Loopy", "console"),
+    glyph!("V.Smile", "console"),
+    glyph!("Pocket Challenge V2", "handheld"),
+    glyph!("Game.com", "handheld"),
+    glyph!("Leapster", "handheld"),
+    glyph!("Adventure Vision", "handheld"),
+    glyph!("LeapPad", "tablet"),
+    glyph!("Palm OS", "tablet"),
+];
+
+/// The platforms romforge draws its own logo glyph for.
+pub fn own_glyph_keys() -> impl Iterator<Item = &'static str> {
+    OWN_GLYPHS.iter().map(|(k, _)| *k)
+}
+
 /// The platforms romforge draws its own icon for.
 pub fn own_icon_keys() -> impl Iterator<Item = &'static str> {
     OWN_ICONS.iter().map(|(k, _)| *k)
+}
+
+/// Whether `data` is an SVG document (a Simple Icons mark).
+fn is_svg(data: &[u8]) -> bool {
+    data.starts_with(b"<svg")
+}
+
+/// A Simple Icons mark, in its brand colour: its paths have no fill of
+/// their own, so the colour goes on the `<svg>`.
+fn mark(base: &str, (slug, colour): (&str, &str)) -> Result<Option<Vec<u8>>, Error> {
+    let Some(svg) = fetch::get_image(&format!("{base}/{}.svg", fetch::encode_segment(slug)))? else {
+        return Ok(None);
+    };
+    if !is_svg(&svg) || !colour.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(None);
+    }
+    let fill = format!("<svg fill=\"#{colour}\"");
+    Ok(Some([fill.as_bytes(), &svg[4..]].concat()))
 }
 
 /// The name of a platform's picture in RetroArch's icon themes.
@@ -93,9 +154,9 @@ fn renew(cache_dir: &Path) {
     let _ = save(&stamp, ICONS_REVISION.as_bytes());
 }
 
-/// The sidebar's platform icon styles: RetroArch's flat controllers
-/// (`flatui`, the default) or its consoles (`systematic`), or each
-/// platform's own logo from Wikidata (`logo`, a Commons file).
+/// The sidebar's platform icon styles: each platform's own logo (`logo`,
+/// the default: a Commons file, else its Simple Icons mark), or
+/// RetroArch's flat controllers (`flatui`) or its consoles (`systematic`).
 pub const PLATFORM_ICON_THEMES: &[&str] = &["flatui", "systematic", "logo"];
 
 /// Where a platform's icon of `theme` is kept, without its extension:
@@ -117,7 +178,7 @@ fn dotted(stem: &Path, ext: &str) -> PathBuf {
 
 /// The icon file kept for a platform, if any.
 fn kept_icon(stem: &Path) -> Option<PathBuf> {
-    ["png", "jpg", "webp"]
+    ["png", "jpg", "webp", "svg"]
         .iter()
         .map(|e| dotted(stem, e))
         .find(|p| p.exists())
@@ -161,7 +222,7 @@ pub fn platform_icons(
         let _ = save(&dotted(stem, "missing"), b"");
     };
     let mut keep = |system: &systems::System, stem: &Path, data: &[u8]| -> Result<(), Error> {
-        let Some(ext) = image_ext(data) else {
+        let Some(ext) = image_ext(data).or_else(|| is_svg(data).then_some("svg")) else {
             missing(stem);
             return Ok(());
         };
@@ -186,7 +247,8 @@ pub fn platform_icons(
         };
         for (system, stem) in &todo {
             // The table's own pick, else the first item (in the table's
-            // order) that has a logo.
+            // order) that has a logo, else the platform's Simple Icons mark,
+            // else romforge's own glyph.
             let url = if system.logo.is_empty() {
                 system
                     .wikidata
@@ -195,12 +257,22 @@ pub fn platform_icons(
             } else {
                 Some(format!("{}{}", from.commons, fetch::encode_segment(system.logo)))
             };
-            let Some(url) = url else {
-                missing(stem);
-                continue;
+            let mut got = match url {
+                Some(url) => {
+                    let sep = if url.contains('?') { '&' } else { '?' };
+                    fetch::get_image(&format!("{url}{sep}width=256"))
+                }
+                None => Ok(None),
             };
-            let sep = if url.contains('?') { '&' } else { '?' };
-            match fetch::get_image(&format!("{url}{sep}width=256")) {
+            if matches!(got, Ok(None)) && !system.mark.0.is_empty() {
+                got = mark(from.marks, system.mark);
+            }
+            if matches!(got, Ok(None))
+                && let Some((_, svg)) = OWN_GLYPHS.iter().find(|(k, _)| *k == system.key)
+            {
+                got = Ok(Some(svg.to_vec()));
+            }
+            match got {
                 Ok(Some(data)) => {
                     if let Err(e) = keep(system, stem, &data) {
                         first_error.get_or_insert(e);

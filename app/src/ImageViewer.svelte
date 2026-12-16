@@ -45,7 +45,6 @@
 <style>
   figure { margin: 0; }
   .close { position: fixed; top: 0.8rem; right: 0.8rem; }
-  figcaption { font-size: 0.72rem; color: var(--muted); padding: 0.2rem 0.1rem 0; line-height: 1.3; }
   .viewer { cursor: zoom-out; }
   .viewer figure { display: flex; flex-direction: column; align-items: center; }
   .viewer img { max-width: 92vw; max-height: 82vh; object-fit: contain; box-shadow: 0 8px 30px #0008; }

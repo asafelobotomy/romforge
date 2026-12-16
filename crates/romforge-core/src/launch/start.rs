@@ -236,7 +236,7 @@ pub(super) fn start(
             } else {
                 rom.clone()
             };
-            match env.core(core) {
+            match env.core_for(&ra, core) {
                 Some(_) if !lacks(&name, &mut why_not) => {}
                 Some(c) => {
                     let (config, mut prepare) = owned(&RETROARCH).unzip();
@@ -262,7 +262,10 @@ pub(super) fn start(
             }
         }
     } else if !system.cores.is_empty() {
-        why_not.push("RetroArch not found".into());
+        why_not.push(
+            env.steam_retroarch_why()
+                .unwrap_or_else(|| "RetroArch not found".into()),
+        );
     }
     if let Some(name) = emulator {
         let known = user_emulators(conn)?

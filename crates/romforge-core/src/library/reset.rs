@@ -7,51 +7,13 @@ use rusqlite::{Connection, params};
 
 use super::dat_import::forget_stale_serials;
 use crate::reset::{Done, Part, PartInfo, empty_dir, measure};
+use crate::settings::{key, row};
 use crate::{Error, Library, enrich, layout};
 
 /// The `settings` rows that are the owner's settings (the rest of the
 /// table is romforge's own bookkeeping: download validators, when lists
-/// were checked, where the RomForge folder was). Every key
-/// `settings::load` reads is here (a test reads its source to be sure).
-pub(crate) const SETTING_KEYS: &[&str] = &[
-    "source_dir",
-    "library_dir",
-    "keep_originals",
-    "in_place",
-    "staging_dir",
-    "bios_leave_in_place",
-    "screenscraper_dev_id",
-    "screenscraper_dev_password",
-    "screenscraper_user",
-    "screenscraper_password",
-    "steamgriddb_key",
-    "igdb_client_id",
-    "igdb_client_secret",
-    "show_empty_media",
-    "video_snaps",
-    "region_flags",
-    "scan_downloads",
-    "scan_imports",
-    "show_missing_versions",
-    "auto_identify",
-    "arcade_first",
-    "platform_icons",
-    "language",
-    "threads",
-    "list_age_days",
-    "save_copies",
-    "while_playing",
-    "start_fullscreen",
-    "attract_minutes",
-    "screensaver_minutes",
-    "music_dir",
-    "music_volume",
-    "music_shuffle",
-    "fs_details",
-    "fs_bookshelf",
-    "regions",
-    crate::themes::choice::KEY,
-];
+/// were checked, where the RomForge folder was).
+pub(crate) use crate::settings::key::OWNER as SETTING_KEYS;
 
 /// What Enrich (and the manual and Wikidata lookups) keep about games.
 const METADATA_TABLES: &[&str] = &[
@@ -71,7 +33,7 @@ const METADATA_TABLES: &[&str] = &[
 
 /// The `settings` rows saying which lists were checked or are in: gone
 /// with the DATs, so the next download fetches them again.
-const LIST_STAMPS: &[&str] = &["list:checked:%", "tosec:done:%"];
+const LIST_STAMPS: &[&str] = &[key::LIST_CHECKED, key::TOSEC_DONE];
 
 impl Library {
     /// What each part of Reset romforge holds now. Reads only.
@@ -153,13 +115,10 @@ impl Library {
         match part {
             Part::Settings => {
                 let tx = self.conn.transaction()?;
-                for key in SETTING_KEYS {
-                    tx.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+                for k in SETTING_KEYS {
+                    row::remove(&tx, k)?;
                 }
-                tx.execute(
-                    "DELETE FROM settings WHERE substr(key, 1, length(?1)) = ?1",
-                    [crate::emusettings::PREFIX],
-                )?;
+                row::remove_prefixed(&tx, key::EMU_PREFIX)?;
                 tx.commit()?;
             }
             Part::Library => {
@@ -188,8 +147,8 @@ impl Library {
                 tx.execute("DELETE FROM dats", [])?;
                 tx.execute("DELETE FROM serials", [])?;
                 tx.execute("DELETE FROM clone_groups", [])?;
-                for like in LIST_STAMPS {
-                    tx.execute("DELETE FROM settings WHERE key LIKE ?1", [like])?;
+                for prefix in LIST_STAMPS {
+                    row::remove_prefixed(&tx, prefix)?;
                 }
                 forget_stale_serials(&tx)?;
                 super::open::mark_needs_identify(&tx)?;
@@ -242,18 +201,10 @@ impl Library {
         Ok(match part {
             Part::Settings => {
                 let mut n = 0;
-                for key in SETTING_KEYS {
-                    n += self
-                        .conn
-                        .query_row("SELECT count(*) FROM settings WHERE key = ?1", [key], |r| {
-                            r.get::<_, u64>(0)
-                        })?;
+                for k in SETTING_KEYS {
+                    n += u64::from(row::get(&self.conn, k)?.is_some());
                 }
-                n + self.conn.query_row(
-                    "SELECT count(*) FROM settings WHERE substr(key, 1, length(?1)) = ?1",
-                    [crate::emusettings::PREFIX],
-                    |r| r.get::<_, u64>(0),
-                )?
+                n + row::count_prefixed(&self.conn, key::EMU_PREFIX)?
             }
             Part::Library => count("SELECT count(*) FROM files")?,
             Part::Dats => count("SELECT count(*) FROM dats")?,

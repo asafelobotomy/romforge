@@ -9,7 +9,11 @@
    `fixtures/`. Real DATs and dumps stay on the user's disk.
 4. **One table of systems** (`crates/romforge-core/src/systems/table.rs`) and **one
    table of copier headers** (`headers.rs`). Never a second detector or a
-   second list.
+   second list. The same goes for names shared across modules: the files
+   and folders romforge writes and the XDG folders are in `layout.rs`,
+   `settings` table keys in `settings/key.rs` (read and written through
+   `settings/row.rs`), URL host checks in `fetch/host.rs`, and uQ's
+   values in the vendored `uq_consts.rs`. Spell such a name there once.
 5. **No pile of docs, reports or scripts.** README (for users: short),
    GUIDE.md (the technical detail), PLAN.md and this file. Besides them,
    only the community files GitHub looks for (CODE_OF_CONDUCT.md,
@@ -32,7 +36,8 @@
    default settings or installers: ScummVM's `--dump-all-detection-entries`,
    `--detect` and `--version`, MAME's `-listxml`, `-version` and
    `-createconfig`, RPCS3's `--installfw`), the programs romforge runs are
-   `flatpak`, to start Flatpak emulators and to install emulators from
+   `flatpak`, to start Flatpak emulators, Steam Linux Runtime's `run`
+   script, to start Steam's RetroArch in its container (`launch/steam_ra.rs`), and to install emulators from
    Flathub when the user asks (`obtain/flathub.rs`), uQ's `uqctl osk
    show|hide`, to bring up uQ's on-screen keyboard for the fullscreen
    search (`uq/osk.rs`), and the antivirus
@@ -45,7 +50,9 @@
    or Delete on a flagged file does (`av/vault.rs`).
    In the Flatpak build every one of these programs is found in the host's
    system folders (`/run/host`) and started on the host with
-   `flatpak-spawn --host` (`host.rs`); nothing else leaves the sandbox.
+   `flatpak-spawn --host` (`host.rs`), a game's emulator below the
+   Flatpak's own `reaper` script when Steam started romforge (for Game
+   Mode); nothing else leaves the sandbox.
 8. **Matching is strict.** A match needs size + SHA1 or size + MD5. CRC32
    alone is only a candidate. Never fall back to a default system, never
    `LIMIT 1` over a hash that may belong to many games. A title the user

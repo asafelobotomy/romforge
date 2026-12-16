@@ -228,7 +228,7 @@
   .drop.over { border-color: var(--accent); background: var(--accent-bg); }
   .drop p { margin: 0 0 0.4rem; }
   .plan { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; }
-  .plan h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
+  .plan h3 { margin: 0 0 0.4rem; }
   .group { border-top: 1px solid var(--line); padding: 0.3rem 0; }
   .group summary { cursor: pointer; padding: 0.1rem 0; }
   .group > .item { display: block; margin-left: 1rem; }

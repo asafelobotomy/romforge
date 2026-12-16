@@ -5,6 +5,7 @@
   import BiosDialog from "./BiosDialog.svelte";
   import { planPlaces, summary } from "./biosCards.js";
   import { artSrc } from "./lib.js";
+  import { accents } from "./accents.svelte.js";
 
   // The BIOS page (milestone 20): what each system's emulators load, from
   // RetroBIOS's list, against the files in the RomForge folder's Bios/.
@@ -90,7 +91,7 @@
             {#if icons[s.key] && !failed.has(icons[s.key])}
               <img class="picon" class:logo={iconStyle === "logo"} src={artSrc(icons[s.key])} alt="" onerror={() => (failed = new Set(failed).add(icons[s.key]))} />
             {:else}
-              <span class="picon short">{s.key}</span>
+              <span class="pbadge" style:--maker={accents[s.key]} title={s.key}>{s.short ?? s.key}</span>
             {/if}
             <span class="name">{s.name}</span>
             {#if n.places}
@@ -116,7 +117,7 @@
   .card.lacking { border-left-color: var(--bad); }
   .picon { width: 3rem; height: 2.4rem; object-fit: contain; margin-bottom: 0.2rem; }
   .picon.logo { box-sizing: border-box; padding: 0.2rem 0.25rem; background: #f4f4f4; border-radius: var(--radius-control); }
-  .picon.short { display: grid; place-items: center; width: auto; min-width: 3rem; padding: 0 0.3rem; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  .card .pbadge { margin-bottom: 0.2rem; }
   .name { font-weight: 600; }
   .card .hint { margin: 0; font-size: 0.8rem; }
   .incoming { color: var(--accent); }

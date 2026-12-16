@@ -6,25 +6,34 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::uq_consts::paths;
+
 /// Bigger files are not read.
 pub const MAX_BYTES: u64 = 64 * 1024;
 
 /// uQ's state folder (`$XDG_STATE_HOME/uq`, else `~/.local/state/uq`),
 /// whether or not it exists.
 pub fn dir() -> Option<PathBuf> {
-    crate::uq_consts::paths::uq_dir()
+    paths::uq_dir()
+}
+
+/// One of uQ's paths ([`paths`], under the state folder) as it is under
+/// [`dir`].
+fn in_uq_dir(under_state: &'static str) -> &'static Path {
+    let p = Path::new(under_state);
+    p.strip_prefix(paths::UQ_DIR).unwrap_or(p)
 }
 
 /// Whether a change at `path`, seen by a watch on [`dir`], may be the
 /// tokens'.
 pub fn touches_tokens(dir: &Path, path: &Path) -> bool {
-    path.starts_with(dir.join("theme"))
+    path.starts_with(dir.join(in_uq_dir(paths::THEME_DIR)))
 }
 
 /// `tokens.json`'s text in `dir`, or none without uQ, for a file that
 /// can't be read, isn't UTF-8 or is over [`MAX_BYTES`].
 pub fn read_in(dir: &Path) -> Option<String> {
-    let path = dir.join("theme/tokens.json");
+    let path = dir.join(in_uq_dir(paths::TOKENS));
     let meta = std::fs::metadata(&path).ok()?;
     if !meta.is_file() || meta.len() > MAX_BYTES {
         return None;

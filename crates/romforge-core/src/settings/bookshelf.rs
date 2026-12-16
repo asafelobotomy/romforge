@@ -5,7 +5,7 @@
 //! those played lately under it if wanted. Kept
 //! in Settings → Display, or changed in the mode's Start → Bookshelf.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 
 use super::details::{Choice, choices};
 use crate::Error;
@@ -119,12 +119,10 @@ impl Bookshelf {
 }
 
 /// The `settings` row it is kept in, as JSON.
-const KEY: &str = "fs_bookshelf";
+const KEY: &str = super::key::FS_BOOKSHELF;
 
 pub(super) fn load(conn: &Connection) -> Result<Bookshelf, Error> {
-    let row: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [KEY], |r| r.get(0))
-        .optional()?;
+    let row: Option<String> = super::row::get(conn, KEY)?;
     Ok(row
         .and_then(|v| serde_json::from_str::<Bookshelf>(&v).ok())
         .unwrap_or_default()
@@ -135,11 +133,7 @@ pub(super) fn load(conn: &Connection) -> Result<Bookshelf, Error> {
 pub fn save_bookshelf(conn: &Connection, b: &Bookshelf) -> Result<Bookshelf, Error> {
     let b = b.cleaned();
     let json = serde_json::to_string(&b).map_err(|e| Error::Settings(e.to_string()))?;
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![KEY, json],
-    )?;
+    super::row::set(conn, KEY, &json)?;
     Ok(b)
 }
 

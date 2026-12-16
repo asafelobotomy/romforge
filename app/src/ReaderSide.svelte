@@ -85,9 +85,6 @@
 
 <style>
   .side { width: 19rem; flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding-left: 0.6rem; overflow-y: auto; }
-  .tabs { display: flex; gap: 0.2rem; border-bottom: 1px solid var(--line); margin-bottom: 0.4rem; }
-  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 0.3rem 0.5rem; }
-  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
   ul { list-style: none; margin: 0; padding: 0; }
   li { padding: 0.45rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.3rem; }
   li.on { background: var(--accent-bg); }

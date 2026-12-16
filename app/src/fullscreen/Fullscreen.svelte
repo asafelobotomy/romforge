@@ -29,6 +29,7 @@
   import { marks, loadMarks, isFavourite, toggleFavourite } from "./marks.svelte.js";
   import { listen } from "@tauri-apps/api/event";
   import "./fullscreen.css";
+  import { accents, loadAccents } from "../accents.svelte.js";
 
   // romforge's fullscreen mode (stage 2): the platforms along the top, a
   // platform's games below with the focused one's facts beside them, a
@@ -127,8 +128,7 @@
     if (layout !== "bookshelf" || screen !== "home") boxOpen = false;
   });
   // The platforms' colours (as the splashes'), for boxes without art.
-  let accents = $state({});
-  invoke("all_systems").then((all) => (accents = Object.fromEntries(all.map((s) => [s.key, s.accent]))), () => {});
+  loadAccents();
   const act = {
     themes: () => theme.view,
     details: () => shown,

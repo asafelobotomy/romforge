@@ -75,7 +75,7 @@
 <style>
   .dialog.tall { width: min(68rem, calc(100vw - 2rem)); }
   .emu { border-top: 1px solid var(--line); padding: 0.5rem 0; }
-  .emu h3 { font-size: 0.95rem; margin: 0; }
+  .emu h3 { margin: 0; }
   .emu .hint { margin: 0.15rem 0 0.35rem; }
   table { width: 100%; }
   .good, .accepted { color: var(--ok); }

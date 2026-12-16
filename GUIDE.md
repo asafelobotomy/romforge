@@ -330,7 +330,7 @@ romforge-cli launch "Silent Hill" -e duckstation
 romforge-cli emulator add bsnes --system SNES --program bsnes --args "--fullscreen {rom}"
 ```
 
-RetroArch (on `PATH` or the Flatpak) with the system's first installed core,
+RetroArch (on `PATH`, the Flatpak, or Steam's; below) with the system's first installed core,
 else a known standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP,
 Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, DOSBox Staging,
 DOSBox-X, ScummVM, MAME; `PATH` or Flatpak). A Flatpak emulator is given
@@ -340,6 +340,24 @@ emulator up from it (its config there) or passes it its BIOS folder
 (`-rompath`, `--extrapath`, …: only when `Bios/<emulator>/` holds a file,
 so an empty one never overrides the emulator's own paths). An emulator you
 add gets `{bios}` as `Bios/<its name>/`.
+
+**Steam's RetroArch** (app 1118310, `steamapps/common/RetroArch/` in any
+library `libraryfolders.vdf` lists) is RetroArch's last choice, after
+`PATH`, the Flatpak and `~/Applications`. It is built for Steam Linux
+Runtime 3.0 ("sniper", app 1628350), so romforge starts it in that
+container with the runtime's `run` script, as Valve documents for running
+outside Steam (`SteamLinuxRuntime_sniper/run -- retroarch -L <core> <game>`;
+`steam::apps`, `launch/steam_ra.rs`). The container shares the home
+folder; the game's folder, the RomForge folder and RetroArch's own are
+shared for the run through `STEAM_COMPAT_MOUNTS` (added to any you set).
+Its `/usr` is the runtime's, so cores from the host's `/usr/lib/libretro`
+aren't offered to it; Steam's cores (`RetroArch/cores/`, its DLC) and
+`~/.config/retroarch/cores` are, and Steam's cores are offered to any
+other RetroArch too. Steam needn't be running: RetroArch only logs that
+its Steam features (mist) didn't start. Without the runtime, a game that
+only RetroArch could start says to install it from Steam
+(`steam://install/1628350`) or to install RetroArch from Flathub. Not yet
+checked on a real Steam install.
 Each known emulator is started straight into the game and set to quit
 when the game ends, so quitting brings you back to romforge, windowed or
 fullscreen: DuckStation and PCSX2 in batch mode, Dolphin in batch mode,
@@ -1285,15 +1303,22 @@ candidates, files matched on another platform, and patches paired with no
 game. Search works through them.
 
 The sidebar shows each platform's icon (its name under it, wrapped, in
-bold), fetched once into the cache; Settings → Display picks **Controller
-icons** (the default) or **System icons** from RetroArch's own icon sets,
-or **Platform logos** from Wikidata (Wikimedia Commons, on a light tile).
-Controller icons cover fewer platforms: the rest show romforge's own
-icon in the same style where it has one
-(`crates/romforge-core/assets/platform-icons/`), else their system icon. A logo is the Commons file the systems table names (where Wikidata
-has none, or several), else the first of the platform's Wikidata items
-that has one. A platform without one keeps a coloured badge. When the
-table's icons or logos change, the kept ones are fetched again.
+bold), fetched once into the cache; Settings → Display picks **Platform
+logos** (the default, on a light tile), or **Controller icons** or
+**System icons** from RetroArch's own icon sets. A logo is the real one
+where it can be: the Commons file the systems table names (where
+Wikidata has none, or several), else the first of the platform's
+Wikidata items that has one. Where Commons has none, the platform's
+Simple Icons mark (CC0, the maker's or the product's mark, in its brand
+colour, from a pinned release) stands in, as the table's `mark` names
+it; where neither has one, romforge's own line glyph (arcade cabinet,
+computer, PC tower, console, handheld or tablet;
+`crates/romforge-core/assets/platform-glyphs/`, CC0, drawn in code in
+the style of uQ's icons). Controller icons cover fewer platforms: the
+rest show romforge's own icon in the same style where it has one
+(`crates/romforge-core/assets/platform-icons/`), else their system icon.
+A platform without any keeps a coloured badge. When the table's icons or
+logos change, the kept ones are fetched again.
 DATs, BIOS and Organize are at the foot of the platform list.
 
 **Search** (toolbar, or `romforge-cli search queue|find|name|forget|wikidata`)
@@ -1437,7 +1462,9 @@ romforge-cli databases remove launchbox --yes
 **Development** groups what is known into Studios, Credits, Release and
 Identification (status, DATs, Wikidata item), leaving out anything empty.
 Studios and people Wikidata names are cards with the studio's logo or the
-person's photo from Wikimedia Commons (fetched by Enrich as small
+person's photo from Wikimedia Commons (a studio never shows a photo: a
+company's main picture on Wikidata is its headquarters or a product, so
+one without a logo shows its initials) (fetched by Enrich as small
 thumbnails, kept with the art; each links to its Commons page for its
 author and licence, and the card to the Wikidata item).
 
@@ -1723,20 +1750,42 @@ process) or by Steam's command pipe having a reader (`~/.steam/steam.pipe`,
 the Flatpak Steam's under `~/.var/app/com.valvesoftware.Steam`): it is
 opened for writing without waiting, which fails when no one reads it, and
 nothing is written. Inside romforge's Flatpak `/proc` shows only the
-sandbox, so the pipe is what sees Steam there.
+sandbox, so the pipe is what sees Steam there; `--filesystem=home` doesn't
+reach other apps' `~/.var/app` folders, so the manifest also grants
+`~/.var/app/com.valvesoftware.Steam`. Checked against a real Flatpak Steam
+(2026-12): the `steam` process holds the pipe open for reading while it
+runs, and both signs go within 0.1 s of Steam stopping; the pipe gets its
+reader a few seconds after Steam starts, so from the Flatpak a Steam that
+has only just started can look stopped. `steam.pid` and `registry.vdf`'s
+`SteamPID` are not used: both stay behind after Steam stops, and the
+Flatpak Steam's pid is its sandbox's (on the host, another process's).
 
 What the shortcut starts (`steam/start.rs`): in romforge's Flatpak,
 `/usr/bin/flatpak` with `run <FLATPAK_ID> --fullscreen` (Steam can't
 start a program inside the sandbox); as an AppImage, `$APPIMAGE`; else the
-app. From the Flatpak, Settings → Steam and `steam status`/`add` also say
-that Game Mode may not show its emulators. gamescope gives a window the
+app.
+
+**Game Mode and the Flatpak's emulators.** gamescope gives a window the
 focus by its Steam app id, which it reads from the process's cgroup
-(`app-steam-app<id>-<pid>.scope`) or its `reaper SteamLaunch AppId=<id>`
-ancestor (`src/Utils/Process.cpp`, `steamcompmgr.cpp`); an emulator
-started through `flatpak-spawn --host` is a child of
-`flatpak-session-helper`, with neither, so Steam's game (romforge's
-window) keeps the focus. The AppImage and native installs start emulators
-as their own children, which carry the id.
+(`app-steam-app<id>-<pid>.scope`) or from an ancestor named `reaper` with
+`SteamLaunch AppId=<id>` in its arguments (`src/Utils/Process.cpp`,
+`steamcompmgr.cpp`). The AppImage and native installs start emulators as
+their own children, below Steam's reaper. An emulator the Flatpak starts
+through `flatpak-spawn --host` is a child of `flatpak-session-helper`,
+with neither, so romforge's own window would keep the focus. So when
+Steam started romforge (`SteamGameId`, for a non-Steam shortcut the
+64-bit game id with the app id in its upper half, else `SteamAppId`),
+`host::wrap_game` starts the game's emulator on the host as
+`<app-path>/libexec/romforge/reaper SteamLaunch AppId=<id> -- emulator…`
+(`app-path` from `/.flatpak-info`). That reaper is a shell script the
+Flatpak ships (in its manifest): the kernel names a script's process
+after the script, it stays the emulator's parent, passes on TERM, INT,
+HUP, QUIT, USR1 and USR2 and exits with the emulator's status. A cgroup
+scope wouldn't do: a Flatpak emulator's `flatpak run` moves itself into
+its own `app-flatpak-…` scope, while the reaper stays its ancestor. The
+Flatpak CI job runs the reaper from inside the sandbox through
+`flatpak-spawn --host` and checks the process name and arguments
+gamescope reads.
 
 **Game Mode's window.** gamescope's own Wayland socket has no
 `wl_subcompositor`, and a GTK window there draws nothing; its Xwayland
@@ -1748,8 +1797,8 @@ uses too).
 
 **On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
 romforge looks; Flatpak emulators from Discover are found as Flatpaks.
-Steam's RetroArch (`steamapps/common/RetroArch`) needs Steam's Linux
-runtime to start, so romforge doesn't use it. The Flatpak can read SD cards
+Steam's RetroArch (`steamapps/common/RetroArch`) is started in Steam's
+Linux runtime when Steam has it ([Launch](#launch)). The Flatpak can read SD cards
 and USB drives (`--filesystem=/run/media`, where SteamOS mounts them).
 
 ## On the uQ desktop
@@ -1920,8 +1969,9 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   `dat`, `fetch`, `organize`, `cleanup`, `enrich`, `disc`, `launch`, `view`,
   `search`, `suggest`, `names`, `titles`, `ident`, `patch`, `wikidata`,
   `extdb`, `artsources`, `home` (the RomForge folder), `layout` (every
-  file and folder name romforge writes), `scummvm`, `patcher` (patched
-  copies), `vcdiff` (xdelta's extras), `settings`, `report`, `db` (schema
+  file and folder name romforge writes, and the XDG folders), `scummvm`, `patcher` (patched
+  copies), `vcdiff` (xdelta's extras), `settings` (`settings::key`: every
+  key of the `settings` table), `report`, `db` (schema
   and migrations), `library` (the `Library` methods the shells call),
   `job` and `parallel` (long jobs: progress, stop, threads), `thumbs`
   (picture-view thumbnails), `firmware` (BIOS files), `manual` (manuals
@@ -1979,11 +2029,14 @@ Settings → Credits. The sidebar's controller and system icons are
 libretro team and contributors,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and its
 platform logos come from Wikimedia Commons through Wikidata (each under
-its own Commons terms; many are trademarks); all downloaded by the app,
-never shipped. The Steam and GOG badges (`app/src/StoreBadges.svelte`)
-are [Simple Icons](https://simpleicons.org)' marks (CC0, release
-16.41.0), trademarks of Valve and CD PROJEKT, shown only to say where a
-game is sold. Arcade games' pictures, videos, facts and manuals:
+its own Commons terms; many are trademarks), else from
+[Simple Icons](https://simpleicons.org)
+([CC0](https://creativecommons.org/publicdomain/zero/1.0/); the marks
+are their owners' trademarks); all downloaded by the app, never shipped.
+The Steam and GOG badges (`app/src/StoreBadges.svelte`) are Simple
+Icons' marks too (CC0, release 16.41.0), trademarks of Valve and CD
+PROJEKT, shown only to say where a game is sold.
+romforge's own platform glyphs, for platforms with neither, are CC0. Arcade games' pictures, videos, facts and manuals:
 scraping using the [Arcade Database](https://adb.arcadeitalia.net) by
 motoschifo, with its history text © arcade-history.com; GameCube, Wii,
 Wii U, DS and 3DS covers and labels from [GameTDB](https://www.gametdb.com); both

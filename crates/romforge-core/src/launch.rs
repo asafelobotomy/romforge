@@ -47,8 +47,12 @@ mod tools;
 pub use tools::*;
 mod command;
 use command::command;
+mod fill;
 mod flatpak;
 mod gamemode;
+mod steam_ra;
+pub(crate) use fill::Vars;
+use fill::fill;
 
 /// How a program is started.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -58,6 +62,9 @@ pub enum Runner {
     /// `flatpak run <id>`; `command`: the app's own command, from its
     /// `metadata` (for setting its environment, [`command`]).
     Flatpak { id: String, command: Option<String> },
+    /// Steam's RetroArch, through its runtime's `run` script
+    /// (`launch/steam_ra.rs`).
+    SteamRuntime { run: PathBuf, program: PathBuf },
 }
 
 /// What [`plan`] decided: run `program` with `args`.
@@ -128,6 +135,8 @@ pub struct Env {
     /// The user's home and XDG folders, where RPCS3, Cemu and xemu keep the
     /// game data romforge's config points at.
     pub user: Option<existing::UserDirs>,
+    /// Steam's RetroArch, when Steam has it (`launch/steam_ra.rs`).
+    pub steam_retroarch: Option<crate::steam::apps::SteamRetroArch>,
 }
 
 /// How an emulator is started, as set in Emulator Settings.
@@ -150,15 +159,8 @@ impl Env {
     pub fn detect() -> Self {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let path = crate::host::path_dirs();
-        // XDG's folders where they are moved, else under the home folder.
-        let xdg = |var: &str, under_home: &str| {
-            std::env::var_os(var)
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .or_else(|| home.as_ref().map(|h| h.join(under_home)))
-        };
         let mut core_dirs = Vec::new();
-        core_dirs.extend(xdg("XDG_CONFIG_HOME", ".config").map(|c| c.join("retroarch/cores")));
+        core_dirs.extend(crate::layout::XDG_CONFIG.dir().map(|c| c.join("retroarch/cores")));
         if let Some(h) = &home {
             core_dirs.push(h.join(format!(".var/app/{RETROARCH_FLATPAK}/config/retroarch/cores")));
         }
@@ -175,14 +177,18 @@ impl Env {
         let user_flatpak = std::env::var_os("FLATPAK_USER_DIR")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
-            .or_else(|| xdg("XDG_DATA_HOME", ".local/share").map(|d| d.join("flatpak")));
+            .or_else(|| crate::layout::XDG_DATA.dir().map(|d| d.join("flatpak")));
         flatpak_dirs.extend(user_flatpak.map(|d| d.join("app")));
+        let steam_retroarch = crate::steam::apps::retroarch();
+        // Steam's cores last: a core bought there runs in any RetroArch.
+        core_dirs.extend(steam_retroarch.as_ref().and_then(|s| s.cores()));
         Env {
             path,
             core_dirs,
             flatpak_dirs,
             emulator_dirs: home.iter().map(|h| h.join("Applications")).collect(),
             user: existing::UserDirs::detect(),
+            steam_retroarch,
             ..Env::default()
         }
     }
@@ -245,6 +251,7 @@ impl Env {
             .or_else(|| self.flatpak(e))
             .or_else(|| self.in_emulator_dirs(e).map(Runner::Program))
             .or_else(|| self.others_flatpak(e))
+            .or_else(|| self.steam_runtime(e))
     }
 
     /// One of `e`'s programs, else its newest-named AppImage, in the first
@@ -281,65 +288,6 @@ pub(crate) fn is_executable(p: &Path) -> bool {
     {
         p.is_file()
     }
-}
-
-/// What an emulator's arguments are filled with.
-pub(crate) struct Vars<'a> {
-    pub rom: &'a Path,
-    /// An arcade game's DAT name, else the file's stem.
-    pub set: &'a str,
-    pub core: Option<&'a Path>,
-    /// romforge's config folder for the emulator, if it writes one.
-    pub config: Option<&'a Path>,
-    /// Its folder in the RomForge folder's `Bios/`: for a known emulator
-    /// only when it holds a file (its `bios` flags come with it).
-    pub bios: Option<&'a Path>,
-    /// The game's system (its key).
-    pub system: &'a str,
-}
-
-/// An emulator's arguments for a game: `{rom}` the file, `{dir}` its
-/// folder, `{set}` the set's name, `{core}` the RetroArch core, `{config}`
-/// romforge's config folder, `{bios}` its BIOS folder, `{system}` the
-/// system. One pass: a value that
-/// itself holds a placeholder's text (a ROM named `{set}.zip`) stays as it is.
-fn fill(args: &[impl AsRef<str>], v: &Vars) -> Vec<String> {
-    let rom = v.rom.to_string_lossy();
-    let dir = v.rom.parent().unwrap_or(Path::new(".")).to_string_lossy();
-    let core = v.core.map(|c| c.to_string_lossy()).unwrap_or_default();
-    let config = v.config.map(|c| c.to_string_lossy()).unwrap_or_default();
-    let bios = v.bios.map(|c| c.to_string_lossy()).unwrap_or_default();
-    let vars: [(&str, &str); 7] = [
-        ("{rom}", &rom),
-        ("{dir}", &dir),
-        ("{set}", v.set),
-        ("{core}", &core),
-        ("{config}", &config),
-        ("{bios}", &bios),
-        ("{system}", v.system),
-    ];
-    args.iter()
-        .map(|a| {
-            let mut rest = a.as_ref();
-            let mut out = String::with_capacity(rest.len());
-            while let Some(i) = rest.find('{') {
-                out.push_str(&rest[..i]);
-                rest = &rest[i..];
-                match vars.iter().find(|(k, _)| rest.starts_with(k)) {
-                    Some((k, value)) => {
-                        out.push_str(value);
-                        rest = &rest[k.len()..];
-                    }
-                    None => {
-                        out.push('{');
-                        rest = &rest[1..];
-                    }
-                }
-            }
-            out.push_str(rest);
-            out
-        })
-        .collect()
 }
 
 /// A known emulator's whole command line: its fullscreen flags (unless set

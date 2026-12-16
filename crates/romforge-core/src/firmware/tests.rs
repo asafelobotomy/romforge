@@ -355,6 +355,7 @@ fn a_badge_for_a_system_whose_first_installed_emulator_lacks_a_file() {
     let s = |key: &'static str, emulators| SystemFirmware {
         key,
         name: key,
+        short: key.into(),
         emulators,
     };
     let systems = vec![

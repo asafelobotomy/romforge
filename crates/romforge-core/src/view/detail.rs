@@ -19,14 +19,30 @@ fn credits(conn: &Connection, system_id: i64, titles: &[&str]) -> Result<Vec<Cre
         let mut out: Vec<Credit> = stmt
             .query_map(params![system_id, title], |r| {
                 let url: Option<String> = r.get(5)?;
+                let role: String = r.get(0)?;
+                let kind: Option<String> = r.get(4)?;
+                // A studio shows its logo or nothing: a company's main
+                // picture on Wikidata (P18) is its headquarters or a
+                // product, never the studio itself.
+                let studio = matches!(role.as_str(), "developer" | "publisher");
+                if studio && kind.as_deref() != Some("logo") {
+                    return Ok(Credit {
+                        role,
+                        name: r.get(1)?,
+                        qid: r.get(2)?,
+                        picture: None,
+                        kind: None,
+                        source: None,
+                    });
+                }
                 Ok(Credit {
-                    role: r.get(0)?,
+                    role,
                     name: r.get(1)?,
                     qid: r.get(2)?,
                     picture: r
                         .get::<_, Option<String>>(3)?
                         .filter(|p| std::path::Path::new(p).exists()),
-                    kind: r.get(4)?,
+                    kind,
                     source: url.and_then(|u| {
                         let file = u.rsplit_once("Special:FilePath/")?.1;
                         Some(format!("https://commons.wikimedia.org/wiki/File:{file}"))
@@ -321,4 +337,28 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         series,
         stores,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_studio_shows_its_logo_never_a_photo() {
+        let conn = crate::db::open_in_memory().unwrap();
+        conn.execute_batch(
+            "INSERT INTO credits (system_id, title, field, qid, label) VALUES
+               (1, 'G', 'developer', 'Q1', 'Hq Studio'),
+               (1, 'G', 'publisher', 'Q2', 'Logo Co'),
+               (1, 'G', 'composer', 'Q3', 'A Person');
+             INSERT INTO wikidata_pictures (qid, url, kind, path, checked_at) VALUES
+               ('Q1', 'u1', 'photo', 'Cargo.toml', ''),
+               ('Q2', 'u2', 'logo', 'Cargo.toml', ''),
+               ('Q3', 'u3', 'photo', 'Cargo.toml', '');",
+        )
+        .unwrap();
+        let cs = super::credits(&conn, 1, &["G"]).unwrap();
+        let pic = |q: &str| cs.iter().find(|c| c.qid == q).unwrap().picture.is_some();
+        assert!(!pic("Q1"), "a building is not a studio's picture");
+        assert!(pic("Q2"));
+        assert!(pic("Q3"), "people keep their photo");
+    }
 }

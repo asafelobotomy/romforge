@@ -2,6 +2,7 @@
   import SortButton from "./SortButton.svelte";
   import StoreBadges from "./StoreBadges.svelte";
   import { artSrc } from "./lib.js";
+  import { accents } from "./accents.svelte.js";
   import { listLabel } from "./listLabel.js";
   import { markOf } from "./labels.js";
 
@@ -24,6 +25,7 @@
     statusLabel,
     regionFlags = true,
     icons = {},
+    platforms = [],
     iconStyle = "",
     sort = $bindable(),
     scroll = true,
@@ -53,7 +55,8 @@
     if (!platformCol || r.head || !r.main || !r.system) return null;
     const path = icons[r.system];
     if (path && !failed.has(path)) return { path, src: artSrc(path), name: r.system_name || r.system };
-    return { path: null, src: null, name: r.system_name || r.system, short: r.system };
+    const p = platforms?.find((x) => x.system === r.system);
+    return { path: null, src: null, name: r.system_name || r.system, short: p?.short ?? r.system };
   }
 </script>
 
@@ -93,7 +96,7 @@
               {#if plat?.src}
                 <img class="plogo" class:logo={iconStyle === "logo"} src={plat.src} alt={plat.name} onerror={() => (failed = new Set(failed).add(plat.path))} />
               {:else if plat?.short}
-                <span class="pbadge">{plat.short}</span>
+                <span class="pbadge small" style:--maker={accents[r.system]}>{plat.short}</span>
               {/if}
             </span>
           {/if}
@@ -113,7 +116,7 @@
 <style>
   .table.scroll { flex: 1; overflow-y: auto; }
   .thead, .tr { display: grid; grid-template-columns: minmax(0, 1fr) 2.8rem repeat(5, 2.4rem); align-items: center; gap: 0.25rem; padding: 0.3rem 0.6rem; }
-  .allsys .thead, .allsys .tr { grid-template-columns: minmax(0, 1fr) 1.6rem 2.8rem repeat(5, 2.4rem); }
+  .allsys .thead, .allsys .tr { grid-template-columns: minmax(0, 1fr) 2.4rem 2.8rem repeat(5, 2.4rem); }
   .yr { color: var(--muted); font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
   .thead { position: sticky; top: 0; background: var(--panel); font-size: 0.75rem; color: var(--muted); border-bottom: 1px solid var(--line); text-align: left; z-index: 2; }
   .trow { position: relative; text-align: left; }
@@ -125,14 +128,13 @@
   .title, .tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title.withstores { display: flex; align-items: center; gap: 0.4rem; }
   .tname { min-width: 0; }
-  .tr .title { padding-left: 0.7rem; }
+  .tr .title, .thead > :first-child { padding-left: 0.7rem; }
   .tr.version .title { padding-left: 1.8rem; }
   .tr.cat .title { color: var(--muted); font-size: 0.85rem; font-weight: 600; padding-left: 0; }
   .tr.missing .title { font-style: italic; color: var(--muted); }
   .plat { display: grid; place-items: center; min-width: 0; }
   .plogo { width: 1.35rem; height: 1.35rem; object-fit: contain; }
   .plogo.logo { padding: 1px; background: #f4f4f4; border-radius: var(--radius-tiny); box-sizing: border-box; }
-  .pbadge { font-size: 0.55rem; font-weight: 700; color: var(--muted); letter-spacing: -0.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .nver { color: var(--muted); font-size: 0.8rem; }
   .ind { text-align: center; color: var(--muted); }
   .ind.yes, .ind.verified { color: var(--ok); }
