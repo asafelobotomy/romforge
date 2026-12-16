@@ -59,11 +59,42 @@
 :root[data-uq-variant="dark"] { color-scheme: dark; }
 body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); background: var(--bg); }
 :root[data-uq-variant] body { font-family: var(--uq-font-ui), system-ui, sans-serif; }
-.app button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.25rem 0.75rem; cursor: pointer; }
+.app button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.75rem; cursor: pointer; }
 .app button:disabled { opacity: 0.45; cursor: default; }
 .app input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.5rem; }
+/* Drop-downs and text boxes look like the fields. :where() keeps these
+   weaker than a component's own rules (a smaller drop-down, say). */
+.app :where(select, textarea) { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.5rem; }
+.app :where(select) { padding-right: 0.3rem; cursor: pointer; }
+.app :where(select, textarea):disabled { opacity: 0.55; cursor: default; }
+/* Ticks, radio dots and sliders in the theme's accent, not the browser's blue. */
+.app :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--accent); padding: 0; }
+/* Tabs: the same row everywhere (Details, Settings, Emulator Settings, Saves,
+   the manual reader): muted labels, the picked one underlined in the accent. */
+.app .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); margin: 0.25rem 0 0.75rem; }
+.app .tabs > button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 0.35rem 0.7rem; color: var(--muted); }
+.app .tabs > button:hover:not(:disabled) { color: var(--text); }
+.app .tabs > button.active { color: var(--text); border-bottom-color: var(--accent); }
+/* A button that throws something away. */
+.app button.danger { color: var(--bad); border-color: var(--bad); }
+/* Words under a picture. */
+.app :where(figcaption) { font-size: 0.75rem; color: var(--muted); padding: 0.2rem 0.1rem 0; line-height: 1.3; }
+/* A platform without a picture: its short name on its maker's colour
+   (the sidebar, the list's platform column and the BIOS cards). */
+.app .pbadge { display: grid; place-items: center; box-sizing: border-box; width: 3rem; height: 2.4rem; padding: 0 0.2rem; border-radius: var(--radius-control); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; text-align: center; color: white; background: #6b7078; overflow: hidden; }
+.app .pbadge.small { display: block; line-height: 1.35rem; width: 100%; height: 1.35rem; padding: 0 0.2rem; font-size: 0.55rem; letter-spacing: 0; white-space: nowrap; text-overflow: ellipsis; border-radius: var(--radius-tiny); }
+.app .pbadge[data-maker="Nintendo"] { background: #c62828; }
+.app .pbadge[data-maker="Sega"] { background: #1e5bb8; }
+.app .pbadge[data-maker="Sony"] { background: #3d3d48; }
+.app .pbadge[data-maker="Atari"] { background: #b25d00; }
+.app .pbadge[data-maker="NEC"] { background: #6a3fb5; }
+.app .pbadge[data-maker="SNK"] { background: #2b7a5a; }
+.app .pbadge[data-maker="Microsoft"] { background: #3b8a2e; }
+.app .pbadge[data-maker="Commodore"] { background: #4a6a8a; }
+/* A small rounded label (counts, "BIOS"). */
+.app .pill { display: inline-block; padding: 0 0.45rem; border-radius: 999px; font-size: 0.75rem; }
 .app h2 { font-size: 1rem; margin: 0 0 0.25rem; }
-.app h3 { font-size: 0.9rem; margin: 1rem 0 0.25rem; color: var(--muted); font-weight: 600; }
+.app h3 { font-size: 0.95rem; margin: 1rem 0 0.25rem; color: var(--muted); font-weight: 600; }
 .app .spacer { flex: 1; }
 .app .sys { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 .app .facts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0; align-content: start; font-size: 0.9rem; }
@@ -116,6 +147,8 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .dialog.tall { display: flex; flex-direction: column; overflow: hidden; width: min(56rem, calc(100vw - 2rem)); height: min(46rem, calc(100vh - 2rem)); }
 .app .dialog.tall > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -1.5rem; padding: 0 1.5rem; }
 .app .dialog.tall > .actions { flex: none; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+/* The tab row already draws a line: the first setting under it needs none. */
+.app .dialog.tall > .body > .setting:first-child { border-top: none; }
 .app .search-dialog { width: min(64rem, calc(100vw - 2rem)); }
 .app .ctitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .badge.by_you, .app .badge.derivative, .app .badge.detected { color: var(--accent); }

@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use crate::Error;
 
+pub mod apps;
 pub mod find;
 mod remove;
 mod start;

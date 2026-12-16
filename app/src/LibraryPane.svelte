@@ -70,7 +70,7 @@
   {:else if listMode !== "list"}
     <PictureGrid bind:this={table} {rows} mode={listMode} {selected} {picked} {isOpen} {open} {toggle} {statusLabel} {regionFlags} />
   {:else}
-    <GameTable bind:this={table} {rows} {selected} {picked} platformCol={platform === "*"} {isOpen} {toggle} {open} {statusLabel} {regionFlags} {icons} {iconStyle} bind:sort={listSort} />
+    <GameTable bind:this={table} {rows} {selected} {picked} platformCol={platform === "*"} {isOpen} {toggle} {open} {statusLabel} {regionFlags} {icons} {iconStyle} platforms={lib.platforms} bind:sort={listSort} />
   {/if}
   {#if lib.rows.length}
     <p class="foot">

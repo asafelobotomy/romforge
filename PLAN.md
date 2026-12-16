@@ -1410,8 +1410,9 @@ themes. Researched online the same day (sources below); decided:
    template for the user (SRM's configset), the pipe check and Game Mode
    window on a real Deck, Flatpak romforge's emulators in Game Mode on a
    real Deck (the reaper stand-in; that `SteamGameId` carries the
-   shortcut's app id), Steam's RetroArch (needs
-   Steam's runtime).
+   shortcut's app id). Steam's RetroArch now starts in
+   Steam's sniper runtime (`run --`), not yet tried on a real Steam
+   install.
 
 Not yet sourced: video snaps (no current art source has videos;
 ScreenScraper does, keyed, so later as an art source); RetroAchievements
