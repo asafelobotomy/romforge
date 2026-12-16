@@ -1,6 +1,7 @@
 <script>
   import { artSrc } from "./lib.js";
   import { iconSvg } from "./facts.js";
+  import { accents, loadAccents } from "./accents.svelte.js";
   import UiIcon from "./UiIcon.svelte";
 
   // The platforms down the left (all games, each platform, the
@@ -10,6 +11,7 @@
   // keeps its badge, also after the next load (no retry, no flicker).
   // `needs`: systems whose emulator lacks a required BIOS file.
   let { lib, games, view, platform = $bindable(), icons, iconStyle, show, needs = [] } = $props();
+  loadAccents();
   let lacking = $derived(new Map(needs.map((n) => [n.system, n.emulator])));
   let failed = $state(new Set());
 </script>
@@ -30,7 +32,7 @@
       {:else if icons[p.system] && !failed.has(icons[p.system])}
         <img class="picon" class:logo={iconStyle === "logo"} src={artSrc(icons[p.system])} alt="" onerror={() => (failed = new Set(failed).add(icons[p.system]))} />
       {:else}
-        <span class="pbadge" data-maker={p.manufacturer ?? "none"}>{p.short}</span>
+        <span class="pbadge" style:--maker={accents[p.system]}>{p.short}</span>
       {/if}
       <span class="pname">{p.name}</span>
       {#if p.system && lacking.has(p.system)}
