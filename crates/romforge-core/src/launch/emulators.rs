@@ -71,10 +71,9 @@ pub fn status(conn: &Connection, env: &Env) -> Result<Vec<EmulatorStatus>, Error
     cores.sort();
     cores.dedup();
     for core in cores {
-        let found = match (&ra, env.core(core)) {
-            (Some(r), Some(c)) => Some(format!("{} -L {}", describe(r), c.display())),
-            _ => None,
-        };
+        let found = ra
+            .as_ref()
+            .and_then(|r| Some(format!("{} -L {}", describe(r), env.core_for(r, core)?.display())));
         out.push(EmulatorStatus {
             name: format!("retroarch:{core}"),
             systems: systems::SYSTEMS

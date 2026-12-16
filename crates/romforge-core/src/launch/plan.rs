@@ -4,6 +4,7 @@ pub(super) fn describe(r: &Runner) -> String {
     match r {
         Runner::Program(p) => p.display().to_string(),
         Runner::Flatpak { id, .. } => format!("flatpak run {id}"),
+        Runner::SteamRuntime { run, program } => format!("{} -- {}", run.display(), program.display()),
     }
 }
 

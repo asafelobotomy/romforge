@@ -330,7 +330,7 @@ romforge-cli launch "Silent Hill" -e duckstation
 romforge-cli emulator add bsnes --system SNES --program bsnes --args "--fullscreen {rom}"
 ```
 
-RetroArch (on `PATH` or the Flatpak) with the system's first installed core,
+RetroArch (on `PATH`, the Flatpak, or Steam's; below) with the system's first installed core,
 else a known standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP,
 Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, DOSBox Staging,
 DOSBox-X, ScummVM, MAME; `PATH` or Flatpak). A Flatpak emulator is given
@@ -340,6 +340,24 @@ emulator up from it (its config there) or passes it its BIOS folder
 (`-rompath`, `--extrapath`, …: only when `Bios/<emulator>/` holds a file,
 so an empty one never overrides the emulator's own paths). An emulator you
 add gets `{bios}` as `Bios/<its name>/`.
+
+**Steam's RetroArch** (app 1118310, `steamapps/common/RetroArch/` in any
+library `libraryfolders.vdf` lists) is RetroArch's last choice, after
+`PATH`, the Flatpak and `~/Applications`. It is built for Steam Linux
+Runtime 3.0 ("sniper", app 1628350), so romforge starts it in that
+container with the runtime's `run` script, as Valve documents for running
+outside Steam (`SteamLinuxRuntime_sniper/run -- retroarch -L <core> <game>`;
+`steam::apps`, `launch/steam_ra.rs`). The container shares the home
+folder; the game's folder, the RomForge folder and RetroArch's own are
+shared for the run through `STEAM_COMPAT_MOUNTS` (added to any you set).
+Its `/usr` is the runtime's, so cores from the host's `/usr/lib/libretro`
+aren't offered to it; Steam's cores (`RetroArch/cores/`, its DLC) and
+`~/.config/retroarch/cores` are, and Steam's cores are offered to any
+other RetroArch too. Steam needn't be running: RetroArch only logs that
+its Steam features (mist) didn't start. Without the runtime, a game that
+only RetroArch could start says to install it from Steam
+(`steam://install/1628350`) or to install RetroArch from Flathub. Not yet
+checked on a real Steam install.
 Each known emulator is started straight into the game and set to quit
 when the game ends, so quitting brings you back to romforge, windowed or
 fullscreen: DuckStation and PCSX2 in batch mode, Dolphin in batch mode,
@@ -1735,8 +1753,8 @@ uses too).
 
 **On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
 romforge looks; Flatpak emulators from Discover are found as Flatpaks.
-Steam's RetroArch (`steamapps/common/RetroArch`) needs Steam's Linux
-runtime to start, so romforge doesn't use it. The Flatpak can read SD cards
+Steam's RetroArch (`steamapps/common/RetroArch`) is started in Steam's
+Linux runtime when Steam has it ([Launch](#launch)). The Flatpak can read SD cards
 and USB drives (`--filesystem=/run/media`, where SteamOS mounts them).
 
 ## On the uQ desktop

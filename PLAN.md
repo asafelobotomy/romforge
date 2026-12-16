@@ -1408,8 +1408,9 @@ themes. Researched online the same day (sources below); decided:
    Select+Start chord from one back button is inferred), assigning the
    template for the user (SRM's configset), the pipe check and Game Mode
    window on a real Deck, Flatpak romforge's emulators in Game Mode (a
-   fix would need them in Steam's cgroup scope), Steam's RetroArch (needs
-   Steam's runtime).
+   fix would need them in Steam's cgroup scope). Steam's RetroArch now starts in
+   Steam's sniper runtime (`run --`), not yet tried on a real Steam
+   install.
 
 Not yet sourced: video snaps (no current art source has videos;
 ScreenScraper does, keyed, so later as an art source); RetroAchievements

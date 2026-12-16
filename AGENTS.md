@@ -32,7 +32,8 @@
    default settings or installers: ScummVM's `--dump-all-detection-entries`,
    `--detect` and `--version`, MAME's `-listxml`, `-version` and
    `-createconfig`, RPCS3's `--installfw`), the programs romforge runs are
-   `flatpak`, to start Flatpak emulators and to install emulators from
+   `flatpak`, to start Flatpak emulators, Steam Linux Runtime's `run`
+   script, to start Steam's RetroArch in its container (`launch/steam_ra.rs`), and to install emulators from
    Flathub when the user asks (`obtain/flathub.rs`), uQ's `uqctl osk
    show|hide`, to bring up uQ's on-screen keyboard for the fullscreen
    search (`uq/osk.rs`), and the antivirus
