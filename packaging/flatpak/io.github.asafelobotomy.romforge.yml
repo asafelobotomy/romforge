@@ -69,6 +69,29 @@ modules:
       # What `tauri build` adds: the web UI served from inside the binary, not a dev server.
       - cargo build --offline --release -p romforge-app --features tauri/custom-protocol
       - install -Dm755 -t /app/bin target/release/romforge-app target/release/romforge-cli target/release/romforge-provider
+      # Run on the host (host.rs wrap_game) as `reaper SteamLaunch AppId=<id> -- emulator…`,
+      # so gamescope (Steam's Game Mode) counts the emulator as Steam's game: it looks for a
+      # process named reaper with those arguments above a window's process. A script's process
+      # is named after the script. It stays the emulator's parent and passes on its signals.
+      - |
+        install -Dm755 /dev/stdin /app/libexec/romforge/reaper <<'EOF'
+        #!/bin/sh
+        while [ "$#" -gt 0 ] && [ "$1" != -- ]; do shift; done
+        [ "$#" -gt 0 ] && shift
+        [ "$#" -gt 0 ] || exit 127
+        pid=
+        for sig in TERM INT HUP QUIT USR1 USR2; do
+            trap "[ -n \"\$pid\" ] && kill -$sig \"\$pid\" 2>/dev/null" "$sig"
+        done
+        exec 3<&0
+        "$@" <&3 3<&- &
+        pid=$!
+        exec 3<&-
+        while :; do
+            wait "$pid"; status=$?
+            kill -0 "$pid" 2>/dev/null || exit "$status"
+        done
+        EOF
       - |
         id=io.github.asafelobotomy.romforge
         install -d /app/share/applications

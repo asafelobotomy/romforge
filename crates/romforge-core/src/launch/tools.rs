@@ -131,7 +131,7 @@ pub fn spawn(spec: &LaunchSpec) -> Result<u32, Error> {
     prepare(&spec.prepare)?;
     let mut cmd = std::process::Command::new(&spec.program);
     cmd.args(&spec.args).envs(spec.env.iter().map(|(k, v)| (k, v)));
-    let mut child = crate::host::wrap(cmd)
+    let mut child = crate::host::wrap_game(cmd)
         .stdin(std::process::Stdio::null())
         .spawn()
         .map_err(|e| Error::Launch(format!("{}: {e}", spec.program.display())))?;

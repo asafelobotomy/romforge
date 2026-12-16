@@ -196,18 +196,21 @@ const fn s(
 impl System {
     /// A colour for the platform's splash and badges (stage 2, step 6): a
     /// plain colour by maker, no logo or trademark; themes may override it.
+    /// The one table: the desktop's badges, the start splash and the
+    /// fullscreen mode's shelves and boxes all use it. Each is dark enough
+    /// for white text (4.5:1 or more).
     pub fn accent(&self) -> &'static str {
         match self.manufacturer {
-            "Nintendo" => "#d1293d",
-            "Sega" => "#1f5fbf",
-            "Sony" => "#3b4a6b",
-            "Microsoft" => "#2f8f3a",
-            "Atari" => "#c8501e",
-            "NEC" => "#e06c1f",
-            "SNK" => "#b38b1d",
-            "Commodore" => "#5a6fa8",
-            "Bandai" => "#6a3fa0",
-            "ScummVM" => "#3e8f5b",
+            "Nintendo" => "#c62828",
+            "Sega" => "#1e5bb8",
+            "Sony" => "#3d3d48",
+            "Microsoft" => "#317d28",
+            "Atari" => "#b25d00",
+            "NEC" => "#6a3fb5",
+            "SNK" => "#2b7a5a",
+            "Commodore" => "#4a6a8a",
+            "Bandai" => "#8a3f8f",
+            "ScummVM" => "#2f7a4b",
             _ => "#5c5c6a",
         }
     }

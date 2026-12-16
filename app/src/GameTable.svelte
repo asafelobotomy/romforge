@@ -1,6 +1,7 @@
 <script>
   import SortButton from "./SortButton.svelte";
   import { artSrc } from "./lib.js";
+  import { accents } from "./accents.svelte.js";
   import { listLabel } from "./listLabel.js";
   import { markOf } from "./labels.js";
 
@@ -54,7 +55,7 @@
     const path = icons[r.system];
     if (path && !failed.has(path)) return { path, src: artSrc(path), name: r.system_name || r.system };
     const p = platforms?.find((x) => x.system === r.system);
-    return { path: null, src: null, name: r.system_name || r.system, short: p?.short ?? r.system, maker: p?.manufacturer };
+    return { path: null, src: null, name: r.system_name || r.system, short: p?.short ?? r.system };
   }
 </script>
 
@@ -94,7 +95,7 @@
               {#if plat?.src}
                 <img class="plogo" class:logo={iconStyle === "logo"} src={plat.src} alt={plat.name} onerror={() => (failed = new Set(failed).add(plat.path))} />
               {:else if plat?.short}
-                <span class="pbadge small" data-maker={plat.maker}>{plat.short}</span>
+                <span class="pbadge small" style:--maker={accents[r.system]}>{plat.short}</span>
               {/if}
             </span>
           {/if}

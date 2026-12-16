@@ -107,3 +107,24 @@ fn own_glyphs_and_marks_are_for_real_platforms() {
         );
     }
 }
+
+/// Every platform's colour carries white text (WCAG AA, 4.5:1): the
+/// badges and the fullscreen mode's spines write on it.
+#[test]
+fn every_accent_is_dark_enough_for_white_text() {
+    let lum = |hex: &str| {
+        let v = |i: usize| {
+            let c = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if c <= 0.039_28 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * v(1) + 0.7152 * v(3) + 0.0722 * v(5)
+    };
+    for s in SYSTEMS {
+        let ratio = 1.05 / (lum(s.accent()) + 0.05);
+        assert!(ratio >= 4.5, "{} ({}): {ratio:.2}", s.key, s.accent());
+    }
+}

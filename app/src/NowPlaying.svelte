@@ -6,6 +6,7 @@
   import { duration } from "./labels.js";
   import Splash from "./Splash.svelte";
   import { ui } from "./ui.svelte.js";
+  import { accents, loadAccents } from "./accents.svelte.js";
 
   // A game while it runs (milestone 18, 1.6): a fullscreen splash with its
   // art from Play until the emulator's window takes over (it takes the
@@ -20,11 +21,8 @@
   let splash = $state(null);
   // The fullscreen mode doesn't act on the pad while a splash covers it.
   $effect(() => void (ui.splash = !!splash));
-  // Each platform's colour, for the splash (all_systems, once).
-  let accents = {};
-  invoke("all_systems")
-    .then((all) => (accents = Object.fromEntries(all.map((s) => [s.key, s.accent]))))
-    .catch(() => {});
+  // Each platform's colour, for the splash.
+  loadAccents();
   // The hotkeys' one-line reminder (from romforge's table).
   let keysHint = $state("");
   invoke("hotkeys_view", { emulators: [] })

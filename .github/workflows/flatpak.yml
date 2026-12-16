@@ -62,6 +62,23 @@ jobs:
         run: |
           flatpak install --user -y --noninteractive --bundle "$BUNDLE"
           dbus-run-session -- packaging/flatpak/smoke.sh "$APP_ID" shots
+      - name: Check the reaper Game Mode sees emulators by
+        # As host.rs wrap_game starts a game from Steam: from inside the sandbox, the reaper at the
+        # Flatpak's app-path, on the host. gamescope wants a parent named reaper with
+        # SteamLaunch AppId=<id> in its arguments.
+        run: |
+          cat > "$HOME/reaper-check.sh" <<'EOF'
+          app=$(sed -n 's/^app-path=//p' /.flatpak-info)
+          exec flatpak-spawn --host "$app/libexec/romforge/reaper" SteamLaunch AppId=3123456789 -- \
+            sh -c 'echo "$(cat /proc/$PPID/comm) $(tr "\0" " " < /proc/$PPID/cmdline)"; exit 3'
+          EOF
+          set +e
+          out=$(dbus-run-session -- flatpak run --command=sh "$APP_ID" "$HOME/reaper-check.sh")
+          status=$?
+          set -e
+          echo "$out (exit $status)"
+          case "$out" in reaper\ /bin/sh\ */libexec/romforge/reaper\ SteamLaunch\ AppId=3123456789\ --\ sh\ *) ;; *) exit 1 ;; esac
+          [ "$status" = 3 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
