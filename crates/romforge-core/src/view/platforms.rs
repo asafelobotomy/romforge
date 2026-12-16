@@ -6,6 +6,7 @@ use rusqlite::Connection;
 
 use super::pictures::{pictures, release_years};
 use super::sort::sort_key;
+use super::stores::store_rows;
 use super::versions::group_versions;
 use super::{GameRow, LibraryView, Platform};
 use crate::{Error, systems};
@@ -26,6 +27,7 @@ pub(super) fn finish(conn: &Connection, mut rows: Vec<GameRow>, listing: bool) -
     }
     release_years(conn, &mut rows)?;
     pictures(conn, &mut rows)?;
+    store_rows(conn, &mut rows)?;
     if listing {
         // Originals added for missing games go in their place.
         rows.sort_by(|a, b| shown(a).cmp(&shown(b)).then_with(|| a.system.cmp(&b.system)));

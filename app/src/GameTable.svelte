@@ -1,5 +1,6 @@
 <script>
   import SortButton from "./SortButton.svelte";
+  import StoreBadges from "./StoreBadges.svelte";
   import { artSrc } from "./lib.js";
   import { listLabel } from "./listLabel.js";
   import { markOf } from "./labels.js";
@@ -86,7 +87,7 @@
         {/if}
         {@const plat = platformIcon(r)}
         <button class="tr" class:sel={picked ? picked.has(r.id) : r.id === selected} class:focus={r.id === selected} class:version={!r.main} class:missing={r.status === "missing"} onclick={(e) => open(r.id, e)}>
-          <span class="title" style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}>{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}{" "}<span class="nver">· {r.versions}</span>{/if}</span>
+          <span class="title" class:withstores={r.main && r.stores?.length} style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}><span class="tname">{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}{" "}<span class="nver">· {r.versions}</span>{/if}</span>{#if r.main}<StoreBadges stores={r.stores} />{/if}</span>
           {#if platformCol}
             <span class="plat" title={plat?.name}>
               {#if plat?.src}
@@ -121,7 +122,9 @@
   .tr:hover { background: var(--accent-bg); }
   .tr.sel { background: var(--accent-bg); box-shadow: inset 3px 0 var(--accent); }
   .tr.focus { outline: 1px dotted var(--accent); outline-offset: -1px; }
-  .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title, .tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title.withstores { display: flex; align-items: center; gap: 0.4rem; }
+  .tname { min-width: 0; }
   .tr .title { padding-left: 0.7rem; }
   .tr.version .title { padding-left: 1.8rem; }
   .tr.cat .title { color: var(--muted); font-size: 0.85rem; font-weight: 600; padding-left: 0; }

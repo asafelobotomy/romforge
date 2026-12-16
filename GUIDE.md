@@ -1344,7 +1344,28 @@ Refresh (`Library::auto_identify_after_scan`); the count is the report's
 country, director, composer, the series in order, age ratings (PEGI, ESRB,
 CERO, USK), release dates by region, the original title, and IDs that make
 the Links tab point at each game's own MobyGames, RetroAchievements,
-Wikipedia, IGDB and HowLongToBeat page. The overview comes from the
+Wikipedia, IGDB and HowLongToBeat page.
+
+**Steam and GOG badges.** A game that can be bought on PC today gets a
+Steam or GOG badge in the list (beside its name; in the picture views, a
+corner of its picture), and Details shows each store page under its
+name and in the Links tab. The game itself counts when its Wikidata item
+has a Steam application ID (P1733) or GOG application ID (P2725): a PC
+port is the same item. So do its remakes, remasters and editions, items
+of their own that Enrich finds per 40 games
+(`wikidata/stores.rs`): those "based on" it (P144), whose statement's
+"subject has role" (P2868) says remake (Q4393107) or remaster
+(Q65963104); its "derivative works" (P4969) and "editions" (P629); and
+items that only "follow" it (P155/P156) when their title says remaster,
+remake, HD or edition (sequels follow too). One linked by the first three
+with no role or telling title is a "new version" (Oddworld: New 'n'
+Tasty!). They are kept as one `pc_releases` field (JSON); an ID the
+game's own item shares with one of them (Day of the Tentacle carries its
+Remastered's) is shown as that one's. A badge's tooltip says which:
+"Steam: the original, remake". Run Enrich again to badge games enriched
+before.
+
+The overview comes from the
 summary of the game's Wikipedia article, the one Wikidata links (never a
 title search), in Settings' "Descriptions in" language when that Wikipedia
 has it, else English; Details credits it ("from Wikipedia (CC BY-SA
@@ -1959,7 +1980,10 @@ libretro team and contributors,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and its
 platform logos come from Wikimedia Commons through Wikidata (each under
 its own Commons terms; many are trademarks); all downloaded by the app,
-never shipped. Arcade games' pictures, videos, facts and manuals:
+never shipped. The Steam and GOG badges (`app/src/StoreBadges.svelte`)
+are [Simple Icons](https://simpleicons.org)' marks (CC0, release
+16.41.0), trademarks of Valve and CD PROJEKT, shown only to say where a
+game is sold. Arcade games' pictures, videos, facts and manuals:
 scraping using the [Arcade Database](https://adb.arcadeitalia.net) by
 motoschifo, with its history text © arcade-history.com; GameCube, Wii,
 Wii U, DS and 3DS covers and labels from [GameTDB](https://www.gametdb.com); both

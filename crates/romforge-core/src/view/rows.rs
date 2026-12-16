@@ -190,6 +190,7 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
             pictures: BTreeMap::new(),
             box_aspect: 72,
             box_size: [0; 3],
+            stores: Vec::new(),
             packed: false,
             likely_system: None,
             unmatched: false,

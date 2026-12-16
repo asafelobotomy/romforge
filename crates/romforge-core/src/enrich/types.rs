@@ -252,10 +252,10 @@ impl Tally {
     }
 
     /// Wikidata reached `step` (a platform being matched, then "details",
-    /// "series", "pictures").
+    /// "stores", "series", "pictures").
     pub(crate) fn wikidata(&mut self, step: &str, progress: &mut impl FnMut(EnrichEvent)) {
         let phase = match step {
-            "details" => 1,
+            "details" | "stores" => 1,
             "series" | "descriptions" => 2,
             "pictures" => 3,
             _ => 0,

@@ -25,6 +25,7 @@ mod platforms;
 mod rows;
 mod snapshot;
 mod sort;
+mod stores;
 #[cfg(test)]
 mod tests;
 mod versions;
@@ -37,6 +38,7 @@ pub use platforms::short_name;
 pub(crate) use snapshot::RowInner;
 pub use snapshot::fingerprint;
 pub use sort::{SortBy, search_title, sort_rows};
+pub use stores::{STORES, StoreBadge, StoreLink, store_badges, store_links, store_url};
 
 #[cfg(test)]
 pub(crate) use patches::bare_row;
@@ -118,6 +120,11 @@ pub struct GameRow {
     /// bookshelf draws it to scale.
     #[serde(default)]
     pub box_size: [u16; 3],
+    /// Steam and GOG, where the game or a remake, remaster or edition of
+    /// it is sold ([`StoreBadge`]); a translation, hack or patch shows its
+    /// game's.
+    #[serde(default)]
+    pub stores: Vec<StoreBadge>,
     /// For a [`RowStatus::Firmware`] row: the BIOS file it is (its name in
     /// RetroBIOS's list).
     #[serde(default)]
@@ -217,6 +224,9 @@ pub struct GameDetail {
     pub auto: Option<String>,
     /// Who made it (Wikidata): studios and people, with their pictures.
     pub credits: Vec<Credit>,
+    /// Its pages on Steam and GOG, and its remakes', remasters' and
+    /// editions'.
+    pub stores: Vec<StoreLink>,
 }
 
 /// A studio or person credited for a game, from Wikidata.
