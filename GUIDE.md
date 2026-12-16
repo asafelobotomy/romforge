@@ -1707,15 +1707,29 @@ sandbox, so the pipe is what sees Steam there.
 What the shortcut starts (`steam/start.rs`): in romforge's Flatpak,
 `/usr/bin/flatpak` with `run <FLATPAK_ID> --fullscreen` (Steam can't
 start a program inside the sandbox); as an AppImage, `$APPIMAGE`; else the
-app. From the Flatpak, Settings → Steam and `steam status`/`add` also say
-that Game Mode may not show its emulators. gamescope gives a window the
+app.
+
+**Game Mode and the Flatpak's emulators.** gamescope gives a window the
 focus by its Steam app id, which it reads from the process's cgroup
-(`app-steam-app<id>-<pid>.scope`) or its `reaper SteamLaunch AppId=<id>`
-ancestor (`src/Utils/Process.cpp`, `steamcompmgr.cpp`); an emulator
-started through `flatpak-spawn --host` is a child of
-`flatpak-session-helper`, with neither, so Steam's game (romforge's
-window) keeps the focus. The AppImage and native installs start emulators
-as their own children, which carry the id.
+(`app-steam-app<id>-<pid>.scope`) or from an ancestor named `reaper` with
+`SteamLaunch AppId=<id>` in its arguments (`src/Utils/Process.cpp`,
+`steamcompmgr.cpp`). The AppImage and native installs start emulators as
+their own children, below Steam's reaper. An emulator the Flatpak starts
+through `flatpak-spawn --host` is a child of `flatpak-session-helper`,
+with neither, so romforge's own window would keep the focus. So when
+Steam started romforge (`SteamGameId`, for a non-Steam shortcut the
+64-bit game id with the app id in its upper half, else `SteamAppId`),
+`host::wrap_game` starts the game's emulator on the host as
+`<app-path>/libexec/romforge/reaper SteamLaunch AppId=<id> -- emulator…`
+(`app-path` from `/.flatpak-info`). That reaper is a shell script the
+Flatpak ships (in its manifest): the kernel names a script's process
+after the script, it stays the emulator's parent, passes on TERM, INT,
+HUP, QUIT, USR1 and USR2 and exits with the emulator's status. A cgroup
+scope wouldn't do: a Flatpak emulator's `flatpak run` moves itself into
+its own `app-flatpak-…` scope, while the reaper stays its ancestor. The
+Flatpak CI job runs the reaper from inside the sandbox through
+`flatpak-spawn --host` and checks the process name and arguments
+gamescope reads.
 
 **Game Mode's window.** gamescope's own Wayland socket has no
 `wl_subcompositor`, and a GTK window there draws nothing; its Xwayland

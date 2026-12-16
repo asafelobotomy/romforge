@@ -75,8 +75,6 @@ pub struct SteamPlan {
     pub others: usize,
     /// Every file written.
     pub files: Vec<PathBuf>,
-    /// Something that won't work as it should from this install.
-    pub warning: Option<String>,
 }
 
 fn quoted(p: &Path) -> String {
@@ -157,12 +155,6 @@ pub fn resolve(user: Option<&str>) -> Result<(PathBuf, String), Error> {
     Ok((root, account))
 }
 
-/// What a Flatpak romforge can't do in Steam's Game Mode, said before it
-/// is added and in Settings.
-pub const FLATPAK_GAME_MODE: &str = "romforge is a Flatpak here: it starts emulators outside its sandbox, \
-     and Steam's Game Mode may not show their windows (they aren't part of the game Steam started). \
-     On a Steam Deck, use romforge's AppImage for Game Mode.";
-
 /// What adding romforge to the Steam in `root` for `account` would write
 /// (nothing is written), the shortcut starting `exe --fullscreen`.
 pub fn plan(root: &Path, account: &str, exe: &Path) -> Result<SteamPlan, Error> {
@@ -194,7 +186,6 @@ pub fn plan_start(root: &Path, account: &str, start: &Start) -> Result<SteamPlan
         shortcuts,
         exe: exe_q,
         launch_options: start.args.clone(),
-        warning: start.flatpak.then(|| FLATPAK_GAME_MODE.to_owned()),
         app_id: id,
         replaces,
         files,
@@ -318,8 +309,6 @@ pub struct Status {
     pub added: Vec<(String, String)>,
     /// What a shortcut would start now.
     pub exe: Option<PathBuf>,
-    /// romforge runs as a Flatpak ([`FLATPAK_GAME_MODE`]).
-    pub flatpak: bool,
 }
 
 pub fn status() -> Status {
@@ -347,8 +336,7 @@ pub fn status() -> Status {
         users,
         running: running(),
         added,
-        exe: start.as_ref().map(|s| s.exe.clone()),
-        flatpak: start.is_some_and(|s| s.flatpak),
+        exe: start.map(|s| s.exe),
     }
 }
 

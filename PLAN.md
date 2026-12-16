@@ -1403,12 +1403,14 @@ themes. Researched online the same day (sources below); decided:
    on gamescope's Xwayland (`GDK_BACKEND=x11`), as the overlay was; the
    Flatpak reads `/run/media` (SD cards). Read in gamescope's source: an
    emulator the Flatpak starts on the host carries no Steam app id, so Game
-   Mode may not show it; Settings → Steam says so and the README points
-   Deck users at the AppImage. Not yet: the template on a real Deck (the
+   Mode may not show it; the Flatpak now starts a game's emulator below its
+   own `reaper SteamLaunch AppId=<id>` stand-in, which gamescope reads
+   (2026-12-16). Not yet: the template on a real Deck (the
    Select+Start chord from one back button is inferred), assigning the
    template for the user (SRM's configset), the pipe check and Game Mode
-   window on a real Deck, Flatpak romforge's emulators in Game Mode (a
-   fix would need them in Steam's cgroup scope), Steam's RetroArch (needs
+   window on a real Deck, Flatpak romforge's emulators in Game Mode on a
+   real Deck (the reaper stand-in; that `SteamGameId` carries the
+   shortcut's app id), Steam's RetroArch (needs
    Steam's runtime).
 
 Not yet sourced: video snaps (no current art source has videos;

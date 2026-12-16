@@ -279,19 +279,12 @@ fn steam_starts_the_flatpak_the_appimage_or_the_app() {
     let image = |k: &str| (k == "APPIMAGE").then(|| "/home/deck/Applications/romforge.AppImage".to_owned());
     let s = start::start_from(image, "/tmp/.mount_x/usr/bin/romforge-app".into()).unwrap();
     assert_eq!(s.exe, Path::new("/home/deck/Applications/romforge.AppImage"));
-    assert!(!s.flatpak);
     let flatpak = |k: &str| (k == "FLATPAK_ID").then(|| "io.github.asafelobotomy.romforge".to_owned());
     let s = start::start_from(flatpak, "/app/bin/romforge-app".into()).unwrap();
     assert_eq!(s.exe, Path::new("/usr/bin/flatpak"));
     assert_eq!(s.args, "run io.github.asafelobotomy.romforge --fullscreen");
-    assert!(s.flatpak);
     let (_t, root) = steam();
     let p = plan_start(&root, "1234", &s).unwrap();
     assert_eq!(p.exe, "\"/usr/bin/flatpak\"");
     assert_eq!(p.launch_options, s.args);
-    assert_eq!(p.warning.as_deref(), Some(FLATPAK_GAME_MODE));
-    assert_eq!(
-        plan(&root, "1234", Path::new("/x/romforge-app")).unwrap().warning,
-        None
-    );
 }
