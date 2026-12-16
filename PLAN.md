@@ -2784,6 +2784,23 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
   Castlevania - Bloodlines (USA) found nothing. retrokit files it under
   its European parent, and libretro's No-Intro DATs carry no parent
   names (0 of the library's 1,087,131 games).
+- **Audit** (owner's request, 2026-12-16; tried in a dev preview with a
+  text PDF and a 75 dpi scan, the details pane at 1280x800 and 1920x1080,
+  light and dark): text could not be selected at all (the text layer's
+  spans lacked pdf.js's `z-index: 1`, so the selecting cover sat over
+  them); pages zoomed past the view were cut off on the left and top
+  (centred by flex, now by auto margins); scans were drawn blocky, since
+  pdf.js turns smoothing off for enlarged pictures (`smooth()` in
+  `ocr.js` keeps it on, high quality, for the page and for OCR); the
+  canvas is capped at 2^25 pixels, as pdf.js's viewer. A new page opens
+  at its top, and a redraw (the panel opened, a zoom) keeps the place.
+  The bar is grouped and its either-or choices segmented as the
+  library's views. Notes: the selection shows while its note is written,
+  the box takes focus (Escape, Ctrl+Enter), stays in view, and clips its
+  boxes to the page; a pin can be clicked in Area mode; deleting a mark
+  with a note asks; the collection keeps a note being edited when it
+  reloads and fits a narrow pane. The empty tab is centred as the other
+  tabs.
 - **Not yet:** the pop-out window, ScreenScraper manuals, reading ES-DE's
   and LaunchBox's manual folders in "Import my existing setup", Cleanup
   putting the manual in the archive's `romforge/` folder, pad control of

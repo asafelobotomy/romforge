@@ -4,7 +4,17 @@
   // goes there.
   let { doc, pages, page, go } = $props();
 
-  const HEIGHT = 110;
+  const HEIGHT = 96;
+
+  // Until a thumbnail is drawn, its place is the first page's shape (not a
+  // blank canvas's 2:1), so the strip doesn't jump as they come in.
+  let aspect = $state(0.7);
+  $effect(() => {
+    doc.getPage(1).then((p) => {
+      const v = p.getViewport({ scale: 1 });
+      aspect = v.width / v.height;
+    });
+  });
 
   // Draw a page's thumbnail into `canvas` once it is visible.
   function thumb(canvas, n) {
@@ -36,7 +46,7 @@
 <div class="strip" role="listbox" aria-label="Pages">
   {#each Array.from({ length: pages }, (_, i) => i + 1) as n (n)}
     <button role="option" aria-selected={n === page} class:on={n === page} onclick={() => go(n)} title="Page {n}" use:current={n === page}>
-      <canvas use:thumb={n} style:height="{HEIGHT}px"></canvas>
+      <canvas use:thumb={n} width={Math.round(HEIGHT * aspect)} height={HEIGHT} style:height="{HEIGHT}px"></canvas>
       <span>{n}</span>
     </button>
   {/each}
