@@ -137,6 +137,5 @@
   .parts .amount { color: var(--muted); font-size: 0.85rem; }
   .parts .hint { margin: 0.1rem 0 0 1.6rem; }
   .warn { color: var(--warn); }
-  .danger { color: var(--bad); border-color: var(--bad); }
   #reset-word { width: 100%; box-sizing: border-box; }
 </style>

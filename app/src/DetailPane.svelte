@@ -88,9 +88,6 @@
   .detail { overflow-y: auto; padding: 0.75rem 1rem 1.5rem; text-align: center; container-type: inline-size; }
   .detail .tabs { justify-content: center; }
   .dhead .meta { margin: 0.2rem 0 0.5rem; color: var(--muted); }
-  .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); margin-bottom: 0.75rem; }
-  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.35rem 0.7rem; color: var(--muted); }
-  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
   /* What every tab shares. Every picture with words under it sits centred
      over them. */
   .detail :global(figure) { display: flex; flex-direction: column; align-items: center; }

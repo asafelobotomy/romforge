@@ -112,6 +112,10 @@ pub struct EmulatorFirmware {
 pub struct SystemFirmware {
     pub key: &'static str,
     pub name: &'static str,
+    /// The badge the app shows without a platform picture ("GB"), on its
+    /// maker's colour, as the library's sidebar does.
+    pub short: String,
+    pub manufacturer: &'static str,
     pub emulators: Vec<EmulatorFirmware>,
 }
 
@@ -330,6 +334,8 @@ pub fn report(
             None => out.push(SystemFirmware {
                 key: slot.system.key,
                 name: slot.system.name,
+                short: crate::view::short_name(slot.system.key),
+                manufacturer: slot.system.manufacturer,
                 emulators: vec![e],
             }),
         }

@@ -154,7 +154,7 @@
     <div class="dialog tall" role="dialog" aria-modal="true" aria-labelledby="emu-title">
       <h2 id="emu-title">Emulator Settings</h2>
 
-      <div class="etabs" role="tablist">
+      <div class="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "global"} class:active={tab === "global"} onclick={() => (tab = "global")}>Global</button>
         <button role="tab" aria-selected={tab === "hotkeys"} class:active={tab === "hotkeys"} onclick={() => (tab = "hotkeys")}>Hotkeys</button>
         {#each view.installed as e}
@@ -287,9 +287,6 @@
 {/if}
 
 <style>
-  .etabs { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 0.25rem 0 0.5rem; }
-  .etabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.35rem 0.7rem; color: var(--muted); background: none; }
-  .etabs button.active { color: var(--text); border-bottom-color: var(--accent); }
   select { min-width: 12rem; }
   code { font-size: 0.8rem; word-break: break-all; }
   .missing { list-style: none; padding: 0; margin: 0.3rem 0 0; }
