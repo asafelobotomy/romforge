@@ -275,6 +275,18 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             let id = lib.install_emulator(&emulator)?;
             println!("installed {id}");
         }
+        Command::Emulator(EmulatorCommand::InstallCia { game, apply }) => {
+            if !apply {
+                println!("would run Azahar's installer on {game:?} (run again with --apply)");
+                return Ok(());
+            }
+            let done = lib.install_cia(&game)?;
+            match (&done.app, &done.title_id) {
+                (Some(app), _) => println!("installed; Play starts {}", app.display()),
+                (None, Some(id)) => println!("installed {id} on {}", done.sdmc.display()),
+                (None, None) => println!("installed on {}", done.sdmc.display()),
+            }
+        }
         Command::Emulator(EmulatorCommand::Remove { name }) => {
             let n = lib.remove_emulator(&name)?;
             if n == 0 {

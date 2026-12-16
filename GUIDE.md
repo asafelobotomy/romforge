@@ -373,9 +373,19 @@ Emulators you add come first. A ROM in a zip/7z goes to RetroArch as the
 archive; standalone emulators only get archives if they read them
 (`--archives`), since romforge never extracts. A disc starts from its sheet.
 A 3DS CIA (`.cia`, `.zcia`) is an installer: the 3DS emulators install it
-into their NAND (File → Install CIA) rather than starting it, so Play
-refuses one and says so; cartridge dumps (`.3ds`, `.cci`, `.cxi`,
-`.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
+onto their SD card rather than starting it. **Install into Azahar** (in a
+CIA's details, or `romforge-cli emulator install-cia <game or file>
+--apply`) runs Azahar's own installer (`-i <file>`) with romforge's Azahar
+setup, so the game goes onto the SD card romforge's Azahar uses (yours,
+when romforge points at your Azahar, Lime3DS or Citra data; else
+`Saves/Nintendo 3DS/sdmc/`). Azahar installs decrypted CIAs only; its
+exit code says why one failed (encrypted, invalid, unreadable). Play on
+the CIA then starts the installed program, found from the CIA's TMD (its
+title ID and content 0) at Azahar's own place for it
+(`sdmc/Nintendo 3DS/<0…>/<0…>/title/<high>/<low>/content/<id>.app`).
+Until then Play refuses the CIA and says to install it; an update or DLC
+CIA is installed but never started. A CIA inside an archive must be
+unpacked first. Cartridge dumps (`.3ds`, `.cci`, `.cxi`, `.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
 game folder, so Play says to install it from RPCS3's File menu. Azahar (current) plays decrypted games only, and is the
 only one that reads Z3DS (`.zcci`…). Encrypted dumps, the ones No-Intro's
 DATs match, play in its discontinued predecessors, Lime3DS 2119.1 and
@@ -417,6 +427,7 @@ romforge-cli emulator get-core snes9x                  # into RomForge/Emulators
 romforge-cli emulator remove-core snes9x --yes
 romforge-cli emulator install duckstation [--apply]    # from Flathub
 romforge-cli emulator install rpcs3 --appimage --apply  # its official AppImage
+romforge-cli emulator install-cia "Game (USA)" [--apply] # a 3DS CIA into Azahar
 romforge-cli emulator import-setup pcsx2 [--apply | --undo]
 romforge-cli emulator move-data rpcs3 [--apply | --undo]
 romforge-cli emulator set global renderer vulkan        # every emulator, in its own words

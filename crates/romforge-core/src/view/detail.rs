@@ -169,26 +169,32 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
              FROM files WHERE file_id = ?1",
     )?;
     let mut files = Vec::new();
+    let mut cia = false;
     for id in &row.file_ids {
-        let f = stmt.query_row([id], |r| {
+        let (f, loose_cia) = stmt.query_row([id], |r| {
             let path: String = r.get(0)?;
             let member: String = r.get(1)?;
-            Ok(RowFile {
-                path: crate::report::display_path(&path, &member),
-                status: r.get(2)?,
-                size: r.get(3)?,
-                sha1: r.get(4)?,
-                header_kind: r.get(5)?,
-                game_id: crate::ident::GameId::from_columns(
-                    r.get(6)?,
-                    r.get(7)?,
-                    r.get(8)?,
-                    r.get(9)?,
-                    r.get(10)?,
-                    r.get(11)?,
-                ),
-            })
+            let loose_cia = member.is_empty() && crate::launch::is_cia(std::path::Path::new(&path));
+            Ok((
+                RowFile {
+                    path: crate::report::display_path(&path, &member),
+                    status: r.get(2)?,
+                    size: r.get(3)?,
+                    sha1: r.get(4)?,
+                    header_kind: r.get(5)?,
+                    game_id: crate::ident::GameId::from_columns(
+                        r.get(6)?,
+                        r.get(7)?,
+                        r.get(8)?,
+                        r.get(9)?,
+                        r.get(10)?,
+                        r.get(11)?,
+                    ),
+                },
+                loose_cia,
+            ))
         })?;
+        cia |= loose_cia;
         files.push(f);
     }
     let links = if row.system_id.is_some() && row.status != RowStatus::Unknown {
@@ -317,6 +323,7 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         None => None,
     };
     Ok(GameDetail {
+        cia: cia && row.playable,
         play,
         patched,
         patch_links,

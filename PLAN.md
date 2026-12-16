@@ -2531,7 +2531,15 @@ writing (CHD covers PSP and PS2).
   romforge's config, `Bios/azahar/sysdata/` linked in, `[Data Storage]`
   custom NAND and SD card on the user's own Azahar/Citra/Lime3DS data,
   else `Saves/Nintendo 3DS/`; first start and update check off.
-- A CIA is refused by Play (Azahar has no CIA loader; it installs one).
+- A CIA is refused by Play until installed (Azahar has no CIA loader; it
+  installs one). *(Built 2026-12-16.)* **Install into Azahar** (`-i`,
+  `launch/cia.rs`, checked against Azahar 2126.2's `citra_qt.cpp` and
+  `am.cpp`): Azahar's installer run with romforge's config, so the title
+  lands on the SD card that config names; its exit code (`InstallStatus`
+  + 2) said in words; then Play on the CIA starts the installed content 0
+  (the TMD's title ID and content ID, `ident::cia_title`). In the CIA's
+  details and `emulator install-cia`. Tried with a stand-in Azahar only:
+  a real install is open (owner).
 - Encrypted games (added 2026-10-24): Azahar removed them (dc1ebb63,
   2025-02-27), so its discontinued predecessors come in under the
   exception above: Lime3DS 2119.1 (`lime3ds`, Flatpak
@@ -2551,8 +2559,8 @@ writing (CHD covers PSP and PS2).
 - GameTDB 3DS: cover, full cover, cartridge, by the product code's
   game code.
 
-**Open:** "Install into Azahar" (`-i`) for a CIA; Z3DS writing
-(milestone 23); a decrypted-dump DAT if one turns up.
+**Open:** a real Install into Azahar with a real CIA (owner); Z3DS
+writing (milestone 23); a decrypted-dump DAT if one turns up.
 
 **As decided:**
 

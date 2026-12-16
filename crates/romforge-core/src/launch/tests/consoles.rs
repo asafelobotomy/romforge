@@ -27,7 +27,7 @@ fn a_3ds_cia_is_refused_and_a_cartridge_starts() {
         )
     };
     let err = play("g/Game.cia").unwrap_err().to_string();
-    assert!(err.contains("install it from the emulator's File menu"), "{err}");
+    assert!(err.contains("Install into Azahar"), "{err}");
     assert!(play("g/Game.zcia").is_err());
     // No emulator reads RAR: Play says to repack it.
     let in_rar = start(

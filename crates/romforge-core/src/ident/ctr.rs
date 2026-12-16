@@ -109,6 +109,58 @@ pub fn z3ds_form(p: &[u8]) -> Option<Z3dsForm> {
     None
 }
 
+/// What a CIA installs (3dbrew's CIA and Title metadata pages): its
+/// title ID, content 0's ID (the program Azahar boots) and whether
+/// content 1 is optional (DLC: Azahar then keeps every content in a
+/// `00000000/` folder, `am.cpp` `GetTitleContentPath`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CiaTitle {
+    pub title_id: u64,
+    pub boot: u32,
+    pub dlc_layout: bool,
+}
+
+impl CiaTitle {
+    /// A program the console starts from its menu (an application or a
+    /// demo), not an update, DLC or system title.
+    pub fn playable(&self) -> bool {
+        matches!(self.title_id >> 32, 0x0004_0000 | 0x0004_0002)
+    }
+}
+
+/// A CIA's [`CiaTitle`], from its header and TMD (the first 64 KiB or so).
+pub fn cia_title(p: &[u8]) -> Option<CiaTitle> {
+    if u32_at(p, 0)? != 0x2020 || p.get(4..6)? != [0, 0] {
+        return None;
+    }
+    let align = |n: usize| n.div_ceil(64) * 64;
+    let tmd = align(0x2020) + align(u32_at(p, 0x08)?) + align(u32_at(p, 0x0C)?);
+    let be16 = |i: usize| Some(u16::from_be_bytes(p.get(i..i + 2)?.try_into().ok()?));
+    let be32 = |i: usize| Some(u32::from_be_bytes(p.get(i..i + 4)?.try_into().ok()?));
+    let sig_len = match be32(tmd)? {
+        0x0001_0003 => 0x200 + 0x3C,
+        0x0001_0004 => 0x100 + 0x3C,
+        0x0001_0005 => 0x3C + 0x40,
+        _ => return None,
+    };
+    // The header: title ID at 0x4C, content count at 0x9E; then 64
+    // content info records (0x900), then a 0x30-byte record per content
+    // (ID, index, type).
+    let header = tmd + 4 + sig_len;
+    let title_id = u64::from_be_bytes(p.get(header + 0x4C..header + 0x54)?.try_into().ok()?);
+    let count = be16(header + 0x9E)?;
+    let records = header + 0xC4 + 0x900;
+    if count == 0 {
+        return None;
+    }
+    let dlc_layout = count > 1 && be16(records + 0x30 + 6)? & 0x4000 != 0;
+    Some(CiaTitle {
+        title_id,
+        boot: be32(records)?,
+        dlc_layout,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +171,35 @@ mod tests {
         h[0x100..0x104].copy_from_slice(b"NCCH");
         h[0x150..0x150 + product.len()].copy_from_slice(product.as_bytes());
         h
+    }
+
+    #[test]
+    fn a_cia_s_tmd_gives_its_title_and_boot_content() {
+        let tmd_at = 0x2040 + 0xA00 + 0x380;
+        let mut cia = vec![0u8; tmd_at + 0xB04 + 0x60];
+        cia[0..4].copy_from_slice(&0x2020u32.to_le_bytes());
+        cia[8..12].copy_from_slice(&0xA00u32.to_le_bytes());
+        cia[12..16].copy_from_slice(&0x350u32.to_le_bytes());
+        cia[16..20].copy_from_slice(&0xB64u32.to_le_bytes());
+        cia[tmd_at..tmd_at + 4].copy_from_slice(&0x0001_0004u32.to_be_bytes());
+        let header = tmd_at + 0x140;
+        cia[header + 0x4C..header + 0x54].copy_from_slice(&0x0004_0000_0016_6F00u64.to_be_bytes());
+        cia[header + 0x9E..header + 0xA0].copy_from_slice(&2u16.to_be_bytes());
+        cia[tmd_at + 0xB04..tmd_at + 0xB08].copy_from_slice(&0x0000_0007u32.to_be_bytes());
+        let t = cia_title(&cia).unwrap();
+        assert_eq!(
+            (t.title_id, t.boot, t.dlc_layout),
+            (0x0004_0000_0016_6F00, 7, false)
+        );
+        assert!(t.playable());
+        // Content 1 optional: DLC's layout; an update isn't played.
+        cia[tmd_at + 0xB04 + 0x30 + 6] = 0x40;
+        cia[header + 0x4F] = 0x8C;
+        let dlc = cia_title(&cia).unwrap();
+        assert!(dlc.dlc_layout && !dlc.playable());
+        // Not a CIA, or cut short: nothing.
+        assert_eq!(cia_title(&cia[..tmd_at + 0x200]), None);
+        assert_eq!(cia_title(b"NCSD"), None);
     }
 
     #[test]
