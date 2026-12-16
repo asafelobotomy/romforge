@@ -165,7 +165,7 @@
     desktop: (g) => void desktop(g.id),
     play: (g) => void choose(g),
     playVersion: (g, v, always) => void (always ? invoke("set_always_run", { rowId: g.id, version: v.id }).catch(() => {}) : Promise.resolve()).then(() => start(v)),
-    alwaysRun: (g) => later("Always run", "Looking…", () => invoke("always_run", { rowId: g.id }).then((k) => alwaysRunMenu(act, g, k))),
+    alwaysRun: (g) => later("Version to play", "Looking…", () => invoke("always_run", { rowId: g.id }).then((k) => alwaysRunMenu(act, g, k))),
     forgetAlwaysRun: (g) => void invoke("set_always_run", { rowId: g.id, version: null }).catch(() => {}),
     favourite: (g) => void toggleFavourite(g),
     search: () => void (screen = "search"),
@@ -192,9 +192,11 @@
   }
 
   // Play: a game with several versions asks which (unless one is kept
-  // with "Always run"); anything else starts at once.
+  // with "Don't ask again"); anything else starts at once.
+  // A game whose own file can't play (Missing, Incomplete) while another
+  // version can is still played: `can_play`, and the core picks.
   async function choose(g) {
-    if (!g?.playable) return;
+    if (!g?.can_play) return;
     const c = await invoke("play_choice", { rowId: g.id }).catch(() => ({ run: g.id }));
     if (c.run) start(lib.rows.find((r) => r.id === c.run) ?? g);
     else if (!menu && !playing) menu = playMenu(act, g, c.versions);
@@ -208,10 +210,10 @@
   let buttons = $derived(
     game
       ? [
-          ...(game.playable ? [{ id: "play", label: "Play", primary: true, run: () => choose(game) }] : []),
+          ...(game.can_play ? [{ id: "play", label: "Play", primary: true, run: () => choose(game) }] : []),
           ...(versionsOf(game).length ? [{ id: "versions", label: "Versions", run: () => (menu = optionsMenu(act, game, versionsOf(game))) }] : []),
           { id: "favourite", label: isFavourite(game) ? "★ Favourite" : "☆ Favourite", run: () => toggleFavourite(game) },
-          ...(game.playable ? [{ id: "emulator", label: "Emulator…", run: () => (menu = act.emulator(game)) }] : []),
+          ...(game.can_play ? [{ id: "emulator", label: "Emulator…", run: () => (menu = act.emulator(game)) }] : []),
           { id: "back", label: "Back", run: () => (screen = "home") },
         ]
       : [],

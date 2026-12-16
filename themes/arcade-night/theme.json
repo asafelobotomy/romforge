@@ -1,0 +1,70 @@
+{
+  "api": 1,
+  "id": "arcade-night",
+  "name": "Arcade Night",
+  "version": "1.0.0",
+  "author": "romforge",
+  "licence": "MIT",
+  "description": "A cabinet in a dark room: neon on near-black, glowing titles, optional scanlines, logos on a wheel.",
+  "layout": "wheel",
+  "layouts": ["grid", "list", "cover-flow", "shelves", "hero", "hero-bottom", "bookshelf"],
+  "fallback": "platform",
+  "schemes": {
+    "neon": {
+      "--fs-bg": "#07060d",
+      "--fs-bg-2": "#1d0f33",
+      "--fs-panel": "#120c1f",
+      "--fs-text": "#f3eefe",
+      "--fs-muted": "#b3a6d4",
+      "--fs-accent": "#ff2fa8",
+      "--fs-accent-text": "#07060d",
+      "--fs-line": "#7d5cff55",
+      "--fs-focus": "#29f0ff",
+      "--fs-shadow": "#000000",
+      "--fs-scrim": "#07060dd9",
+      "--fs-radius": "0.6vh",
+      "--fs-hero-opacity": "0.45",
+      "--fs-shelf-wood": "#2a1d47",
+      "--fs-shelf-back": "#07060d",
+      "--fs-shelf-plate": "#29f0ff",
+      "--fs-shelf-plate-text": "#07060d"
+    },
+    "sunset": {
+      "--fs-bg": "#120712",
+      "--fs-bg-2": "#3a0f2a",
+      "--fs-panel": "#1f0b1b",
+      "--fs-text": "#fff1e6",
+      "--fs-muted": "#e0b7a8",
+      "--fs-accent": "#ff8a00",
+      "--fs-accent-text": "#120712",
+      "--fs-line": "#ff5c8a55",
+      "--fs-focus": "#ffd23f",
+      "--fs-shadow": "#000000",
+      "--fs-scrim": "#120712d9",
+      "--fs-radius": "0.6vh",
+      "--fs-hero-opacity": "0.45",
+      "--fs-shelf-wood": "#4a1630",
+      "--fs-shelf-back": "#120712",
+      "--fs-shelf-plate": "#ffd23f",
+      "--fs-shelf-plate-text": "#120712"
+    }
+  },
+  "options": [
+    {
+      "key": "glow",
+      "label": "Glow",
+      "choices": [
+        { "value": "on", "label": "On" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "scanlines",
+      "label": "Scanlines",
+      "choices": [
+        { "value": "off", "label": "Off" },
+        { "value": "on", "label": "On" }
+      ]
+    }
+  ]
+}

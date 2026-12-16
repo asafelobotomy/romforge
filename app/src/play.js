@@ -14,7 +14,7 @@ export async function startGame(row, art, { call, nowPlaying, setNote }) {
 
 // Play on a row (the core decides, `play_choice`): a game with several
 // playable versions offers them, `pick(versions)`, unless one was kept
-// with "Always run", which starts at once; so does a version picked on its
+// with "Don't ask again", which starts at once; so does a version picked on its
 // own, or a game with one. Resolves to the row to start, or null.
 export async function playChoice(row, call, rows, pick) {
   if (!row) return null;

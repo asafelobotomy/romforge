@@ -1,0 +1,35 @@
+/* Paperback: serif titles, a thin rule under the platforms, a fine
+   underline for the focus rather than a ring, and the details set like
+   a caption. */
+[data-fs-title],
+[data-fs-carousel] {
+  font-family: var(--fs-title-font);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+:scope[data-fs-opt-titles="italic"] [data-fs-title] {
+  font-style: italic;
+}
+:scope[data-fs-opt-rule="on"] [data-fs-carousel] {
+  border-bottom: 0.15vh solid var(--fs-line);
+  box-shadow: 0 0.6vh 0 -0.45vh var(--fs-line);
+}
+[data-fs-card][data-fs-selected] {
+  outline: 0.3vh solid var(--fs-focus);
+  outline-offset: 0.8vh;
+}
+[data-fs-row][data-fs-selected] {
+  background: transparent;
+  color: var(--fs-text);
+  box-shadow: inset 0 -0.3vh 0 var(--fs-accent);
+}
+[data-fs-detail="overview"] {
+  font-family: var(--fs-title-font);
+  line-height: 1.55;
+}
+[data-fs-detail="platform"],
+[data-fs-detail="released"] {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85em;
+}

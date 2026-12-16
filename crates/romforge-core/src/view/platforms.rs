@@ -24,6 +24,7 @@ pub(super) fn finish(conn: &Connection, mut rows: Vec<GameRow>, listing: bool) -
             r.name = crate::names::parse(r.label.as_deref().unwrap_or(&r.title));
         }
     }
+    playable_groups(&mut rows);
     release_years(conn, &mut rows)?;
     pictures(conn, &mut rows)?;
     if listing {
@@ -77,5 +78,46 @@ pub fn short_name(key: &str) -> String {
             .take(3)
             .collect::<String>()
             .to_uppercase()
+    }
+}
+
+/// Each row's `can_play`: it is playable, or it is the main row of a
+/// group with a playable version (its own file may be Missing or
+/// Incomplete while another region plays).
+fn playable_groups(rows: &mut [GameRow]) {
+    let groups: std::collections::HashSet<String> = rows
+        .iter()
+        .filter(|r| r.playable)
+        .filter_map(|r| r.group.clone())
+        .collect();
+    for r in rows {
+        r.can_play = r.playable || (r.main && r.group.as_ref().is_some_and(|g| groups.contains(g)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::patches::bare_row;
+    use super::*;
+    use crate::view::RowStatus;
+
+    #[test]
+    fn a_main_row_plays_when_a_version_does() {
+        let row = |id: &str, main: bool, playable: bool, group: Option<&str>| {
+            let mut r = bare_row(id.into(), Some(1), id, RowStatus::Verified);
+            (r.main, r.playable, r.group) = (main, playable, group.map(str::to_owned));
+            r
+        };
+        let mut rows = vec![
+            row("eu", true, false, Some("g")),
+            row("us", false, true, Some("g")),
+            row("jp", false, false, Some("g")),
+            row("lone", true, false, None),
+            row("ok", true, true, None),
+            row("gone", true, false, Some("h")),
+        ];
+        playable_groups(&mut rows);
+        let can: Vec<bool> = rows.iter().map(|r| r.can_play).collect();
+        assert_eq!(can, [true, true, false, false, true, false]);
     }
 }

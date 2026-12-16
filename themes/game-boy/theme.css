@@ -8,3 +8,9 @@
   outline: 0.6vh solid var(--fs-focus);
   outline-offset: 0.3vh;
 }
+/* The fanart and the shelves' spines take the greens too. */
+:scope[data-fs-opt-art="tinted"] > [data-fs-detail="backdrop"],
+:scope[data-fs-opt-art="tinted"] [data-fs-spine],
+:scope[data-fs-opt-art="tinted"] [data-fs-face] {
+  filter: grayscale(1) sepia(1) hue-rotate(40deg) saturate(2.2) brightness(0.8);
+}

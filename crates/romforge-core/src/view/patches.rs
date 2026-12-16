@@ -23,6 +23,7 @@ pub(crate) fn bare_row(id: String, system_id: Option<i64>, title: &str, status: 
         metadata: false,
         art: Vec::new(),
         playable: false,
+        can_play: false,
         group: None,
         main: true,
         versions: 1,

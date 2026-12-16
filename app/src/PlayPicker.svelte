@@ -5,7 +5,7 @@
   import { ui } from "./ui.svelte.js";
 
   // Play on a game with several versions: each playable one with its own
-  // Play button, and "Always run" (unticked to start). Ticked, the version
+  // Play button, and "Don't ask again" (unticked to start). Ticked, the version
   // played is kept and starts without asking next time; Details' Versions
   // tab asks again. `ask(game, versions, start)` opens it; `call` keeps the
   // choice.
@@ -50,7 +50,7 @@
           </li>
         {/each}
       </ul>
-      <label class="toggle always"><input type="checkbox" bind:checked={always} />Always run</label>
+      <label class="toggle always"><input type="checkbox" bind:checked={always} />Don't ask again</label>
       <p class="hint">Ticked, the version you play starts straight away next time. Details' Versions tab can ask again.</p>
       <div class="actions"><button onclick={() => (open = false)}>Cancel</button></div>
     </div>

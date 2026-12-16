@@ -2,7 +2,7 @@
   "api": 1,
   "id": "famicom",
   "name": "Famicom",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "romforge",
   "licence": "MIT",
   "description": "Cream and deep red with gold details, square cards.",
@@ -20,7 +20,11 @@
       "--fs-accent-text": "#fff8e8",
       "--fs-line": "#a3201c33",
       "--fs-focus": "#c9971f",
-      "--fs-radius": "0.3vh"
+      "--fs-radius": "0.3vh",
+      "--fs-shelf-wood": "#a3201c",
+      "--fs-shelf-back": "#5c0f0c",
+      "--fs-shelf-plate": "#e0b040",
+      "--fs-shelf-plate-text": "#3a1712"
     },
     "red": {
       "--fs-bg": "#5c0f0c",
@@ -32,7 +36,11 @@
       "--fs-accent-text": "#3a1712",
       "--fs-line": "#f6efdf33",
       "--fs-focus": "#e0b040",
-      "--fs-radius": "0.3vh"
+      "--fs-radius": "0.3vh",
+      "--fs-shelf-wood": "#c9971f",
+      "--fs-shelf-back": "#3a0907",
+      "--fs-shelf-plate": "#f6efdf",
+      "--fs-shelf-plate-text": "#5c0f0c"
     }
   },
   "options": [

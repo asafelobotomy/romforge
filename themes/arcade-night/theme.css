@@ -1,0 +1,29 @@
+/* Arcade Night: glowing titles and focus, a floor of light under the
+   platforms, and scanlines over everything but the menus when asked. */
+:scope {
+  background: radial-gradient(120% 70% at 50% 110%, var(--fs-bg-2), var(--fs-bg) 60%);
+}
+[data-fs-title] {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+:scope[data-fs-opt-glow="on"] [data-fs-title] {
+  text-shadow: 0 0 1.2vh color-mix(in srgb, var(--fs-accent) 70%, transparent);
+}
+:scope[data-fs-opt-glow="on"] :is([data-fs-card], [data-fs-row], [data-fs-spine])[data-fs-selected] {
+  outline: 0.4vh solid var(--fs-focus);
+  outline-offset: 0.4vh;
+  box-shadow: 0 0 2.4vh 0.4vh color-mix(in srgb, var(--fs-focus) 55%, transparent);
+}
+[data-fs-carousel] {
+  border-bottom: 0.3vh solid var(--fs-accent);
+  box-shadow: 0 0.6vh 2.4vh -0.8vh var(--fs-accent);
+}
+:scope[data-fs-opt-scanlines="on"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, #0000 0 0.25vh, #00000059 0.25vh 0.5vh);
+}

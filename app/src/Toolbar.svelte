@@ -69,7 +69,7 @@
   <button class="tool" onclick={() => emulators.openEmulatorSettings()} disabled={!!busy} title="Settings for every emulator at once, and for each installed one">
     <UiIcon name="emulators" />Emulator Settings
   </button>
-  <button class="tool" onclick={play} disabled={!row || !row.playable || !!playing} title={playing ? "A game is running: stop it first" : "Start the selected game"}>
+  <button class="tool" onclick={play} disabled={!row || !row.can_play || !!playing} title={playing ? "A game is running: stop it first" : "Start the selected game"}>
     <UiIcon name="play" />Play
   </button>
 </header>
