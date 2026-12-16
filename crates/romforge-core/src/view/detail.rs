@@ -196,6 +196,7 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
     } else {
         Vec::new()
     };
+    let stores = super::store_links(&row.name.title, row.year, &fields);
     let mut series = Vec::new();
     // Wikidata's series, in order; else games of the same franchise that
     // romforge has metadata for.
@@ -334,6 +335,7 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         dats,
         links,
         series,
+        stores,
     })
 }
 

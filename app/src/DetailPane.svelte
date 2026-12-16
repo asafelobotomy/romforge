@@ -6,6 +6,7 @@
   import VersionsTab from "./VersionsTab.svelte";
   import LinksTab from "./LinksTab.svelte";
   import GameSettings from "./GameSettings.svelte";
+  import StoreBadges from "./StoreBadges.svelte";
   import { displayTitle, statusLabel } from "./labels.js";
   import { ui } from "./ui.svelte.js";
   import { invoke } from "@tauri-apps/api/core";
@@ -55,6 +56,7 @@
         {#if row.likely_system}<span class="hint" title="By its file extension only: Search can name it">Looks like {row.likely_system}</span>{/if}
         {#if row.status === "missing"}<span class="hint">You have only versions of it{detail.patches?.length ? ` (${detail.patches.length} patch${detail.patches.length > 1 ? "es" : ""} found for it)` : ""}</span>{/if}
         {#if detail.patched}<span class="badge" title="romforge made it from {detail.patched.patch} ({detail.patched.kind}) on {detail.patched.created_at}">patched from {detail.patched.patch}</span>{/if}
+        {#if row.stores?.length}<StoreBadges stores={row.stores} links={detail.stores ?? []} labels bind:error />{/if}
         {#if row.cue_differs && row.cue_fits}<span class="badge" title="All tracks match; the cue sheet was rewritten but names exactly these tracks">cue rewritten</span>{:else if row.cue_differs}<span class="badge" title="All tracks match; the cue sheet differs from the DAT's">cue differs</span>{/if}
       </p>
     </div>

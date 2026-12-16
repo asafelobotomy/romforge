@@ -220,6 +220,33 @@ pub fn enrich(
         tx.commit()?;
     }
 
+    // Remakes, remasters and editions on Steam or GOG, 40 games per query.
+    for chunk in matched.chunks(40) {
+        if halted || cancel.is_set() {
+            break;
+        }
+        progress("stores");
+        let qids: Vec<String> = chunk.iter().map(|m| m.2.clone()).collect();
+        match pc_releases(endpoint, &qids) {
+            Ok(found) => {
+                let tx = conn.transaction()?;
+                for (system_id, title, qid) in chunk {
+                    put_pc_releases(
+                        &tx,
+                        *system_id,
+                        title,
+                        found.get(qid).map_or(&[][..], Vec::as_slice),
+                    )?;
+                }
+                tx.commit()?;
+            }
+            Err(e) => {
+                halted |= fetch::is_rate_limited(&e);
+                report.errors.push(e.to_string());
+            }
+        }
+    }
+
     // Series members, 20 series per query.
     let series: Vec<String> = series.into_iter().collect();
     for chunk in series.chunks(20) {
