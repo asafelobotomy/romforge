@@ -1102,7 +1102,16 @@ stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which), an
+**NSZ** for a Switch NSP and an **XCZ** for an XCI (nsz's format: each
+program and public-data NCA becomes an NCZ, its header kept and the rest
+decrypted with your `prod.keys` (and the game's ticket or your
+`title.keys`) and compressed in 1 MiB zstd blocks; the small NCAs and
+tickets stay as they are, and an XCI keeps its card header and other
+partitions). Read back, each NCZ is encrypted again and must give its
+NCA byte for byte (SHA-256) before the original goes. A game any of whose
+NCAs your keys don't decrypt stays whole, and the plan says which key it
+waits for; an update's patch NCA (BKTR) stays too, for now. Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1216,8 +1225,9 @@ The toolbar:
   (zip, or CHD for discs) and moved into RomForge (or the Library), or
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
-  their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS) or WUA
-  (Wii U title folders), never Wii or Xbox. It shows what it would do
+  their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS), WUA
+  (Wii U title folders) or NSZ/XCZ (Switch, with your keys), never Wii or
+  Xbox. It shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of
   Redump track files is named after the game, without its `(Track 1)`; a

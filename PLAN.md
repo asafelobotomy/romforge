@@ -2432,9 +2432,30 @@ through the BIOS page (milestone 20).
   advisories fail only on Tauri's unmaintained GTK 3 and zbus crates, as
   before (CI skips them).
 
+- **NSZ / XCZ** (part 2, built 2026-12-16): `nx/` reads PFS0 and HFS0
+  (`pfs.rs`), the user's key files by their shape (`keys.rs`), an NCA's
+  header with `header_key` (`nca.rs`: AES-XTS with Nintendo's big-endian
+  tweak, `aes` 0.8 from RustCrypto, already in the tree through
+  `rarchive`; checked against IEEE 1619's first vector), and writes
+  nsz's NCZ (`ncz.rs`: the first 0x4000 bytes as they are, `NCZSECTN`
+  and its 0x40-byte sections with plain gaps filled in, then 1 MiB zstd
+  blocks in `NCZBLOCK` form, so a reader can seek). An NSP's program and
+  public-data NCAs become NCZs, the rest stays (`nsz.rs`); an XCI keeps
+  everything before its root HFS0, its partitions in order, `secure`
+  rebuilt the same way and the root's length and hash set in the card
+  header (`xcz.rs`). Every NCA a game would compress is checked first,
+  so a game is never half done; the read-back encrypts each NCZ again and
+  compares SHA-256 with the original NCA. Convert offers it for an NSP or
+  XCI that is a plain file (`native.rs`), with keys from
+  `Bios/switch/keys/`; the new file carries the name you gave the game.
+  Tested on made-up NCAs encrypted with made-up keys
+  (`tests/cleanup_switch.rs`); not yet run on a real game or opened in an
+  emulator.
+
 **Open:** Wii RVZ (the common key, decrypted partitions, hash
-exceptions); NSZ / XCZ (after milestone 22); WUD / WUX → WUA (the disc
-key and common key).
+exceptions); NSZ of an update's patch NCA (BKTR: its counter changes by
+region, from the patch's own table); WUD / WUX → WUA (the disc key and
+common key).
 
 **As decided:**
 
