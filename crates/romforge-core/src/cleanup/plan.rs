@@ -19,7 +19,7 @@ mod native;
 mod originals;
 mod places;
 
-pub(crate) use native::TITLE_FOLDER_STAYS;
+pub(crate) use native::{TITLE_FOLDER_STAYS, WII_KEY};
 
 pub(super) fn plan_as(
     conn: &Connection,
@@ -40,6 +40,8 @@ pub(super) fn plan_as(
     };
     let in_source = |p: &Path| source.contains(p);
     let games = home.map(Home::games);
+    // Whether the user has the Wii common key (never the key), read once.
+    let wii_key = std::cell::OnceCell::new();
     let mut path_of = conn.prepare("SELECT path FROM files WHERE file_id = ?1")?;
     let mut held_at = conn.prepare("SELECT path FROM files WHERE sha1 = ?1 AND size = ?2")?;
 
@@ -247,7 +249,11 @@ pub(super) fn plan_as(
         // A CHD only for a platform whose emulators read one (the systems
         // table lists `chd` then); else the format they do read, if any.
         let native = if disc {
-            match native::native(system, &parts) {
+            match native::native(
+                system,
+                &parts,
+                *wii_key.get_or_init(|| crate::keys::wii(home).common.is_some()),
+            ) {
                 Ok(n) => n,
                 Err(why) => {
                     plan.skipped.push((row.title.clone(), why));

@@ -2403,9 +2403,19 @@ through the BIOS page (milestone 20).
   folder with updates and DLC is left to the fork (each installs them
   into its NAND).
 
-## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24)
+## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24, Wii RVZ 2026-12-16)
 
 **Built:**
+- **RVZ for Wii** (part 1, 2026-12-16): `rvz/wii/` (layout, hashes,
+  writer), `rvz/read/wii.rs`, `keys.rs`. Partitions decrypted with the
+  user's Wii common key (`common-key.bin` or BootMii's `keys.bin` in
+  `Bios/`, or Dolphin's `Wii/keys.bin`), stored without hashes; the hash
+  tree is made again per 2 MiB and what differs on the disc kept as
+  exceptions. Reading back needs no key (`part_key`), so the scan now
+  verifies Wii RVZs too. Convert and Cleanup offer Wii `.iso` images,
+  also inside a zip or 7z (the gap that kept such a game from playing);
+  without the key they list it as waiting for one. Checked both ways
+  against nod 2.0.0-alpha.9 (MIT), not yet Dolphin or a real disc.
 - **Z3DS** (part 3): `z3ds/write.rs`, Azahar 2126.2's layout (header,
   metadata items, seekable zstd at level 3 in 256 KiB frames, 32 MiB for
   a CIA). Decrypted files only (`ident::z3ds_form`: NCCH NoCrypto, a CIA's
@@ -2432,9 +2442,9 @@ through the BIOS page (milestone 20).
   advisories fail only on Tauri's unmaintained GTK 3 and zbus crates, as
   before (CI skips them).
 
-**Open:** Wii RVZ (the common key, decrypted partitions, hash
-exceptions); NSZ / XCZ (after milestone 22); WUD / WUX → WUA (the disc
-key and common key).
+**Open:** NSZ / XCZ (after milestone 22); WUD / WUX → WUA (the disc
+key and common key); the Korean common key for Wii (no file name for it
+is read yet); checking a Wii RVZ with Dolphin and a real disc.
 
 **As decided:**
 
@@ -2551,8 +2561,8 @@ writing (CHD covers PSP and PS2).
 - GameTDB 3DS: cover, full cover, cartridge, by the product code's
   game code.
 
-**Open:** "Install into Azahar" (`-i`) for a CIA; Z3DS writing
-(milestone 23); a decrypted-dump DAT if one turns up.
+**Open:** "Install into Azahar" (`-i`) for a CIA; a decrypted-dump DAT
+if one turns up. (Z3DS writing was built with milestone 23.)
 
 **As decided:**
 
@@ -3607,8 +3617,9 @@ found about 65 items; they are fixed one area per PR, worst first.
   archive is named by ScummVM's `--detect` on its engine's index and
   resource files alone, copied out to a scratch folder under staging and
   deleted after, asked once per archive (`scummvm/probe.rs`,
-  `list:scummvm-probed`). Open: a Wii game in an archive is
-  identified but Dolphin still can't play it from there (no Wii RVZ yet).
+  `list:scummvm-probed`). *(Fixed 2026-12-16:)* a Wii game in an archive,
+  identified but not playable from there, is now offered by Convert and
+  Cleanup as an RVZ (with the user's Wii common key, milestone 23).
 
 - *(Fixed 2026-12-16.)* **Fullscreen review: every theme, layout and
   Play.** Each built-in theme was tried in every layout and colour scheme

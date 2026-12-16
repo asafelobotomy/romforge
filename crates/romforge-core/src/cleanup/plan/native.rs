@@ -1,5 +1,6 @@
 //! Milestone 23: the compressed format a disc platform's emulators read
-//! when it isn't CHD: RVZ (GameCube, Dolphin), Z3DS (3DS, Azahar, decrypted
+//! when it isn't CHD: RVZ (GameCube and Wii, Dolphin; a Wii disc only with
+//! the user's Wii common key, [`crate::keys`]), Z3DS (3DS, Azahar, decrypted
 //! games only), WUA (a Wii U title folder, Cemu). Decided from the files
 //! and their plain headers only.
 
@@ -48,8 +49,16 @@ fn ext(name: &str) -> String {
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase())
 }
 
+/// Why a Wii disc waits.
+pub(crate) const WII_KEY: &str = "waiting for the Wii common key: put common-key.bin or BootMii's keys.bin in the RomForge folder's Bios/ (Dolphin's Wii/keys.bin from a NAND backup is found too)";
+
 /// The format for `system`'s game made of `parts`, or why it stays.
-pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<Native, String> {
+/// `wii_key`: the user has the Wii common key.
+pub(super) fn native(
+    system: &crate::systems::System,
+    parts: &[Part],
+    wii_key: bool,
+) -> Result<Native, String> {
     if system.extensions.contains(&"chd") {
         return Ok(Native::Chd);
     }
@@ -61,9 +70,13 @@ pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<
     const GAMECUBE: &str = key!("GameCube");
     const N3DS: &str = key!("Nintendo 3DS");
     const WII_U: &str = key!("Wii U");
+    const WII: &str = key!("Wii");
     match system.key {
         GAMECUBE if matches!(e.as_str(), "iso" | "gcm") => Ok(Native::Rvz),
-        GAMECUBE if e == "rvz" => Err("it is an RVZ already".into()),
+        // Its partitions only shrink decrypted (PLAN, milestone 23).
+        WII if e == "iso" && wii_key => Ok(Native::Rvz),
+        WII if e == "iso" => Err(WII_KEY.into()),
+        GAMECUBE | WII if e == "rvz" => Err("it is an RVZ already".into()),
         N3DS if matches!(e.as_str(), "3ds" | "cci" | "cxi" | "cia" | "3dsx") => {
             // Inside a 7z the header can't be read without unpacking.
             let zip = part

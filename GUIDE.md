@@ -1094,15 +1094,17 @@ a `romforge/` folder with the art and `<name>.romforge.md`; a CHD for discs
 same name next to it (a PSP `.iso` too, one sector per hunk, as PPSSPP
 1.17 and later read it). Disc platforms whose emulators don't read CHD get
 the compressed format they do read, written by romforge itself (no
-DolphinTool or Azahar needed): an **RVZ** for a GameCube image (zstd 5,
-128 KiB chunks, padding packed as its PRNG seeds, as Dolphin makes it),
+DolphinTool or Azahar needed): an **RVZ** for a GameCube or Wii image
+(zstd 5, 128 KiB chunks, padding packed as its PRNG seeds, as Dolphin
+makes it; a Wii image, also one inside a zip or 7z, only with your own
+Wii common key, see below),
 a **Z3DS** for a decrypted 3DS game (`.zcci`, `.zcxi`, `.zcia`,
 `.z3dsx`: zstd's seekable format, as Azahar makes it; an encrypted game
 stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which). Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1216,15 +1218,39 @@ The toolbar:
   (zip, or CHD for discs) and moved into RomForge (or the Library), or
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
-  their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS) or WUA
-  (Wii U title folders), never Wii or Xbox. It shows what it would do
+  their own names: CHD, or RVZ (GameCube, and Wii with your Wii common
+  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), never Xbox. It
+  shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of
   Redump track files is named after the game, without its `(Track 1)`; a
   disc the DAT lists under two names gets one CHD and loses its original
   as usual.
-  `romforge-cli convert [--apply]`. A GameCube RVZ is also scanned as the
-  image it holds, so it verifies against Redump.
+  `romforge-cli convert [--apply]`. A GameCube or Wii RVZ is also
+  scanned as the image it holds, so it verifies against Redump (a Wii
+  one needs no key for that: the RVZ keeps each partition's title key).
+
+**Wii discs in RVZ.** A Wii partition only shrinks decrypted, so RVZ
+keeps it decrypted and without its hashes (Dolphin's
+`docs/WiaAndRvz.md`). To write one, romforge needs the Wii common key,
+and only from your own files: `common-key.bin` (16 bytes) or BootMii's
+`keys.bin` (its OTP's common key at 0x114) anywhere in `Bios/`, or the
+`Wii/keys.bin` Dolphin keeps from a NAND backup (`rvz/wii.rs`,
+`keys.rs`). romforge ships, downloads, links and derives no key and keeps
+no key or hash of one. A key is right only when the partition's first
+sector passes its own hash check; otherwise the game is reported and
+nothing is written. Decrypted bytes only exist in memory and inside the
+new RVZ. Each 64 sectors (2 MiB) are decrypted, their hash tree (H0, H1,
+H2) made again, and any 20 bytes on the disc that differ (a bad hash, a
+padding byte) kept as an exception, so the disc comes back byte for byte;
+reading back re-encrypts with the title key each `wia_part_t` holds. The
+layout follows Dolphin's and nod's: raw ranges around the partitions, each
+partition's header its own range, its data split at the FST's end rounded
+up to 2 MiB. Without the key, Convert lists the game as waiting for it. A
+Korean-key disc waits for that key (no file for it is read yet). Checked
+against nod (MIT), an independent RVZ reader and writer: nod reads
+romforge's Wii and GameCube RVZs back to the same image, and romforge
+reads nod's; not yet against Dolphin itself or a real disc.
 - **Search**, **Enrich**, **Settings** (in tabs: Folders, Rename &
   Cleanup, Display, Sources, Steam, Credits), **Emulator Settings** (see
   [Emulators](#emulator-settings-cores-and-installs)), **Play**. Play shows a splash
