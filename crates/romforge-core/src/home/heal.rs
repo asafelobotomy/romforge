@@ -6,8 +6,7 @@ use rusqlite::params;
 
 use crate::Error;
 
-/// Where the database last saw its folder (a `settings` row).
-const ROOT_KEY: &str = "home_root";
+use crate::settings::key::HOME_ROOT as ROOT_KEY;
 
 /// Every stored path, by table and column: rewritten when the folder moves.
 pub(super) const PATH_COLUMNS: &[(&str, &str)] = &[
@@ -51,13 +50,8 @@ pub(super) const PATH_COLUMNS: &[(&str, &str)] = &[
 /// stored path inside its old place to the new one. Returns whether
 /// anything had to change. Paths outside the folder stay as they are.
 pub(crate) fn heal(conn: &mut rusqlite::Connection, root: &Path) -> Result<bool, Error> {
-    use rusqlite::OptionalExtension;
     let now = root.to_string_lossy().into_owned();
-    let was: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [ROOT_KEY], |r| {
-            r.get(0)
-        })
-        .optional()?;
+    let was = crate::settings::row::get(conn, ROOT_KEY)?;
     let moved = was.as_ref().is_some_and(|w| *w != now);
     // Deferred: opening a connection must not wait on another one's write
     // (a scan's) when there is nothing to fix.
@@ -74,11 +68,7 @@ pub(crate) fn heal(conn: &mut rusqlite::Connection, root: &Path) -> Result<bool,
         }
     }
     if moved || was.is_none() {
-        tx.execute(
-            "INSERT INTO settings (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            params![ROOT_KEY, now],
-        )?;
+        crate::settings::row::set(&tx, ROOT_KEY, &now)?;
     }
     tx.commit()?;
     Ok(moved)

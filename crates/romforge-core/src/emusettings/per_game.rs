@@ -10,7 +10,7 @@ use rusqlite::Connection;
 use super::{Key, SETTINGS, Setting, Values, checked};
 use crate::Error;
 
-const PREFIX: &str = "emu.";
+use super::PREFIX;
 
 /// The emulators with settings of a game's own.
 pub const PER_GAME: &[&str] = &["retroarch", "duckstation"];

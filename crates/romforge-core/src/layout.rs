@@ -3,7 +3,7 @@
 //! never takes romforge's own files for ROMs).
 
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// romforge's folder under each XDG base (config, data, cache).
 pub const APP_DIR: &str = "romforge";
@@ -58,9 +58,21 @@ pub const DETAILS_SUFFIX: &str = ".romforge.md";
 pub const SCUMMVM_LIST: &str = "scummvm-detection.dat";
 pub const SCUMMVM_TITLES: &str = "scummvm-titles.dat";
 
+/// The end of a file romforge is writing beside its final place.
+pub const PART_SUFFIX: &str = ".romforge-part";
+/// The end of a download or staged file still being written
+/// (`<name>.part`), renamed when complete.
+pub const DOWNLOAD_PART_SUFFIX: &str = ".part";
+
 /// A file being written beside its final place, renamed when complete.
 pub fn part(name: &str) -> String {
-    format!(".{name}.romforge-part")
+    format!(".{name}{PART_SUFFIX}")
+}
+
+/// Whether `name` is a file still being written ([`part`]'s, or a
+/// download's `.part`).
+pub fn is_part(name: &str) -> bool {
+    name.ends_with(DOWNLOAD_PART_SUFFIX) || name.ends_with(PART_SUFFIX)
 }
 
 /// A sidecar folder being written, renamed when complete.
@@ -84,14 +96,55 @@ pub fn is_extra(name: &str) -> bool {
             .is_some_and(|first| first.eq_ignore_ascii_case(EXTRAS_DIR) && name.contains('/'))
 }
 
+/// An XDG base folder: the variable that moves it, and where it is under
+/// the home folder when that is unset (or not absolute).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XdgBase {
+    pub var: &'static str,
+    pub under_home: &'static str,
+}
+
+pub const XDG_CONFIG: XdgBase = XdgBase {
+    var: "XDG_CONFIG_HOME",
+    under_home: ".config",
+};
+pub const XDG_DATA: XdgBase = XdgBase {
+    var: "XDG_DATA_HOME",
+    under_home: ".local/share",
+};
+pub const XDG_CACHE: XdgBase = XdgBase {
+    var: "XDG_CACHE_HOME",
+    under_home: ".cache",
+};
+pub const XDG_STATE: XdgBase = XdgBase {
+    var: "XDG_STATE_HOME",
+    under_home: ".local/state",
+};
+
+impl XdgBase {
+    /// `$<var>` when it is absolute, else `<home>/<under_home>`.
+    pub fn dir_in(self, home: &Path) -> PathBuf {
+        self.moved().unwrap_or_else(|| home.join(self.under_home))
+    }
+
+    /// `$<var>` when it is absolute, else under `$HOME`; none without
+    /// either.
+    pub fn dir(self) -> Option<PathBuf> {
+        self.moved()
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(self.under_home)))
+    }
+
+    fn moved(self) -> Option<PathBuf> {
+        std::env::var_os(self.var)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    }
+}
+
 /// romforge's folder under an XDG base: `$<var>/romforge`, else
-/// `$HOME/<fallback>/romforge` (`var` must be absolute to count).
-pub(crate) fn xdg(var: &str, fallback: &str) -> Option<PathBuf> {
-    std::env::var_os(var)
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(fallback)))
-        .map(|base| base.join(APP_DIR))
+/// `$HOME/<under_home>/romforge`.
+pub(crate) fn xdg(base: XdgBase) -> Option<PathBuf> {
+    base.dir().map(|b| b.join(APP_DIR))
 }
 
 #[cfg(test)]
@@ -108,5 +161,6 @@ mod tests {
         assert!(!is_extra("data/romforge/x"), "only at the top");
         assert!(is_own_dir(OsStr::new(TRASH_DIR)) && is_own_dir(OsStr::new(STAGING_DIR)));
         assert_eq!(part("a.zip"), ".a.zip.romforge-part");
+        assert!(is_part(&part("a.zip")) && is_part("a.zip.part") && !is_part("a.zip"));
     }
 }

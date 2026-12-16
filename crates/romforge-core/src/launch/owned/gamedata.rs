@@ -32,6 +32,7 @@ use super::files;
 use super::formats::toml_string;
 use super::theirs::{RPCS3_DEVICES, cemu_mlc, moved_in, rpcs3_devices, xemu_file};
 use super::{ConfigWrite, Format, Prepare};
+use crate::layout::{XDG_CONFIG, XDG_DATA};
 
 pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDirs>) -> Option<Prepare> {
     let s = |p: &Path| p.to_string_lossy().into_owned();
@@ -41,7 +42,7 @@ pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDi
     };
     match name {
         "rpcs3" => {
-            p.env = vec![("XDG_CONFIG_HOME".into(), s(dir))];
+            p.env = vec![(XDG_CONFIG.var.into(), s(dir))];
             // Your devices where they are, or RomForge's once moved in.
             let devices: Vec<(&str, PathBuf)> = if moved_in(dir) {
                 RPCS3_DEVICES
@@ -71,10 +72,7 @@ pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDi
         }
         "cemu" => {
             let data = dir.join("data");
-            p.env = vec![
-                ("XDG_CONFIG_HOME".into(), s(dir)),
-                ("XDG_DATA_HOME".into(), s(&data)),
-            ];
+            p.env = vec![(XDG_CONFIG.var.into(), s(dir)), (XDG_DATA.var.into(), s(&data))];
             let mlc = if moved_in(dir) {
                 Some(data.join("Cemu/mlc01"))
             } else {
@@ -92,7 +90,7 @@ pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDi
         }
         "xemu" => {
             let data = dir.join("data");
-            p.env = vec![("XDG_DATA_HOME".into(), s(&data))];
+            p.env = vec![(XDG_DATA.var.into(), s(&data))];
             p.dirs.push(data);
             // Yours where your xemu.toml says, or RomForge's once moved in.
             let their = |key: &str| {

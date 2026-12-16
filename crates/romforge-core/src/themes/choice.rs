@@ -5,13 +5,13 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 
 use super::{DEFAULT, Manifest, Vars, find, stamp};
 use crate::Error;
 
 /// The `settings` row it is kept in.
-pub(crate) const KEY: &str = "fs_theme";
+pub(crate) const KEY: &str = crate::settings::key::FS_THEME;
 
 /// Text sizes, in percent of the theme's own.
 pub const TEXT_SIZES: &[u32] = &[90, 100, 115, 130];
@@ -67,9 +67,7 @@ pub struct Applied {
 }
 
 pub fn load(conn: &Connection) -> Result<Selection, Error> {
-    let text: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [KEY], |r| r.get(0))
-        .optional()?;
+    let text: Option<String> = crate::settings::row::get(conn, KEY)?;
     Ok(text
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default())
@@ -77,11 +75,7 @@ pub fn load(conn: &Connection) -> Result<Selection, Error> {
 
 pub fn save(conn: &Connection, s: &Selection) -> Result<(), Error> {
     let text = serde_json::to_string(s).map_err(|e| Error::Settings(e.to_string()))?;
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![KEY, text],
-    )?;
+    crate::settings::row::set(conn, KEY, &text)?;
     Ok(())
 }
 

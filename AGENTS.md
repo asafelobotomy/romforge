@@ -9,7 +9,11 @@
    `fixtures/`. Real DATs and dumps stay on the user's disk.
 4. **One table of systems** (`crates/romforge-core/src/systems/table.rs`) and **one
    table of copier headers** (`headers.rs`). Never a second detector or a
-   second list.
+   second list. The same goes for names shared across modules: the files
+   and folders romforge writes and the XDG folders are in `layout.rs`,
+   `settings` table keys in `settings/key.rs` (read and written through
+   `settings/row.rs`), URL host checks in `fetch/host.rs`, and uQ's
+   values in the vendored `uq_consts.rs`. Spell such a name there once.
 5. **No pile of docs, reports or scripts.** README (for users: short),
    GUIDE.md (the technical detail), PLAN.md and this file. Besides them,
    only the community files GitHub looks for (CODE_OF_CONDUCT.md,

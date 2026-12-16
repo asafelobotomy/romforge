@@ -7,6 +7,7 @@ use super::existing::UserDirs;
 use super::files;
 use super::theirs::{citra_storage, moved_in};
 use super::{ConfigWrite, Format, Prepare};
+use crate::layout::{XDG_CONFIG, XDG_DATA};
 
 /// One of Citra's line: its folder name (data and config alike), the
 /// folders of its own and older lines it reads (never a newer one's
@@ -69,10 +70,7 @@ pub(super) fn citra_line(
     };
     let s = |p: &Path| p.to_string_lossy().into_owned();
     let data = dir.join("data");
-    p.env = vec![
-        ("XDG_CONFIG_HOME".into(), s(dir)),
-        ("XDG_DATA_HOME".into(), s(&data)),
-    ];
+    p.env = vec![(XDG_CONFIG.var.into(), s(dir)), (XDG_DATA.var.into(), s(&data))];
     // Yours where it is, or RomForge's once moved in.
     let theirs = user
         .filter(|_| !moved_in(dir))

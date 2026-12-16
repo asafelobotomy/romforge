@@ -205,12 +205,12 @@ pub(crate) fn open_part(part: &Part, staging: &Path) -> Result<Box<dyn Read>, Er
                 return Ok(r);
             }
             std::fs::create_dir_all(staging)?;
-            let out = staging.join(format!("{}.part", part.sha1));
+            let out = staging.join(format!("{}{}", part.sha1, crate::layout::DOWNLOAD_PART_SUFFIX));
             std::io::copy(&mut m, &mut File::create(&out)?)?;
             Ok(Box::new(BufReader::new(File::open(out)?)))
         }
         Some(ext @ ("7z" | "rar")) => {
-            let out = staging.join(format!("{}.part", part.sha1));
+            let out = staging.join(format!("{}{}", part.sha1, crate::layout::DOWNLOAD_PART_SUFFIX));
             // Kept from an earlier read only when whole: it is written
             // beside as `.tmp` and renamed once complete.
             if std::fs::metadata(&out).map_or(true, |m| m.len() != part.size) {

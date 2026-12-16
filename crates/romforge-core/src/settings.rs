@@ -15,12 +15,14 @@
 
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 
 use crate::Error;
 
+pub mod key;
 mod keys;
 pub use keys::*;
+pub(crate) mod row;
 mod store;
 pub use store::*;
 mod language;

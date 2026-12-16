@@ -249,16 +249,13 @@ pub fn find_manuals(
 /// Whether `url` is from a place romforge offers manuals from: archive.org,
 /// the Arcade Database, ScreenScraper.
 fn known_source(url: &str) -> bool {
-    let host = crate::fetch::host_of(url);
-    let name = host.rsplit_once(':').map_or(host, |(h, _)| h);
+    let name = crate::fetch::host_name(url);
     if crate::fetch::has_userinfo(url) {
         return false;
     }
     url.starts_with(DOWNLOAD)
         || (url.starts_with("https://")
-            && (name == "adb.arcadeitalia.net"
-                || name == "screenscraper.fr"
-                || name.ends_with(".screenscraper.fr")))
+            && (name == "adb.arcadeitalia.net" || crate::fetch::on_domain(name, "screenscraper.fr")))
 }
 
 /// Download an offer (the user picked it) and keep it as the manual;

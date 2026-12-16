@@ -7,25 +7,15 @@ use crate::{
     identify, patcher, report, settings,
 };
 
-/// The settings key marking that DATs changed in a batch and the library
-/// still has to be identified again (kept in the database, so a failed
-/// batch or a crash doesn't leave stale matches).
-const NEEDS_IDENTIFY: &str = "needs_identify";
+use crate::settings::key::NEEDS_IDENTIFY;
 
 /// Record, in `conn`'s current transaction, that identify must run again.
 pub(super) fn mark_needs_identify(conn: &rusqlite::Connection) -> Result<(), Error> {
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, '1')
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        [NEEDS_IDENTIFY],
-    )?;
-    Ok(())
+    Ok(crate::settings::row::set(conn, NEEDS_IDENTIFY, "1")?)
 }
 
 fn needs_identify(conn: &rusqlite::Connection) -> Result<bool, Error> {
-    Ok(conn
-        .prepare("SELECT 1 FROM settings WHERE key = ?1")?
-        .exists([NEEDS_IDENTIFY])?)
+    Ok(crate::settings::row::get(conn, NEEDS_IDENTIFY)?.is_some())
 }
 
 impl Library {
@@ -124,7 +114,7 @@ impl Library {
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         identify::identify_all(&tx)?;
         patcher::refresh(&tx)?;
-        tx.execute("DELETE FROM settings WHERE key = ?1", [NEEDS_IDENTIFY])?;
+        crate::settings::row::remove(&tx, NEEDS_IDENTIFY)?;
         tx.commit()?;
         Ok(())
     }

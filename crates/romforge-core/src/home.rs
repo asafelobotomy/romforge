@@ -182,7 +182,7 @@ fn root_in(parent: &Path) -> Result<PathBuf, Error> {
 
 /// `$XDG_CONFIG_HOME/romforge/location`, else `~/.config/romforge/location`.
 fn pointer_file() -> Option<PathBuf> {
-    Some(crate::layout::xdg("XDG_CONFIG_HOME", ".config")?.join(crate::layout::POINTER_FILE))
+    Some(crate::layout::xdg(crate::layout::XDG_CONFIG)?.join(crate::layout::POINTER_FILE))
 }
 
 /// Move the whole folder into `new_parent` (as `new_parent/RomForge`),

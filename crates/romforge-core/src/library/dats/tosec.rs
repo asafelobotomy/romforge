@@ -4,7 +4,7 @@
 //! the release's URL, emptied when a run starts); a run stopped halfway
 //! goes on where it stopped, the DATs already in passed over.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 
 use super::super::dat_import::forget_stale_serials;
 use crate::{Error, ImportedDat, Library, fetch};
@@ -16,20 +16,14 @@ fn tosec_paths(url: &str, name: &str) -> (String, String) {
 }
 
 fn done_key(system_key: &str, name: &str) -> String {
-    format!("tosec:done:{system_key}:{name}")
+    format!("{}{system_key}:{name}", crate::settings::key::TOSEC_DONE)
 }
 
 /// Whether the release at `url` is all in for `name` (and no older one is
 /// left). A library from before the marker: when any DAT of it is in (a
 /// run then couldn't stop halfway).
 fn all_in(conn: &Connection, system_key: &str, name: &str, url: &str) -> Result<bool, Error> {
-    let marker: Option<String> = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = ?1",
-            [done_key(system_key, name)],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let marker = crate::settings::row::get(conn, &done_key(system_key, name))?;
     if let Some(m) = marker {
         return Ok(m == url);
     }
@@ -46,12 +40,11 @@ fn all_in(conn: &Connection, system_key: &str, name: &str, url: &str) -> Result<
 }
 
 fn mark(conn: &Connection, system_key: &str, name: &str, value: &str) -> Result<(), Error> {
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![done_key(system_key, name), value],
-    )?;
-    Ok(())
+    Ok(crate::settings::row::set(
+        conn,
+        &done_key(system_key, name),
+        value,
+    )?)
 }
 
 impl Library {

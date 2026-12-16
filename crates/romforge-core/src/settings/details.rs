@@ -2,7 +2,7 @@
 //! turned off, in Settings → Display or in the mode's Start → Details. One
 //! set for every layout.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 
 use crate::Error;
 
@@ -47,7 +47,7 @@ const SHOWN: &[&str] = &[
 
 /// The `settings` row they are kept in: the shown ones, comma-separated
 /// (empty: none shown; no row: [`SHOWN`]).
-const KEY: &str = "fs_details";
+const KEY: &str = super::key::FS_DETAILS;
 
 /// A choice as the app lists it: the value kept and its name.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -90,9 +90,7 @@ pub fn clean_fs_details<S: AsRef<str>>(shown: &[S]) -> Vec<String> {
 }
 
 pub(super) fn load(conn: &Connection) -> Result<Vec<String>, Error> {
-    let row: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [KEY], |r| r.get(0))
-        .optional()?;
+    let row: Option<String> = super::row::get(conn, KEY)?;
     Ok(match row {
         Some(v) => clean_fs_details(&v.split(',').map(str::trim).collect::<Vec<_>>()),
         None => default_fs_details(),
@@ -102,11 +100,7 @@ pub(super) fn load(conn: &Connection) -> Result<Vec<String>, Error> {
 /// Keep `shown` (cleaned) and return what was kept.
 pub fn save_fs_details<S: AsRef<str>>(conn: &Connection, shown: &[S]) -> Result<Vec<String>, Error> {
     let shown = clean_fs_details(shown);
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![KEY, shown.join(",")],
-    )?;
+    super::row::set(conn, KEY, &shown.join(","))?;
     Ok(shown)
 }
 

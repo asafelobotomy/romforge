@@ -50,12 +50,11 @@ pub fn download_with(
     if let Some(t) = total.filter(|t| *t > max) {
         return Err(err(format!("{t} bytes, more than the {max} allowed")));
     }
-    let part = to.with_extension(format!(
-        "{}.part",
-        to.extension()
-            .map(|e| e.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    ));
+    let part = {
+        let mut name = to.file_name().unwrap_or_default().to_os_string();
+        name.push(crate::layout::DOWNLOAD_PART_SUFFIX);
+        to.with_file_name(name)
+    };
     if let Some(dir) = to.parent() {
         std::fs::create_dir_all(dir)?;
     }

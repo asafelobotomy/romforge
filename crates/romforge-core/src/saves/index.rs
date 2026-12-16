@@ -116,7 +116,7 @@ fn files_in(dir: &Path, rel: &Path, system: &str, out: &mut Vec<Save>) {
 
 /// A file being written (`.part`, or romforge's `.<name>.romforge-part`).
 pub(super) fn unfinished(name: &str) -> bool {
-    name.ends_with(".part") || name.ends_with(".romforge-part")
+    crate::layout::is_part(name)
 }
 
 /// A serial in `text`: four letters, then (after at most one `-`, `_` or
