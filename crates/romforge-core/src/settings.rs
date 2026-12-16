@@ -109,7 +109,7 @@ pub struct Settings {
     pub video_snaps: bool,
     /// The sidebar's platform icons ([`crate::enrich::PLATFORM_ICON_THEMES`]:
     /// controllers, consoles or logos), or "none" for plain badges. Empty:
-    /// "flatui", the controllers.
+    /// "logo", the platforms' own logos.
     #[serde(default)]
     pub platform_icons: String,
     /// Threads for long jobs (hashing, repacking, downloads from several
@@ -164,7 +164,7 @@ impl Settings {
     /// The icon theme to use, or `None` for none.
     pub fn icon_theme(&self) -> Option<&str> {
         match self.platform_icons.as_str() {
-            "" => Some("flatui"),
+            "" => Some("logo"),
             "none" => None,
             t => Some(t),
         }

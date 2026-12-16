@@ -67,6 +67,7 @@ fn own_icons_fill_what_retroarch_lacks() {
         assets: &host,
         wikidata: &host,
         commons: &host,
+        marks: &host,
     };
     let pc = systems::by_key("PC").unwrap();
     for theme in ["flatui", "systematic"] {
@@ -75,6 +76,59 @@ fn own_icons_fill_what_retroarch_lacks() {
         let data = std::fs::read(&got["PC"]).unwrap();
         assert_eq!(image_ext(&data), Some("png"), "{theme}");
     }
+}
+
+/// A platform Commons has no logo of shows its Simple Icons mark, in its
+/// colour; one with no mark either, romforge's own glyph.
+#[test]
+fn marks_and_glyphs_fill_what_commons_lacks() {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let host = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut first = String::new();
+            let _ = reader.read_line(&mut first);
+            let mut line = String::new();
+            while reader.read_line(&mut line).unwrap_or(0) > 2 {
+                line.clear();
+            }
+            let body: &[u8] = if first.contains("/sparql") {
+                br#"{"results":{"bindings":[]}}"#
+            } else if first.contains("/sega.svg") {
+                br#"<svg role="img" viewBox="0 0 24 24"><path d="M0 0h24"/></svg>"#
+            } else {
+                b""
+            };
+            let status = if body.is_empty() {
+                "404 Not Found"
+            } else {
+                "200 OK"
+            };
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(body);
+        }
+    });
+    let tmp = tempfile::tempdir().unwrap();
+    let from = IconSources {
+        assets: &host,
+        wikidata: &format!("{host}/sparql"),
+        commons: &host,
+        marks: &host,
+    };
+    let pico = systems::by_key("Sega Pico").unwrap();
+    let arcade = systems::by_key("Arcade").unwrap();
+    let (got, err) = platform_icons(tmp.path(), &from, "logo", &[pico, arcade]);
+    assert!(err.is_none(), "{err:?}");
+    let mark = std::fs::read_to_string(&got["Sega Pico"]).unwrap();
+    assert!(mark.starts_with(r##"<svg fill="#0089CF" role="img""##), "{mark}");
+    assert!(got["Arcade"].to_string_lossy().ends_with(".svg"));
+    assert!(std::fs::read(&got["Arcade"]).unwrap().starts_with(b"<svg"));
 }
 
 /// libretro's year and month are one date: LaunchBox's day of another

@@ -1303,15 +1303,22 @@ candidates, files matched on another platform, and patches paired with no
 game. Search works through them.
 
 The sidebar shows each platform's icon (its name under it, wrapped, in
-bold), fetched once into the cache; Settings → Display picks **Controller
-icons** (the default) or **System icons** from RetroArch's own icon sets,
-or **Platform logos** from Wikidata (Wikimedia Commons, on a light tile).
-Controller icons cover fewer platforms: the rest show romforge's own
-icon in the same style where it has one
-(`crates/romforge-core/assets/platform-icons/`), else their system icon. A logo is the Commons file the systems table names (where Wikidata
-has none, or several), else the first of the platform's Wikidata items
-that has one. A platform without one keeps a coloured badge. When the
-table's icons or logos change, the kept ones are fetched again.
+bold), fetched once into the cache; Settings → Display picks **Platform
+logos** (the default, on a light tile), or **Controller icons** or
+**System icons** from RetroArch's own icon sets. A logo is the real one
+where it can be: the Commons file the systems table names (where
+Wikidata has none, or several), else the first of the platform's
+Wikidata items that has one. Where Commons has none, the platform's
+Simple Icons mark (CC0, the maker's or the product's mark, in its brand
+colour, from a pinned release) stands in, as the table's `mark` names
+it; where neither has one, romforge's own line glyph (arcade cabinet,
+computer, PC tower, console, handheld or tablet;
+`crates/romforge-core/assets/platform-glyphs/`, CC0, drawn in code in
+the style of uQ's icons). Controller icons cover fewer platforms: the
+rest show romforge's own icon in the same style where it has one
+(`crates/romforge-core/assets/platform-icons/`), else their system icon.
+A platform without any keeps a coloured badge. When the table's icons or
+logos change, the kept ones are fetched again.
 DATs, BIOS and Organize are at the foot of the platform list.
 
 **Search** (toolbar, or `romforge-cli search queue|find|name|forget|wikidata`)
@@ -1434,7 +1441,9 @@ romforge-cli databases remove launchbox --yes
 **Development** groups what is known into Studios, Credits, Release and
 Identification (status, DATs, Wikidata item), leaving out anything empty.
 Studios and people Wikidata names are cards with the studio's logo or the
-person's photo from Wikimedia Commons (fetched by Enrich as small
+person's photo from Wikimedia Commons (a studio never shows a photo: a
+company's main picture on Wikidata is its headquarters or a product, so
+one without a logo shows its initials) (fetched by Enrich as small
 thumbnails, kept with the art; each links to its Commons page for its
 author and licence, and the card to the Wikidata item).
 
@@ -1984,8 +1993,11 @@ Settings → Credits. The sidebar's controller and system icons are
 libretro team and contributors,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and its
 platform logos come from Wikimedia Commons through Wikidata (each under
-its own Commons terms; many are trademarks); all downloaded by the app,
-never shipped. Arcade games' pictures, videos, facts and manuals:
+its own Commons terms; many are trademarks), else from
+[Simple Icons](https://simpleicons.org)
+([CC0](https://creativecommons.org/publicdomain/zero/1.0/); the marks
+are their owners' trademarks); all downloaded by the app, never shipped.
+romforge's own platform glyphs, for platforms with neither, are CC0. Arcade games' pictures, videos, facts and manuals:
 scraping using the [Arcade Database](https://adb.arcadeitalia.net) by
 motoschifo, with its history text © arcade-history.com; GameCube, Wii,
 Wii U, DS and 3DS covers and labels from [GameTDB](https://www.gametdb.com); both

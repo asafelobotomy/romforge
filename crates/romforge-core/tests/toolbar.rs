@@ -108,8 +108,8 @@ fn refresh_rescans_only_the_settings_folders() {
     assert!(!titles(&lib).contains(&"Test NES (iNES)".to_owned()));
 }
 
-/// Platform icons come once from retroarch-assets, by the theme in
-/// Settings: one it has is kept, one flatui lacks comes from systematic,
+/// Platform icons come once, by the theme in Settings (logos by
+/// default); from retroarch-assets: one it has is kept, one flatui lacks comes from systematic,
 /// one neither has is remembered and not asked for again; "none" asks for
 /// nothing. Logos: the table's Commons file, else Wikidata's (an SVG
 /// first).
@@ -124,6 +124,7 @@ fn platform_icons_are_fetched_once() {
         assets: &format!("{host}/xmb"),
         wikidata: &format!("{host}/sparql"),
         commons: &commons,
+        marks: &format!("{host}/marks"),
     };
     let served = host.clone();
     let asked: Arc<Mutex<Vec<String>>> = Arc::default();
@@ -185,8 +186,16 @@ fn platform_icons_are_fetched_once() {
     lib.import_dat(fixtures().join("dats/nes.dat"), None).unwrap();
     lib.scan_folder(&a).unwrap();
     let cache = tmp.path().join("cache");
+    assert_eq!(
+        lib.settings().unwrap().icon_theme(),
+        Some("logo"),
+        "logos by default"
+    );
+    let mut s = lib.settings().unwrap();
+    s.platform_icons = "flatui".into();
+    lib.save_settings(&s).unwrap();
     let got = lib.platform_icons(&cache, &from).unwrap();
-    assert_eq!(got.theme, "flatui", "controllers by default");
+    assert_eq!(got.theme, "flatui");
     let icons = got.icons;
     assert_eq!(icons.keys().collect::<Vec<_>>(), ["Game Boy", "NES"]);
     assert!(icons["Game Boy"].exists() && icons["NES"].exists());
@@ -200,7 +209,6 @@ fn platform_icons_are_fetched_once() {
     lib.platform_icons(&cache, &from).unwrap();
     assert_eq!(asked.lock().unwrap().len(), first, "neither asked again");
     // Logos: from Wikidata, as small PNGs Commons renders.
-    let mut s = lib.settings().unwrap();
     s.platform_icons = "logo".into();
     lib.save_settings(&s).unwrap();
     let logos = lib.platform_icons(&cache, &from).unwrap();

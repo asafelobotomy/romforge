@@ -98,6 +98,9 @@ pub struct System {
     /// The Commons file shown as its logo, where its Wikidata items have
     /// none or several (then the one that reads like its name here).
     pub logo: &'static str,
+    /// Its mark in Simple Icons (CC0): slug and brand colour (hex, no
+    /// `#`), the logo shown where Commons has none romforge can use.
+    pub mark: (&'static str, &'static str),
     /// libretro-database's own DATs (`dat/<name>.dat`, without `.dat`),
     /// imported for matching; enrich also reads their metadata.
     pub dats: &'static [&'static str],
@@ -179,6 +182,7 @@ const fn s(
         libretro: "",
         icon: "",
         logo: "",
+        mark: ("", ""),
         dats: &[],
         titles: &[],
         serial_dats: &[],
@@ -295,6 +299,11 @@ impl System {
 
     const fn logo(mut self, file: &'static str) -> Self {
         self.logo = file;
+        self
+    }
+
+    const fn mark(mut self, slug: &'static str, colour: &'static str) -> Self {
+        self.mark = (slug, colour);
         self
     }
 
