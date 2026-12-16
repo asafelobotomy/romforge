@@ -53,7 +53,7 @@ fn xts(key: &[u8; 32], data: &mut [u8], sector: usize, first: u64, decrypt: bool
         let mut t = GenericArray::clone_from_slice(&u128::from(first + i as u64).to_be_bytes());
         c2.encrypt_block(&mut t);
         let mut t: [u8; 16] = t.into();
-        for block in s.chunks_exact_mut(16) {
+        for block in s.as_chunks_mut::<16>().0 {
             let mut b = GenericArray::clone_from_slice(block);
             b.iter_mut().zip(&t).for_each(|(x, y)| *x ^= y);
             if decrypt {
