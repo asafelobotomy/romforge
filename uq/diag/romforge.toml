@@ -51,3 +51,10 @@ severity = "warn"
 title = "romforge couldn't update its uQ search"
 means = "romforge couldn't refresh the launcher provider that uQ's search uses, so a new romforge's search may still run the old one."
 fix = "Turn romforge's uQ search off and on again in its settings."
+
+[[code]]
+id = "ROMFORGE-008"
+severity = "warn"
+title = "romforge couldn't clean up its unpack cache"
+means = "romforge couldn't remove old copies of ScummVM games it unpacked to its cache, so they still take up disk space. Your games and their archives are not affected."
+fix = "Check that romforge's cache folder (scummvm inside it) is writable, then start romforge again; or remove that folder yourself."
