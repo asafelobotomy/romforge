@@ -134,15 +134,22 @@ fn dats_library_metadata_and_databases() {
 
 #[test]
 fn every_setting_load_reads_is_reset() {
+    // `load` names each key by its `settings::key` constant, and the
+    // owner's are declared in one `owner_keys!` list, which is `OWNER`.
     let src = include_str!("../../settings/store.rs");
     let load = &src[..src.find("pub fn save").unwrap()];
-    for piece in load.split("get(\"").skip(1) {
-        let key = &piece[..piece.find('"').unwrap()];
+    assert!(!load.contains("get(\""), "a key spelt out in load");
+    let keys = include_str!("../../settings/key.rs");
+    let owner = &keys[keys.find("owner_keys! {").unwrap()..];
+    let owner = &owner[..owner.find("\n}").unwrap()];
+    for piece in load.split("get(key::").skip(1) {
+        let name = &piece[..piece.find(')').unwrap()];
         assert!(
-            SETTING_KEYS.contains(&key),
-            "{key} is a setting Reset doesn't reset"
+            owner.contains(&format!("    {name} = ")),
+            "{name} is a setting Reset doesn't reset"
         );
     }
+    assert!(SETTING_KEYS.contains(&crate::settings::key::FS_THEME));
 }
 
 #[test]

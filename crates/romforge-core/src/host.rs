@@ -29,12 +29,8 @@ pub fn adopt_host_dirs() {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return;
     };
-    for (var, under_home) in [
-        ("XDG_CONFIG_HOME", ".config"),
-        ("XDG_DATA_HOME", ".local/share"),
-        ("XDG_CACHE_HOME", ".cache"),
-        ("XDG_STATE_HOME", ".local/state"),
-    ] {
+    use crate::layout::{XDG_CACHE, XDG_CONFIG, XDG_DATA, XDG_STATE};
+    for crate::layout::XdgBase { var, under_home } in [XDG_CONFIG, XDG_DATA, XDG_CACHE, XDG_STATE] {
         let host = std::env::var_os(format!("HOST_{var}"))
             .filter(|v| Path::new(v).is_absolute())
             .unwrap_or_else(|| home.join(under_home).into_os_string());

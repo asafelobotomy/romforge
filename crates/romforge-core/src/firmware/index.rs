@@ -12,7 +12,7 @@ use rusqlite::{Connection, params};
 use super::{Profile, load};
 use crate::{Error, systems};
 
-const BUILT_FROM: &str = "firmware_index";
+use crate::settings::key::FIRMWARE_INDEX as BUILT_FROM;
 
 /// The romforge platform of RetroBIOS's `id`.
 fn platform(id: &str) -> Option<&'static systems::System> {
@@ -51,11 +51,7 @@ fn rows(profiles: &[Profile]) -> BTreeSet<(u64, String, String, i64, String)> {
 /// one already. Returns whether it was built.
 pub(crate) fn index(conn: &Connection, dir: &Path) -> Result<bool, Error> {
     let (profiles, generated_at) = load(dir)?;
-    let built: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [BUILT_FROM], |r| {
-            r.get(0)
-        })
-        .ok();
+    let built = crate::settings::row::get(conn, BUILT_FROM)?;
     if built.as_deref() == Some(generated_at.as_str()) {
         return Ok(false);
     }
@@ -70,11 +66,7 @@ pub(crate) fn index(conn: &Connection, dir: &Path) -> Result<bool, Error> {
             put.execute(params![size, sha1, md5, system, name])?;
         }
     }
-    tx.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-        params![BUILT_FROM, generated_at],
-    )?;
+    crate::settings::row::set(&tx, BUILT_FROM, &generated_at)?;
     tx.commit()?;
     Ok(true)
 }

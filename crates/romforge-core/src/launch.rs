@@ -159,15 +159,8 @@ impl Env {
     pub fn detect() -> Self {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let path = crate::host::path_dirs();
-        // XDG's folders where they are moved, else under the home folder.
-        let xdg = |var: &str, under_home: &str| {
-            std::env::var_os(var)
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .or_else(|| home.as_ref().map(|h| h.join(under_home)))
-        };
         let mut core_dirs = Vec::new();
-        core_dirs.extend(xdg("XDG_CONFIG_HOME", ".config").map(|c| c.join("retroarch/cores")));
+        core_dirs.extend(crate::layout::XDG_CONFIG.dir().map(|c| c.join("retroarch/cores")));
         if let Some(h) = &home {
             core_dirs.push(h.join(format!(".var/app/{RETROARCH_FLATPAK}/config/retroarch/cores")));
         }
@@ -184,7 +177,7 @@ impl Env {
         let user_flatpak = std::env::var_os("FLATPAK_USER_DIR")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
-            .or_else(|| xdg("XDG_DATA_HOME", ".local/share").map(|d| d.join("flatpak")));
+            .or_else(|| crate::layout::XDG_DATA.dir().map(|d| d.join("flatpak")));
         flatpak_dirs.extend(user_flatpak.map(|d| d.join("app")));
         let steam_retroarch = crate::steam::apps::retroarch();
         // Steam's cores last: a core bought there runs in any RetroArch.

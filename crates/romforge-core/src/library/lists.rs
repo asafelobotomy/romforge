@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 
 use crate::job::{Cancel, Step};
 use crate::{Error, Library, fetch, launch, systems};
@@ -62,19 +62,17 @@ impl Library {
     }
 }
 
+/// The `settings` row saying when `system`'s lists were last checked.
+fn checked_key(system: &str) -> String {
+    format!("{}{system}", crate::settings::key::LIST_CHECKED)
+}
+
 fn stamp(conn: &Connection, key: &str) -> Result<Option<String>, Error> {
-    Ok(conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))
-        .optional()?)
+    Ok(crate::settings::row::get(conn, key)?)
 }
 
 fn set_stamp(conn: &Connection, key: &str, value: &str) -> Result<(), Error> {
-    conn.execute(
-        "INSERT INTO settings (key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![key, value],
-    )?;
-    Ok(())
+    Ok(crate::settings::row::set(conn, key, value)?)
 }
 
 /// Note now as when `key` was last checked.
@@ -157,7 +155,7 @@ pub(crate) fn due(
         if fetch::sources(s, false).is_empty() {
             continue;
         }
-        if !fresh(conn, &format!("list:checked:{key}"), days, now)? {
+        if !fresh(conn, &checked_key(key), days, now)? {
             out.push(s.key);
         }
     }
@@ -296,7 +294,7 @@ impl Library {
         )?;
         let done: Vec<&str> = due.iter().copied().filter(|k| !failed.contains(k)).collect();
         for key in &done {
-            checked_now(&self.conn, &format!("list:checked:{key}"))?;
+            checked_now(&self.conn, &checked_key(key))?;
         }
         if !done.is_empty() {
             report

@@ -2,10 +2,12 @@ use super::*;
 
 /// Minimum time between two requests to `host`.
 pub fn delay_for(host: &str) -> Duration {
-    let name = host.rsplit_once(':').map_or(host, |(h, _)| h);
+    let name = without_port(host);
+    if is_loopback(name) {
+        return Duration::ZERO;
+    }
     match name {
         "datomatic.no-intro.org" => Duration::from_secs(5),
-        "127.0.0.1" | "localhost" | "[::1]" => Duration::ZERO,
         // Wikimedia asks bots to keep requests serial and slow.
         "query.wikidata.org" | "www.wikidata.org" => Duration::from_secs(2),
         _ => Duration::from_secs(1),
@@ -85,25 +87,6 @@ pub fn get_image(url: &str) -> Result<Option<Vec<u8>>, Error> {
 /// The URL without its query (which may be long, or hold credentials).
 pub(crate) fn short(url: &str) -> &str {
     url.split('?').next().unwrap_or(url)
-}
-
-/// The host (and port) of a URL: "a.org:8080" of "https://a.org:8080/x?y".
-/// Userinfo ("user:pass@") is not part of it.
-pub(crate) fn host_of(url: &str) -> &str {
-    let authority = authority_of(url);
-    authority.rsplit_once('@').map_or(authority, |(_, h)| h)
-}
-
-/// Whether a URL's authority carries userinfo ("user@host"): a URL that
-/// may pass for one host's while it goes to another.
-pub(crate) fn has_userinfo(url: &str) -> bool {
-    authority_of(url).contains('@')
-}
-
-/// Everything between "://" and the path, query or fragment.
-fn authority_of(url: &str) -> &str {
-    let rest = url.split_once("://").map_or(url, |(_, r)| r);
-    rest.split(['/', '?', '#']).next().unwrap_or(rest)
 }
 
 /// Send a request; `Ok(None)` for 404. A busy server (429, 503) is asked
@@ -354,11 +337,10 @@ pub(super) static ONE: Mutex<()> = Mutex::new(());
 pub(super) static SCREENSCRAPER: Mutex<()> = Mutex::new(());
 
 pub(super) fn one_at_a_time(url: &str) -> Option<std::sync::MutexGuard<'static, ()>> {
-    let host = host_of(url);
-    let name = host.rsplit_once(':').map_or(host, |(h, _)| h);
+    let name = host_name(url);
     ONE_AT_A_TIME
         .iter()
-        .find(|(h, _)| name == *h || name.strip_suffix(h).is_some_and(|rest| rest.ends_with('.')))
+        .find(|(h, _)| on_domain(name, h))
         .map(|(_, lock)| lock.lock().unwrap_or_else(|e| e.into_inner()))
 }
 

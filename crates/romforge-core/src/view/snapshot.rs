@@ -13,6 +13,8 @@ use crate::Error;
 /// few milliseconds for tens of thousands of files, against a second or
 /// more to build the list.
 pub fn fingerprint(conn: &Connection) -> Result<u64, Error> {
+    // The settings the list depends on are spelt out in SQL: the test
+    // below holds them to `settings::key`.
     const PARTS: &[&str] = &[
         "SELECT count(*), total(fp(file_id, path, member, size, sha1, status)) FROM files",
         "SELECT count(*), total(fp(file_id, rom_id, via, stripped, out_of_scope, owns)) FROM matches",
@@ -71,5 +73,22 @@ impl GameRow {
     /// The row's files in `files`.
     pub(crate) fn file_ids(&self) -> &[i64] {
         &self.file_ids
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::settings::key;
+
+    #[test]
+    fn the_settings_it_reads_are_the_keys() {
+        let src = include_str!("snapshot.rs");
+        let line = src
+            .lines()
+            .find(|l| l.contains("FROM settings WHERE key IN"))
+            .unwrap();
+        for k in [key::REGIONS, key::SHOW_MISSING_VERSIONS] {
+            assert!(line.contains(&format!("'{k}'")), "{k}");
+        }
     }
 }

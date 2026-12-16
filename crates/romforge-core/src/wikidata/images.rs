@@ -152,18 +152,17 @@ pub fn fetch_pictures(
 /// `url` if it is on Wikimedia's hosts (`http:` made `https:`), or on this
 /// machine; `None` for anywhere else.
 fn commons_url(url: &str) -> Option<String> {
-    let host = fetch::host_of(url);
-    let name = host.rsplit_once(':').map_or(host, |(h, _)| h);
+    let name = fetch::host_name(url);
     let wikimedia = ["wikimedia.org", "wikipedia.org", "wikidata.org"]
         .iter()
-        .any(|d| name == *d || name.strip_suffix(d).is_some_and(|r| r.ends_with('.')));
+        .any(|d| fetch::on_domain(name, d));
     if wikimedia {
         return Some(match url.strip_prefix("http://") {
             Some(rest) => format!("https://{rest}"),
             None => url.to_owned(),
         });
     }
-    matches!(name, "127.0.0.1" | "localhost" | "[::1]").then(|| url.to_owned())
+    fetch::is_loopback(name).then(|| url.to_owned())
 }
 
 #[cfg(test)]

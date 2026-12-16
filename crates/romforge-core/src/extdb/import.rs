@@ -83,7 +83,7 @@ pub fn import(
     mut progress: impl FnMut(&str),
 ) -> Result<ExtDbInfo, Error> {
     std::fs::create_dir_all(dir)?;
-    let part = dir.join(format!("{}.part", db.file()));
+    let part = dir.join(format!("{}{}", db.file(), crate::layout::DOWNLOAD_PART_SUFFIX));
     let _ = std::fs::remove_file(&part);
     let built = match db {
         ExtDb::OpenVgdb => build_openvgdb(zip, &part),

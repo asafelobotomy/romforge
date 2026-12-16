@@ -75,16 +75,22 @@ impl Keys {
     /// (setting key, value) pairs, in a fixed order.
     pub(super) fn fields(&self) -> [(&'static str, Option<String>); 7] {
         [
-            ("screenscraper_dev_id", self.screenscraper_dev_id.clone()),
             (
-                "screenscraper_dev_password",
+                super::key::SCREENSCRAPER_DEV_ID,
+                self.screenscraper_dev_id.clone(),
+            ),
+            (
+                super::key::SCREENSCRAPER_DEV_PASSWORD,
                 self.screenscraper_dev_password.clone(),
             ),
-            ("screenscraper_user", self.screenscraper_user.clone()),
-            ("screenscraper_password", self.screenscraper_password.clone()),
-            ("steamgriddb_key", self.steamgriddb_key.clone()),
-            ("igdb_client_id", self.igdb_client_id.clone()),
-            ("igdb_client_secret", self.igdb_client_secret.clone()),
+            (super::key::SCREENSCRAPER_USER, self.screenscraper_user.clone()),
+            (
+                super::key::SCREENSCRAPER_PASSWORD,
+                self.screenscraper_password.clone(),
+            ),
+            (super::key::STEAMGRIDDB_KEY, self.steamgriddb_key.clone()),
+            (super::key::IGDB_CLIENT_ID, self.igdb_client_id.clone()),
+            (super::key::IGDB_CLIENT_SECRET, self.igdb_client_secret.clone()),
         ]
     }
 

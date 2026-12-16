@@ -4,34 +4,22 @@
 //! ([`fetch::get_if_changed`]). One is sent only while what it was the
 //! validator of is still in the library: a removed DAT is fetched whole.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 
 use crate::{Error, ImportedDat, Library, fetch, systems};
 
 fn key(url: &str) -> String {
-    format!("http:{url}")
+    format!("{}{url}", crate::settings::key::HTTP_VALIDATOR)
 }
 
 /// The validator kept for `url`.
 pub(crate) fn kept(conn: &Connection, url: &str) -> Result<Option<String>, Error> {
-    Ok(conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [key(url)], |r| {
-            r.get(0)
-        })
-        .optional()?)
+    Ok(crate::settings::row::get(conn, &key(url))?)
 }
 
 /// Keep `validator` for `url` (none: forget the old one).
 pub(crate) fn keep(conn: &Connection, url: &str, validator: Option<&str>) -> Result<(), Error> {
-    match validator {
-        Some(v) => conn.execute(
-            "INSERT INTO settings (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            params![key(url), v],
-        )?,
-        None => conn.execute("DELETE FROM settings WHERE key = ?1", [key(url)])?,
-    };
-    Ok(())
+    Ok(crate::settings::row::put(conn, &key(url), validator)?)
 }
 
 /// The validator to send for `url` when `there` (what it downloaded is

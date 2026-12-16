@@ -283,5 +283,5 @@ pub fn default_cache_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("ROMFORGE_CACHE") {
         return PathBuf::from(p);
     }
-    crate::layout::xdg("XDG_CACHE_HOME", ".cache").unwrap_or_else(|| PathBuf::from(crate::layout::APP_DIR))
+    crate::layout::xdg(crate::layout::XDG_CACHE).unwrap_or_else(|| PathBuf::from(crate::layout::APP_DIR))
 }

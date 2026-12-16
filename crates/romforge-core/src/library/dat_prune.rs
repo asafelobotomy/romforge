@@ -2,8 +2,6 @@
 //! downloaded every system's keeps only what it uses), and giving the
 //! space removed DATs leave back to the disk.
 
-use rusqlite::params;
-
 use super::dat_import::forget_stale_serials;
 use super::lists::systems_with_files;
 use crate::{Error, Library, systems};
@@ -75,9 +73,9 @@ impl Library {
                 tx.execute("DELETE FROM serials WHERE system_id = ?1", [id])?;
                 tx.execute("DELETE FROM clone_groups WHERE system_id = ?1", [id])?;
                 // A TOSEC release counts as in no more.
-                tx.execute(
-                    "DELETE FROM settings WHERE substr(key, 1, length(?1)) = ?1",
-                    params![format!("tosec:done:{key}:")],
+                crate::settings::row::remove_prefixed(
+                    &tx,
+                    &format!("{}{key}:", crate::settings::key::TOSEC_DONE),
                 )?;
             }
             if gone > 0 {

@@ -185,7 +185,7 @@ pub(crate) fn like_escape(s: &str) -> String {
 
 /// The default database location: `$XDG_DATA_HOME/romforge/romforge.db`.
 pub fn default_db_path() -> PathBuf {
-    layout::xdg("XDG_DATA_HOME", ".local/share")
+    layout::xdg(layout::XDG_DATA)
         .unwrap_or_else(|| PathBuf::from(layout::APP_DIR))
         .join(layout::DB_FILE)
 }

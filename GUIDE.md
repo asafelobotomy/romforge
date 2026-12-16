@@ -1939,8 +1939,9 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   `dat`, `fetch`, `organize`, `cleanup`, `enrich`, `disc`, `launch`, `view`,
   `search`, `suggest`, `names`, `titles`, `ident`, `patch`, `wikidata`,
   `extdb`, `artsources`, `home` (the RomForge folder), `layout` (every
-  file and folder name romforge writes), `scummvm`, `patcher` (patched
-  copies), `vcdiff` (xdelta's extras), `settings`, `report`, `db` (schema
+  file and folder name romforge writes, and the XDG folders), `scummvm`, `patcher` (patched
+  copies), `vcdiff` (xdelta's extras), `settings` (`settings::key`: every
+  key of the `settings` table), `report`, `db` (schema
   and migrations), `library` (the `Library` methods the shells call),
   `job` and `parallel` (long jobs: progress, stop, threads), `thumbs`
   (picture-view thumbnails), `firmware` (BIOS files), `manual` (manuals

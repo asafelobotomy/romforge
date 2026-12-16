@@ -38,10 +38,7 @@ pub struct Layout {
 
 impl Layout {
     pub fn current() -> Option<Layout> {
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
+        let data = crate::layout::XDG_DATA.dir()?;
         let dirs = std::env::var("XDG_DATA_DIRS").unwrap_or_default();
         let mut system_data: Vec<PathBuf> = dirs
             .split(':')

@@ -124,10 +124,7 @@ impl Library {
         let result = (|| -> Result<ScanPreview, Error> {
             let mut copy = Library::open(&tmp)?;
             // A dry run doesn't wait for the antivirus: the real scan looks.
-            copy.conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_imports', 'off')",
-                [],
-            )?;
+            crate::settings::row::set(&copy.conn, crate::settings::key::SCAN_IMPORTS, "off")?;
             // The library's own lists (ScummVM's), read where they are.
             copy.databases = self.extdb_dir();
             let scope = match scope {
