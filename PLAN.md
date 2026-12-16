@@ -3610,6 +3610,21 @@ found about 65 items; they are fixed one area per PR, worst first.
   `list:scummvm-probed`). Open: a Wii game in an archive is
   identified but Dolphin still can't play it from there (no Wii RVZ yet).
 
+- *(Fixed 2026-12-16.)* **Fullscreen review: every theme, layout and
+  Play.** Each built-in theme was tried in every layout and colour scheme
+  at 16:10, 16:9 and 4:3 and at 130% text. The hero row along the bottom
+  let a long overview run over the strip (the details now keep to their
+  space, three lines of overview, in the wheel and hero rows too), and a
+  game's page let its buttons run off a 16:10 screen (they wrap now). A
+  game whose main copy can't play (Missing, Incomplete) while another
+  version can had no Play in either mode: rows now carry `can_play`
+  (`view/platforms.rs`) and Play leaves the pick to `play_choice`. Play's
+  "Always run" box is "Don't ask again" in both modes. New built-in
+  themes: High Contrast, Paperback and Arcade Night; Famicom, Mega Drive
+  and Game Boy colour the bookshelf, and Game Boy's green tint reaches
+  the fanart and the shelves. Open: a ScummVM game still in its zip
+  can't play until Rename & Cleanup unpacks it, from the desktop only.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes
@@ -3617,3 +3632,11 @@ found about 65 items; they are fixed one area per PR, worst first.
   milestone 11.
 - Redump update check without re-downloading (Redump has no version index).
 - The regions seed from remustwo for 1G1R (clone lists: 12.2).
+- From ES-DE, LaunchBox Big Box, RetroDECK and EmuDeck users (reviewed
+  2026-12-16): a Random game button; jumping by letter in long lists;
+  a platform's own look (background art and colour per platform, as
+  ES-DE's and Big Box's system views); the platform's intro video on
+  the carousel; custom collections beside Favourites; Never played and
+  Unfinished lists; a second screen for the marquee (Big Box's marquee
+  view, ES-DE's dual screen); themes asking for the screen's shape
+  (ES-DE's aspect-ratio variants) beyond `data-fs-aspect`.

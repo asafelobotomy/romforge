@@ -44,6 +44,9 @@ pub const BUILTIN: &[(&str, &str, &str)] = &[
     builtin!("famicom"),
     builtin!("mega-drive"),
     builtin!("game-boy"),
+    builtin!("high-contrast"),
+    builtin!("paperback"),
+    builtin!("arcade-night"),
 ];
 
 /// A theme found, usable or refused.

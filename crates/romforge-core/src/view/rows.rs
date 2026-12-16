@@ -178,6 +178,7 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
             metadata: known.as_ref().is_some_and(|k| meta.contains(k)),
             art: known.and_then(|k| art.get(&k).cloned()).unwrap_or_default(),
             playable: false,
+            can_play: false,
             group: None,
             main: true,
             versions: 1,

@@ -121,8 +121,10 @@ brings up Steam's.
 ## Themes
 
 Pick the fullscreen look from **Start → Theme** or **Settings → Display**:
-**SNES UK** (the default, light or dark), **Famicom**, **Mega Drive** or
-**Game Boy**, each with a grid or list layout, a text size and its own
+**SNES UK** (the default, light or dark), **Famicom**, **Mega Drive**,
+**Game Boy**, **High Contrast** (pure black or white, bold type, a thick
+focus), **Paperback** (serif titles, art first) or **Arcade Night** (neon,
+optional scanlines), each with its layouts, a text size and its own
 options. **Get themes…** downloads more made by the community, from
 [romforge-themes](https://github.com/asafelobotomy/romforge-themes), each
 with its licence shown first. You can make your own from a colour file and

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "mega-drive",
   "name": "Mega Drive",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "romforge",
   "licence": "MIT",
   "description": "Near-black and glossy, a red accent, bold condensed type; a list by default.",
@@ -21,7 +21,11 @@
       "--fs-line": "#ffffff1a",
       "--fs-focus": "#d8231f",
       "--fs-radius": "0.4vh",
-      "--fs-title-font": "\"Arial Narrow\", \"Liberation Sans Narrow\", \"Roboto Condensed\", sans-serif"
+      "--fs-title-font": "\"Arial Narrow\", \"Liberation Sans Narrow\", \"Roboto Condensed\", sans-serif",
+      "--fs-shelf-wood": "#2c2c32",
+      "--fs-shelf-back": "#0b0b0d",
+      "--fs-shelf-plate": "#d8231f",
+      "--fs-shelf-plate-text": "#ffffff"
     }
   },
   "options": [

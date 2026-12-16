@@ -1,0 +1,68 @@
+{
+  "api": 1,
+  "id": "paperback",
+  "name": "Paperback",
+  "version": "1.0.0",
+  "author": "romforge",
+  "licence": "MIT",
+  "description": "A book of your games: warm paper or ink, serif titles, quiet margins, and the art leading in a hero row.",
+  "layout": "hero",
+  "layouts": ["grid", "list", "cover-flow", "wheel", "shelves", "hero-bottom", "bookshelf"],
+  "fallback": "title",
+  "schemes": {
+    "light": {
+      "--fs-bg": "#f4efe6",
+      "--fs-bg-2": "#fbf8f2",
+      "--fs-panel": "#fbf8f2",
+      "--fs-text": "#24211c",
+      "--fs-muted": "#6b6357",
+      "--fs-accent": "#8c2f1f",
+      "--fs-accent-text": "#fbf8f2",
+      "--fs-line": "#24211c26",
+      "--fs-focus": "#24211c",
+      "--fs-shadow": "#3b2f1f40",
+      "--fs-scrim": "#f4efe6cc",
+      "--fs-radius": "0.2vh",
+      "--fs-hero-opacity": "0.6",
+      "--fs-title-font": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, \"Noto Serif\", \"DejaVu Serif\", Georgia, serif",
+      "--fs-shelf-wood": "#c9a97a",
+      "--fs-shelf-back": "#5b4630"
+    },
+    "dark": {
+      "--fs-bg": "#1b1a18",
+      "--fs-bg-2": "#24221f",
+      "--fs-panel": "#24221f",
+      "--fs-text": "#eee7da",
+      "--fs-muted": "#aaa193",
+      "--fs-accent": "#e08a6d",
+      "--fs-accent-text": "#1b1a18",
+      "--fs-line": "#eee7da26",
+      "--fs-focus": "#eee7da",
+      "--fs-shadow": "#000000a0",
+      "--fs-scrim": "#1b1a18cc",
+      "--fs-radius": "0.2vh",
+      "--fs-hero-opacity": "0.55",
+      "--fs-title-font": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, \"Noto Serif\", \"DejaVu Serif\", Georgia, serif",
+      "--fs-shelf-wood": "#6b5236",
+      "--fs-shelf-back": "#1f1a14"
+    }
+  },
+  "options": [
+    {
+      "key": "titles",
+      "label": "Titles",
+      "choices": [
+        { "value": "roman", "label": "Upright" },
+        { "value": "italic", "label": "Italic" }
+      ]
+    },
+    {
+      "key": "rule",
+      "label": "Rule under the platforms",
+      "choices": [
+        { "value": "on", "label": "On" },
+        { "value": "off", "label": "Off" }
+      ]
+    }
+  ]
+}

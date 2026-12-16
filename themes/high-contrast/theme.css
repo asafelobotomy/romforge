@@ -1,0 +1,32 @@
+/* High Contrast: bold type, a thick focus ring in the colour picked,
+   with a gap of the background's colour so it reads on any box art, and
+   details on solid panels rather than over the fanart. */
+:scope {
+  font-weight: 600;
+}
+[data-fs-card][data-fs-selected],
+[data-fs-row][data-fs-selected],
+[data-fs-spine][data-fs-selected],
+[data-fs-button]:focus-visible,
+[data-fs-focus] [data-fs-platform][aria-current] {
+  outline: 0.8vh solid var(--fs-focus);
+  outline-offset: 0.5vh;
+  box-shadow: 0 0 0 0.5vh var(--fs-bg);
+}
+[data-fs-title] {
+  font-weight: 800;
+}
+[data-fs-info] {
+  background: var(--fs-panel);
+  border: 0.2vh solid var(--fs-line);
+  border-radius: var(--fs-radius);
+}
+:scope:is([data-fs-layout="wheel"], [data-fs-layout^="hero"]) [data-fs-info] {
+  background: var(--fs-panel);
+}
+:scope[data-fs-opt-art="dim"] [data-fs-card]:not([data-fs-selected]) img {
+  opacity: 0.45;
+}
+[data-fs-help] {
+  border-top: 0.2vh solid var(--fs-line);
+}

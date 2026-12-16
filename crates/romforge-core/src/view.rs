@@ -72,6 +72,11 @@ pub struct GameRow {
     pub art: Vec<String>,
     /// Identified (by hash, or by the owner), so Play may start it.
     pub playable: bool,
+    /// Play can start something from it: the row itself, or, on a
+    /// group's main row, one of its versions (Play then offers those, as
+    /// [`crate::user_games::versions::play_choice`] decides).
+    #[serde(default)]
+    pub can_play: bool,
     /// Versions of one game (regions, revisions, translations, hacks)
     /// share a group (`v:<system id>:<key>`); `None` for a game with no
     /// other version here.

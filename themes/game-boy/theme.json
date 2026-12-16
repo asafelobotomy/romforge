@@ -2,7 +2,7 @@
   "api": 1,
   "id": "game-boy",
   "name": "Game Boy",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "romforge",
   "licence": "MIT",
   "description": "The original's four greens, square cards, a thick focus and monospace type.",
@@ -22,7 +22,13 @@
       "--fs-focus": "#0f380f",
       "--fs-radius": "0",
       "--fs-font": "ui-monospace, \"DejaVu Sans Mono\", monospace",
-      "--fs-title-font": "ui-monospace, \"DejaVu Sans Mono\", monospace"
+      "--fs-title-font": "ui-monospace, \"DejaVu Sans Mono\", monospace",
+      "--fs-shelf-wood": "#306230",
+      "--fs-shelf-back": "#0f380f",
+      "--fs-shelf-plate": "#9bbc0f",
+      "--fs-shelf-plate-text": "#0f380f",
+      "--fs-shelf-text": "#9bbc0f",
+      "--fs-shelf-spine": "#306230"
     },
     "night": {
       "--fs-bg": "#0f380f",
@@ -36,7 +42,13 @@
       "--fs-focus": "#9bbc0f",
       "--fs-radius": "0",
       "--fs-font": "ui-monospace, \"DejaVu Sans Mono\", monospace",
-      "--fs-title-font": "ui-monospace, \"DejaVu Sans Mono\", monospace"
+      "--fs-title-font": "ui-monospace, \"DejaVu Sans Mono\", monospace",
+      "--fs-shelf-wood": "#306230",
+      "--fs-shelf-back": "#071d07",
+      "--fs-shelf-plate": "#9bbc0f",
+      "--fs-shelf-plate-text": "#0f380f",
+      "--fs-shelf-text": "#9bbc0f",
+      "--fs-shelf-spine": "#306230"
     }
   },
   "options": [

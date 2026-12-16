@@ -15,7 +15,7 @@
   const vToggle = (key) => (ui.vexpanded[key] = !vIsOpen(key));
   let vrows = $derived(versionRows(row, lib.rows, listSort, vIsOpen));
 
-  // The version Play always runs for this game (Play's "Always run"), if
+  // The version Play always runs for this game (Play's "Don't ask again"), if
   // one is kept; "Ask each time" forgets it.
   let always = $state(null);
   let choosable = $derived(!!row.group && lib.rows.filter((m) => m.group === row.group && m.playable).length > 1);
@@ -39,7 +39,7 @@
   {#if always}
     <p class="always">Play always runs <strong>{versionName(always)}</strong> <button onclick={forget}>Ask each time</button></p>
   {:else if choosable}
-    <p class="hint">Play asks which version to start. Tick "Always run" there to keep one.</p>
+    <p class="hint">Play asks which version to start. Tick "Don't ask again" there to keep one.</p>
   {/if}
 {/if}
 {#if ui.versionsMode === "list"}

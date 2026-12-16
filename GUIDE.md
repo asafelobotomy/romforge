@@ -389,13 +389,14 @@ No-Intro by hash; Search names it by the product code in its header
 **A game with several versions.** Play on a game whose group has two or
 more playable versions (other regions, revisions, editions, translations,
 hacks) lists each, its main one first, with its own Play button and an
-"Always run" box, unticked to start. Ticked, the version played is kept
+"Don't ask again" box, unticked to start. Ticked, the version played is kept
 (`user_games`, key `always_run`, under the group's key, by the version's
 title, so a rescan keeps it) and the next Play starts it without asking;
 if it has gone from the library, Play asks again. A version picked on its
 own in the list, or a game with one playable version, starts as it is.
 Details → Versions shows the kept one with "Ask each time"; the
-fullscreen mode asks in a menu, and North → Always run… asks again. The
+fullscreen mode asks in a menu with the same box, and North → Version to
+play… asks again. The
 core decides (`play_choice`), so the desktop, fullscreen and CLI agree:
 
 ```bash
@@ -710,7 +711,7 @@ re-releases, demos and betas), **Translations**, **Hacks**, and
 **Patches** (the patch files a scan found, as Translations and Hacks). A
 game you have translations or hacks of but not its original is listed by
 the best of them (by the same region order), which stands in for the
-original: Play, Details and "Always run" work on that ROM, and with
+original: Play, Details and "Don't ask again" work on that ROM, and with
 several, Play asks which, as for any game with versions. One you have
 only patch files of is still listed by its original, marked *not in your
 library*; a patch file for no game you
@@ -1143,7 +1144,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Refresh without the online lists, of every folder ever scanned, threads, rehash | `refresh --no-lists/--jobs/--rehash` (the CLI always rescans every folder) | Refresh [advanced…] |
 | Undo any earlier batch | `organize undo --batch N`, `cleanup undo --batch N` | Advanced: earlier batches, on Organize and in the Rename & Cleanup dialog |
 | Favourites and play time | `favourite add/remove/list` | the fullscreen mode |
-| The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Always run" box; Details → Versions |
+| The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
 | The emulator a game always uses | `emulator pick GAME [NAME \| --clear]` | the fullscreen mode's Emulator menu |
 | Picking a game's art | `art GAME KIND [--pick N]` | Details → the art picker |
 | The fullscreen theme | `themes show`, `themes use ID …` | Settings → Display → Themes |
@@ -1246,8 +1247,12 @@ The toolbar:
   `romforge-app --fullscreen`, or Settings → **Start in the fullscreen
   mode**, opens it straight away. Start → **Theme** (or Settings →
   Display → **Fullscreen theme**) picks its look: SNES UK (the default,
-  light or dark with the system), Famicom, Mega Drive or Game Boy, each
-  with its colours, a grid or a list of games, a text size and the
+  light or dark with the system), Famicom, Mega Drive, Game Boy, High
+  Contrast (black, kind to OLED screens, or white; bold type and a thick
+  focus ringed in the background's colour), Paperback (warm paper or ink,
+  serif titles, a hero row by default) or Arcade Night (neon on near-black,
+  a wheel by default, glow and scanlines as options), each with its
+  colours, layouts, a text size and the
   theme's own options. Changes apply at once and are kept.
 - **Hotkeys** on the pad while a game runs, the same for every emulator
   (romforge reads them itself; the emulators' own pad hotkeys are off):

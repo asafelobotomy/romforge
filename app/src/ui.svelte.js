@@ -12,7 +12,7 @@ export const ui = $state({
   // (list or pictures, kept for next time).
   vexpanded: {},
   versionsMode: storedView("versions"),
-  // Bumped when Play's "Always run" choice changes (the Versions tab
+  // Bumped when Play's "Don't ask again" choice changes (the Versions tab
   // shows it).
   alwaysRun: 0,
   // The Series tab's sort.
