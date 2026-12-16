@@ -101,7 +101,7 @@ async fn the_users_own_files_make_the_provider_startable_and_removing_them_undoe
         data: dir.join("data"),
         system_data: vec![dir.join("no-such-folder")],
     };
-    let source = Path::new(env!("CARGO_BIN_EXE_romforge-provider"));
+    let source = &user_provider::Source::plain(env!("CARGO_BIN_EXE_romforge-provider"));
 
     // Before: nothing offers the provider.
     {
@@ -141,4 +141,71 @@ async fn the_users_own_files_make_the_provider_startable_and_removing_them_undoe
         assert!(!startable(&bus.connect().await).await);
     }
     assert!(!user_provider::status_in(&layout, Some(source)).added);
+}
+
+/// The AppImage's way: a kit (the provider and `lib/` with its loader),
+/// started by the bus through the copied loader, with the AppImage passed
+/// for the radial menu. The kit's `lib/` here holds only this system's own
+/// loader, which then finds this system's libraries.
+#[cfg(target_arch = "x86_64")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_appimages_kit_is_started_through_its_own_loader() {
+    let host_loader = Path::new("/lib64").join(user_provider::LOADER);
+    if !host_loader.is_file() {
+        eprintln!("no {}; skipping", host_loader.display());
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let kit = dir.join("AppDir").join(user_provider::KIT);
+    std::fs::create_dir_all(kit.join("lib")).unwrap();
+    std::fs::copy(
+        env!("CARGO_BIN_EXE_romforge-provider"),
+        kit.join("romforge-provider"),
+    )
+    .unwrap();
+    std::fs::copy(&host_loader, kit.join("lib").join(user_provider::LOADER)).unwrap();
+    let appimage = dir.join("romforge.AppImage");
+    std::fs::write(&appimage, b"").unwrap();
+    let source = user_provider::source_from(Some(dir.join("AppDir")), Some(appimage.clone()), None).unwrap();
+    let layout = Layout {
+        data: dir.join("data"),
+        system_data: vec![dir.join("no-such-folder")],
+    };
+    user_provider::add_in(&layout, &source).unwrap();
+
+    let Some(bus) = PrivateBus::start(dir, &layout.data) else {
+        eprintln!("dbus-daemon is not installed; skipping");
+        return;
+    };
+    let conn = bus.connect().await;
+    let dbus = zbus::fdo::DBusProxy::new(&conn).await.unwrap();
+    dbus.start_service_by_name(BUS_NAME.try_into().unwrap(), 0)
+        .await
+        .unwrap();
+    let owner = dbus.get_name_owner(BUS_NAME.try_into().unwrap()).await.unwrap();
+    let pid = dbus.get_connection_unix_process_id(owner.into()).await.unwrap();
+    let exe = std::fs::read_link(format!("/proc/{pid}/exe")).unwrap();
+    assert_eq!(
+        exe,
+        layout.lib().join(user_provider::LOADER),
+        "run by the copied loader"
+    );
+    let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap();
+    let args: Vec<String> = cmdline
+        .split(|b| *b == 0)
+        .filter(|a| !a.is_empty())
+        .map(|a| String::from_utf8_lossy(a).into_owned())
+        .collect();
+    let lib = layout.lib().display().to_string();
+    assert_eq!(
+        args[1..],
+        [
+            "--library-path".to_string(),
+            lib,
+            layout.binary().display().to_string(),
+            format!("--app={}", appimage.display())
+        ],
+        "{args:?}"
+    );
 }

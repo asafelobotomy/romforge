@@ -38,6 +38,12 @@ call, but never while a game it started is running. The romforge app does not ne
   never touched.
 - The provider gets its environment (`WAYLAND_DISPLAY` for the emulator) from the session bus's
   activation environment, which uQ's session sets.
+- **Each game gets its own scope.** Right after starting a game the provider asks systemd for
+  `app-romforge-<app id>-<pid>.scope` in `app.slice`, so the game isn't counted as part of the bus
+  that started the provider.
+- **The AppImage** can't install these files, so Settings → uQ search writes them as your own
+  (`~/.local/share/uq/launcher/`, `~/.local/share/dbus-1/services/`) with a copy of the provider
+  that keeps working after the AppImage moves or goes.
 
 ## The Game library page
 
