@@ -26,7 +26,7 @@ mod plan;
 pub use plan::*;
 mod owned;
 pub(crate) use owned::files;
-pub(crate) use owned::save_trees::{SaveTree, save_tree};
+pub(crate) use owned::save_trees::{SaveTree, save_tree, xemu_hdd};
 pub(crate) use owned::saves::old as old_saves;
 pub use owned::{ConfigWrite, Format, Prepare, existing, move_in, prepare};
 pub(crate) use owned::{managed, merge, read, read_config};

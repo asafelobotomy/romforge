@@ -162,7 +162,7 @@ pub const KNOWN_EMULATORS: &[KnownEmulator] = &[
         &["-dvd_path", "{rom}"],
         false,
     )
-    .can(&[Ability::ImportSetup, Ability::MoveData])
+    .can(&[Ability::ImportSetup, Ability::MoveData, Ability::BackUpSaves])
     .needs_bios()
     .fullscreen(&["-full-screen"])
     .config(&["-config_path", "{config}/xemu.toml"]),

@@ -107,7 +107,7 @@ pub(super) fn gamedata(name: &str, dir: &Path, bios: &Path, user: Option<&UserDi
             let files = [
                 ("bootrom_path", ours("mcpx_1.0.bin")),
                 ("flashrom_path", ours("Complex_4627.bin")),
-                ("hdd_path", their("hdd_path").or_else(|| ours("xbox_hdd.qcow2"))),
+                ("hdd_path", their("hdd_path").or_else(|| ours(files::XEMU_HDD))),
                 (
                     "eeprom_path",
                     their("eeprom_path")

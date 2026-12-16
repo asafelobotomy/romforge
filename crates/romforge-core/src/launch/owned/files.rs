@@ -25,3 +25,5 @@ pub(crate) const SCUMMVM: &str = "scummvm.ini";
 pub(crate) const MAME: &str = "mame.ini";
 /// The Citra line's, in each one's own folder (`azahar-emu/`, …).
 pub(crate) const CITRA_QT: &str = "qt-config.ini";
+/// xemu's hard disk image, romforge's copy in `Bios/xemu/`.
+pub(crate) const XEMU_HDD: &str = "xbox_hdd.qcow2";

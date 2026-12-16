@@ -44,7 +44,7 @@ fn a_changed_save_gets_a_copy_and_old_ones_go() {
     assert_eq!(v[0], stamp(300 + KEEP as u64));
     assert!(!copies.join(stamp(100)).exists());
 
-    let listed = list(&home, "dolphin", None);
+    let listed = list(&home, "dolphin", None).unwrap();
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].save, save);
     assert_eq!(listed[0].versions, v);
@@ -143,4 +143,66 @@ fn half_written_copies_of_stopped_runs_are_swept() {
     run(&home, "dolphin", None, 100, KEEP).unwrap();
     assert!(!copies.join(format!("{}.part", stamp(50))).exists());
     assert_eq!(versions(&copies), vec![stamp(100)]);
+}
+
+#[test]
+fn xemus_saves_are_copied_out_of_its_disk_image() {
+    use crate::xboxhdd::testdisk::{self, Guest, Node};
+    let t = tempfile::tempdir().unwrap();
+    let home = Home::create(&t.path().join("parent")).unwrap();
+    let image = home.bios().join("xemu/xbox_hdd.qcow2");
+    std::fs::create_dir_all(image.parent().unwrap()).unwrap();
+    let meta: Vec<u8> = "TitleName=Halo\r\n"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let write = |save: &[u8]| {
+        let mut g = Guest::default();
+        let title = vec![
+            Node::File("TitleMeta.xbx", meta.clone()),
+            Node::Dir("A1B2C3D4E5F6", vec![Node::File("save.bin", save.to_vec())]),
+        ];
+        let udata = vec![
+            Node::Dir("4d530004", title),
+            Node::File("stray.bin", b"not a game".to_vec()),
+        ];
+        testdisk::format(&mut g, crate::xboxhdd::DATA, vec![Node::Dir("UDATA", udata)]);
+        testdisk::qcow2(&g, &image);
+    };
+    assert_eq!(
+        run(&home, "xemu", None, 100, KEEP).unwrap(),
+        BackedUp::default(),
+        "no disk yet"
+    );
+    write(b"level 1");
+
+    let done = run(&home, "xemu", None, 100, KEEP).unwrap();
+    assert_eq!((done.copied, done.same), (1, 0));
+    let save = Path::new("UDATA/4d530004");
+    let copies = home.saves().join("Xbox/backup/xemu").join(save);
+    let copied = copies.join(stamp(100));
+    assert_eq!(
+        std::fs::read(copied.join("A1B2C3D4E5F6/save.bin")).unwrap(),
+        b"level 1"
+    );
+    assert_eq!(std::fs::read(copied.join("TitleMeta.xbx")).unwrap(), meta);
+    assert_eq!(run(&home, "xemu", None, 200, KEEP).unwrap().same, 1);
+    write(b"level 2");
+    assert_eq!(run(&home, "xemu", None, 300, KEEP).unwrap().copied, 1);
+
+    let listed = list(&home, "xemu", None).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].save, save);
+    assert_eq!(listed[0].title.as_deref(), Some("Halo"));
+    assert!(!listed[0].restorable);
+    assert_eq!(listed[0].source.as_deref(), Some(image.as_path()));
+    assert_eq!(listed[0].versions, [stamp(300), stamp(100)]);
+
+    let p = restore::plan(&home, "xemu", None, save, None);
+    assert!(p.problem.unwrap().contains("isn't done yet"));
+
+    // A disk that can't be read is an error, not "no saves".
+    std::fs::write(&image, b"QFI\xfbbroken").unwrap();
+    assert!(run(&home, "xemu", None, 400, KEEP).is_err());
+    assert!(list(&home, "xemu", None).is_err());
 }
