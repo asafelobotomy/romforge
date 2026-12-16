@@ -15,10 +15,6 @@ const FLATPAK: &str = "/usr/bin/flatpak";
 pub struct Start {
     pub exe: PathBuf,
     pub args: String,
-    /// romforge is a Flatpak: the emulators it starts run outside its
-    /// sandbox (`flatpak-spawn --host`), where Steam's Game Mode doesn't
-    /// count them as the game (see [`super::FLATPAK_GAME_MODE`]).
-    pub flatpak: bool,
 }
 
 impl Start {
@@ -27,7 +23,6 @@ impl Start {
         Start {
             exe: exe.to_path_buf(),
             args: FULLSCREEN.into(),
-            flatpak: false,
         }
     }
 
@@ -36,7 +31,6 @@ impl Start {
         Start {
             exe: FLATPAK.into(),
             args: format!("run {id} {FULLSCREEN}"),
-            flatpak: true,
         }
     }
 }

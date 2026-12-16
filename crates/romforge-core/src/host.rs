@@ -88,7 +88,73 @@ pub fn wrap(cmd: Command) -> Command {
     if !sandboxed() {
         return cmd;
     }
-    wrap_for_host(&cmd)
+    wrap_for_host(&cmd, None)
+}
+
+/// [`wrap`], for a game's emulator. When Steam started romforge (Game
+/// Mode on a Steam Deck), the emulator also runs below [`REAPER`] as
+/// `reaper SteamLaunch AppId=<id> -- program`: on the host it is a child of
+/// `flatpak-session-helper`, not of Steam's game, and gamescope gives a
+/// window the focus by the Steam app id it finds in the window's process
+/// cgroup or in a `reaper` ancestor with those arguments
+/// (`src/Utils/Process.cpp`). Without it Game Mode keeps romforge's own
+/// window in front. Outside a Flatpak the emulator is romforge's own
+/// child, below Steam's reaper already.
+pub fn wrap_game(cmd: Command) -> Command {
+    if !sandboxed() {
+        return cmd;
+    }
+    let steam = steam_app_id().zip(reaper_on_host());
+    wrap_for_host(&cmd, steam.as_ref().map(|(id, r)| (*id, r.as_path())))
+}
+
+/// The Steam app id of what Steam started romforge as, from the variables
+/// Steam sets for a game: `SteamGameId` (for a non-Steam shortcut the 64-bit
+/// game id, the app id in its upper half), else `SteamAppId`.
+pub fn steam_app_id() -> Option<u32> {
+    steam_app_id_from(|k| std::env::var(k).ok())
+}
+
+fn steam_app_id_from(var: impl Fn(&str) -> Option<String>) -> Option<u32> {
+    ["SteamGameId", "SteamOverlayGameId", "SteamAppId"]
+        .into_iter()
+        .filter_map(|k| var(k)?.trim().parse::<u64>().ok())
+        .map(|n| if n > u64::from(u32::MAX) { n >> 32 } else { n })
+        .find(|&n| n != 0)
+        .and_then(|n| u32::try_from(n).ok())
+}
+
+/// romforge's stand-in for Steam's `reaper`, in the Flatpak
+/// (packaging/flatpak/io.github.asafelobotomy.romforge.yml): a shell
+/// script by that name, so the kernel names its process `reaper`, which
+/// starts the program after `--` and passes on the signals it gets.
+pub const REAPER: &str = "/app/libexec/romforge/reaper";
+
+/// [`REAPER`] as the host names it: under the Flatpak's `app-path`
+/// (`/.flatpak-info`).
+fn reaper_on_host() -> Option<PathBuf> {
+    if !Path::new(REAPER).is_file() {
+        return None;
+    }
+    let info = std::fs::read_to_string("/.flatpak-info").ok()?;
+    let rest = Path::new(REAPER).strip_prefix("/app").ok()?;
+    Some(app_path(&info)?.join(rest))
+}
+
+/// `app-path` in `/.flatpak-info`'s `[Instance]`.
+fn app_path(info: &str) -> Option<PathBuf> {
+    let mut section = "";
+    for line in info.lines().map(str::trim) {
+        if line.starts_with('[') {
+            section = line;
+        } else if section == "[Instance]"
+            && let Some(v) = line.strip_prefix("app-path=")
+            && Path::new(v.trim()).is_absolute()
+        {
+            return Some(PathBuf::from(v.trim()));
+        }
+    }
+    None
 }
 
 fn host_arg(a: &std::ffi::OsStr) -> OsString {
@@ -100,7 +166,8 @@ fn host_arg(a: &std::ffi::OsStr) -> OsString {
     }
 }
 
-fn wrap_for_host(cmd: &Command) -> Command {
+/// `steam`: the Steam app id and the host's [`REAPER`] to start it below.
+fn wrap_for_host(cmd: &Command, steam: Option<(u32, &Path)>) -> Command {
     let mut out = Command::new("flatpak-spawn");
     out.args(["--host", "--watch-bus"]);
     if let Some(dir) = cmd.get_current_dir() {
@@ -116,6 +183,10 @@ fn wrap_for_host(cmd: &Command) -> Command {
             a.push(host_arg(v));
         }
         out.arg(a);
+    }
+    if let Some((id, reaper)) = steam {
+        out.arg(reaper)
+            .args(["SteamLaunch", &format!("AppId={id}"), "--"]);
     }
     out.arg(host_arg(cmd.get_program()));
     out.args(cmd.get_args().map(host_arg));
@@ -144,7 +215,7 @@ mod tests {
         .env("A", "/run/host/usr/share/x")
         .env_remove("B")
         .current_dir("/home/a/RomForge");
-        let w = wrap_for_host(&c);
+        let w = wrap_for_host(&c, None);
         assert_eq!(
             args(&w),
             [
@@ -160,6 +231,56 @@ mod tests {
                 "/home/a/Game.sfc",
             ]
         );
+    }
+
+    #[test]
+    fn a_game_started_from_steam_goes_below_the_reaper() {
+        let mut c = Command::new("/run/host/usr/bin/mgba-qt");
+        c.arg("/home/deck/Game.gba");
+        let reaper = Path::new("/var/lib/flatpak/app/x/files/libexec/romforge/reaper");
+        let w = wrap_for_host(&c, Some((3_123_456_789, reaper)));
+        assert_eq!(
+            args(&w)[3..],
+            [
+                "/var/lib/flatpak/app/x/files/libexec/romforge/reaper",
+                "SteamLaunch",
+                "AppId=3123456789",
+                "--",
+                "/usr/bin/mgba-qt",
+                "/home/deck/Game.gba",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_steam_app_id_comes_from_steams_variables() {
+        let id = |pairs: &[(&str, String)]| {
+            steam_app_id_from(|k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.clone()))
+        };
+        // A non-Steam shortcut: SteamAppId=0, the app id in the game id's upper half.
+        let game = ((3_123_456_789u64 << 32) | 0x0200_0000).to_string();
+        assert_eq!(
+            id(&[("SteamAppId", "0".into()), ("SteamGameId", game)]),
+            Some(3_123_456_789)
+        );
+        // A Steam game.
+        assert_eq!(id(&[("SteamGameId", "1245620".into())]), Some(1_245_620));
+        assert_eq!(id(&[("SteamAppId", "0".into())]), None);
+        assert_eq!(id(&[("SteamGameId", "x".into())]), None);
+        assert_eq!(id(&[]), None);
+    }
+
+    #[test]
+    fn the_app_path_is_read_from_the_instance_section() {
+        let info = "[Application]\nname=io.github.asafelobotomy.romforge\n\n[Instance]\ninstance-id=1\n\
+                    app-path=/var/lib/flatpak/app/io.github.asafelobotomy.romforge/x86_64/stable/abc/files\n";
+        assert_eq!(
+            app_path(info),
+            Some(PathBuf::from(
+                "/var/lib/flatpak/app/io.github.asafelobotomy.romforge/x86_64/stable/abc/files"
+            ))
+        );
+        assert_eq!(app_path("[Application]\napp-path=/x\n"), None);
     }
 
     #[test]

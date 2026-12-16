@@ -67,7 +67,7 @@ impl Session {
         prepare(&spec.prepare)?;
         let mut cmd = std::process::Command::new(&spec.program);
         cmd.args(&spec.args).envs(spec.env.iter().map(|(k, v)| (k, v)));
-        let mut cmd = crate::host::wrap(cmd);
+        let mut cmd = crate::host::wrap_game(cmd);
         cmd.stdin(std::process::Stdio::null());
         // Again a few times while it is "text file busy": a program only
         // just written (an emulator being installed or updated, a test's
