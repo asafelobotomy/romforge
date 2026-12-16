@@ -106,7 +106,12 @@ impl Qcow2 {
         }
         let mut raw = vec![0u8; l1_size * 8];
         read_exact_at(&file, &mut raw, l1_at)?;
-        let l1 = raw.chunks_exact(8).map(|c| be64(c, 0)).collect();
+        let l1 = raw
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| u64::from_be_bytes(*c))
+            .collect();
         Ok(Self {
             file,
             cluster_bits,

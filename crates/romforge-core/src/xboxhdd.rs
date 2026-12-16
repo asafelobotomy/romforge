@@ -97,8 +97,10 @@ pub fn data_partition(path: &Path) -> Result<Fatx, Error> {
 /// The game's name in a `TitleMeta.xbx` (UTF-16LE, `TitleName=Halo`).
 pub fn title_name(meta: &[u8]) -> Option<String> {
     let units: Vec<u16> = meta
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes(*c))
         .collect();
     let text = String::from_utf16_lossy(&units);
     text.trim_start_matches('\u{feff}')

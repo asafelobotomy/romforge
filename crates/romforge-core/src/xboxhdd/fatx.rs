@@ -135,7 +135,7 @@ impl Fatx {
         let mut buf = vec![0u8; self.cluster as usize];
         for c in self.chain(first, u64::MAX)? {
             self.read_cluster(c, &mut buf)?;
-            for e in buf.chunks_exact(ENTRY) {
+            for e in buf.as_chunks::<ENTRY>().0 {
                 match e[0] {
                     0x00 | 0xFF => return Ok(out),
                     0xE5 => continue,
