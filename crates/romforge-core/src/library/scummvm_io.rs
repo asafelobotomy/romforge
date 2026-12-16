@@ -168,9 +168,12 @@ impl Library {
 
     /// Play's "Unpack to cache": the game's archive unpacked into
     /// romforge's cache, where Play starts it from; the archive stays.
+    /// The copies Settings' "Unpack cache" says go are removed first.
     pub fn scummvm_unpack_cached(&self, row_id: &str) -> Result<std::path::PathBuf, Error> {
         let v = self.cached_view()?;
-        crate::cleanup::unpack_cached(&self.conn, &v, row_id, &crate::cleanup::cache_root())
+        let root = crate::cleanup::cache_root();
+        crate::cleanup::sweep_cache_in(&root, self.settings()?.unpack_cache_keep())?;
+        crate::cleanup::unpack_cached(&self.conn, &v, row_id, &root)
     }
 
     /// Play's "Unpack here": the game's archive unpacked into a folder

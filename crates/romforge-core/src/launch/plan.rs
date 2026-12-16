@@ -196,6 +196,7 @@ pub fn plan_row_in(
         }
     }
     if let Some(dir) = cached {
+        crate::cleanup::mark_played(&dir); // kept by "after N days" (Settings)
         files = vec![(dir, String::new())];
     } else if let Some(folder) = &row.folder {
         let folder = PathBuf::from(folder);

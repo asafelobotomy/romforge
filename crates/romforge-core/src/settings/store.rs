@@ -51,6 +51,10 @@ pub fn load(conn: &Connection) -> Result<Settings, Error> {
         music_shuffle: get(key::MUSIC_SHUFFLE)?.as_deref() != Some("0"),
         fs_details: details::load(conn)?,
         fs_bookshelf: bookshelf::load(conn)?,
+        unpack_cache: get(key::UNPACK_CACHE)?.unwrap_or_else(default_unpack_cache),
+        unpack_cache_days: get(key::UNPACK_CACHE_DAYS)?
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(default_list_age),
         regions: get(key::REGIONS)?
             .map(|v| {
                 v.split(',')
@@ -125,6 +129,8 @@ pub fn save_in(conn: &mut Connection, s: &Settings, home: bool) -> Result<Settin
             (key::MUSIC_DIR, path(&s.music_dir)),
             (key::MUSIC_VOLUME, Some(s.music_volume.min(100).to_string())),
             (key::MUSIC_SHUFFLE, flag(s.music_shuffle)),
+            (key::UNPACK_CACHE, Some(s.unpack_cache.clone())),
+            (key::UNPACK_CACHE_DAYS, Some(s.unpack_cache_days.to_string())),
             (key::FS_DETAILS, Some(clean_fs_details(&s.fs_details).join(","))),
             (
                 key::FS_BOOKSHELF,

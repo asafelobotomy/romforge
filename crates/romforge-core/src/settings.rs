@@ -39,9 +39,12 @@ pub use bookshelf::{
     Bookshelf, BookshelfInfo, SHELF_DETAILS, SHELF_DIRECTIONS, SHELF_GROUPS, SHELF_MAX, SHELF_MAX_BESIDE,
     SHELF_SORTS, bookshelf_info, save_bookshelf,
 };
-pub use defaults::{ATTRACT_MINUTES, SCAN_IMPORTS, SCREENSAVER_MINUTES, WHILE_PLAYING, arcade_choices};
+pub use defaults::{
+    ATTRACT_MINUTES, SCAN_IMPORTS, SCREENSAVER_MINUTES, UNPACK_CACHE, WHILE_PLAYING, arcade_choices,
+};
 use defaults::{
-    default_list_age, default_scan_imports, default_true, default_volume, default_while_playing, list,
+    default_list_age, default_scan_imports, default_true, default_unpack_cache, default_volume,
+    default_while_playing, list,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -160,6 +163,13 @@ pub struct Settings {
     /// How the fullscreen bookshelf stands the games ([`Bookshelf`]).
     #[serde(default)]
     pub fs_bookshelf: Bookshelf,
+    /// Play's "Unpack to cache" copies ([`UNPACK_CACHE`]): "auto" (the
+    /// default) removes those nothing plays again, "keep" none, "days"
+    /// also those unplayed for `unpack_cache_days`.
+    #[serde(default = "default_unpack_cache")]
+    pub unpack_cache: String,
+    #[serde(default = "default_list_age")]
+    pub unpack_cache_days: u32,
 }
 
 impl Settings {
@@ -365,6 +375,8 @@ impl Settings {
             },
             language: language::cleaned(&self.language).map_err(Error::Settings)?,
             video_snaps: self.video_snaps,
+            unpack_cache: defaults::unpack_cache(&self.unpack_cache, self.unpack_cache_days)?,
+            unpack_cache_days: self.unpack_cache_days,
             regions: self
                 .regions
                 .iter()

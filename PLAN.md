@@ -3627,8 +3627,10 @@ found about 65 items; they are fixed one area per PR, worst first.
   ask Unpack here (`cleanup::unpack_plan`, `How::Unpack`: in place, the
   folder named as the archive), Unpack to cache (`cleanup/cached.rs`: a
   copy marked with the archive's size and time, launched while it
-  matches) or Rename & Cleanup on that row (`app/src/unpack.js`). Open:
-  stale or unused cache copies are never removed.
+  matches) or Rename & Cleanup on that row (`app/src/unpack.js`).
+  Settings' `unpack_cache` (auto, keep, days + `unpack_cache_days`):
+  `cleanup::sweep_cache_in` at start and before each copy; launch touches
+  the copy's mark for "days".
 
 ## Later ideas (parked, do not build yet)
 

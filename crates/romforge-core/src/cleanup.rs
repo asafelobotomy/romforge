@@ -220,7 +220,9 @@ mod write;
 
 pub(crate) use apply::journal_output;
 pub use apply::{apply, disk_of};
-pub use cached::{cache_root, cached_copy, cached_copy_in, unpack_cached};
+pub use cached::{
+    CacheKeep, cache_root, cached_copy, cached_copy_in, mark_played, sweep_cache_in, unpack_cached,
+};
 pub(crate) use chd::write_chd;
 pub(crate) use items::{archive_entries, safe_member_name};
 pub use parts::details_md;

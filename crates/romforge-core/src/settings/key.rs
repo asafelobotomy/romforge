@@ -52,6 +52,8 @@ owner_keys! {
     /// The fullscreen bookshelf, as JSON.
     FS_BOOKSHELF = "fs_bookshelf",
     REGIONS = "regions",
+    UNPACK_CACHE = "unpack_cache",
+    UNPACK_CACHE_DAYS = "unpack_cache_days",
     /// The fullscreen theme and each theme's options, as JSON.
     FS_THEME = "fs_theme",
 }

@@ -2,6 +2,7 @@
 //! unpacked into romforge's cache (`<cache>/scummvm/<key>/`), where Play
 //! finds it while the archive stays the game, untouched. A copy is used
 //! only while its archive keeps the size and time it was unpacked from.
+//! [`sweep_cache_in`] removes the copies Settings' "Unpack cache" says go.
 
 use std::path::{Path, PathBuf};
 
@@ -13,7 +14,8 @@ use super::write::copy_folder;
 use crate::view::LibraryView;
 use crate::{Error, systems};
 
-/// Written last in a finished copy: its archive's size and time.
+/// Written last in a finished copy: its archive's size and time, then
+/// the archive's path. Its own time is when the copy last played.
 const MARK: &str = ".romforge-unpacked";
 
 /// Where the copies are.
@@ -47,7 +49,7 @@ fn copy_dir(root: &Path, archive: &Path) -> PathBuf {
 pub fn cached_copy_in(root: &Path, archive: &Path) -> Option<PathBuf> {
     let dir = copy_dir(root, archive);
     let mark = std::fs::read_to_string(dir.join(MARK)).ok()?;
-    (Some(mark) == stamp(archive)).then_some(dir)
+    (mark.lines().next().map(str::to_owned) == stamp(archive)).then_some(dir)
 }
 
 /// [`cached_copy_in`] romforge's cache.
@@ -102,11 +104,83 @@ pub fn unpack_cached(
     }
     std::fs::create_dir_all(root)?;
     let done = copy_folder(&item, &[], &part)
-        .and_then(|()| Ok(std::fs::write(part.join(MARK), stamp(place).unwrap_or_default())?))
+        .and_then(|()| {
+            let mark = format!("{}\n{}", stamp(place).unwrap_or_default(), place.display());
+            Ok(std::fs::write(part.join(MARK), mark)?)
+        })
         .and_then(|()| Ok(std::fs::rename(&part, &dir)?));
     if let Err(e) = done {
         let _ = std::fs::remove_dir_all(&part);
         return Err(e);
     }
     Ok(dir)
+}
+
+/// Play started copy `dir`: its mark's time says so, for "after N days".
+pub fn mark_played(dir: &Path) {
+    let f = std::fs::File::options().write(true).open(dir.join(MARK));
+    let _ = f.and_then(|f| f.set_modified(std::time::SystemTime::now()));
+}
+
+/// Which copies a sweep removes ([`crate::settings::Settings::unpack_cache`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CacheKeep {
+    /// None.
+    All,
+    /// Copies nothing will play again: the archive is gone or changed
+    /// (unpacked for good, replaced, deleted), and unfinished copies.
+    Needed,
+    /// [`CacheKeep::Needed`], and copies not played for this many days.
+    Days(u32),
+}
+
+/// Remove what `keep` says from the copies in `root`; returns how many
+/// went and the bytes they held. A `.part` folder (a copy being made, or
+/// cut short) goes only once a day old.
+pub fn sweep_cache_in(root: &Path, keep: CacheKeep) -> Result<(usize, u64), Error> {
+    if keep == CacheKeep::All || !root.is_dir() {
+        return Ok((0, 0));
+    }
+    let now = std::time::SystemTime::now();
+    let age = |p: &Path| {
+        let t = p.metadata().and_then(|m| m.modified()).unwrap_or(now);
+        now.duration_since(t).unwrap_or_default().as_secs() / 86_400
+    };
+    let (mut gone, mut freed) = (0, 0);
+    for entry in std::fs::read_dir(root)? {
+        let dir = entry?.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let stale = if dir.extension().is_some_and(|e| e == "part") {
+            age(&dir) >= 1
+        } else {
+            let mark = std::fs::read_to_string(dir.join(MARK)).unwrap_or_default();
+            let (made, archive) = mark.split_once('\n').unwrap_or_default();
+            let changed = archive.is_empty() || stamp(Path::new(archive)).as_deref() != Some(made);
+            changed || matches!(keep, CacheKeep::Days(n) if age(&dir.join(MARK)) >= u64::from(n))
+        };
+        if stale {
+            freed += size_of(&dir);
+            std::fs::remove_dir_all(&dir)?;
+            gone += 1;
+        }
+    }
+    Ok((gone, freed))
+}
+
+/// The bytes of the files under `dir`.
+fn size_of(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| {
+            let p = e.path();
+            match e.file_type() {
+                Ok(t) if t.is_dir() => size_of(&p),
+                _ => e.metadata().map_or(0, |m| m.len()),
+            }
+        })
+        .sum()
 }
