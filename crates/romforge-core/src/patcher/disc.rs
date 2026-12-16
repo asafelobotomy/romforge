@@ -109,6 +109,7 @@ pub(super) fn write_disc(
         existing: false,
         folder: None,
         code: None,
+        keys: None,
     };
     cleanup::write_chd(&item, staging, out)?;
     Ok((sha1, size))

@@ -28,6 +28,9 @@ pub(super) enum Native {
     Z3ds(String),
     /// A WUA of this title folder.
     Wua(PathBuf),
+    /// An NSZ or XCZ (milestone 23, 2), with the user's keys.
+    Nsz,
+    Xcz,
 }
 
 impl Native {
@@ -38,6 +41,8 @@ impl Native {
             Native::Rvz => (Some(Format::Rvz), "rvz".to_owned(), None),
             Native::Z3ds(e) => (Some(Format::Z3ds), e, None),
             Native::Wua(dir) => (Some(Format::Wua), "wua".to_owned(), Some(dir)),
+            Native::Nsz => (Some(Format::Nsz), "nsz".to_owned(), None),
+            Native::Xcz => (Some(Format::Xcz), "xcz".to_owned(), None),
             Native::Chd => (None, String::new(), None),
         }
     }
@@ -49,7 +54,12 @@ fn ext(name: &str) -> String {
 }
 
 /// The format for `system`'s game made of `parts`, or why it stays.
-pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<Native, String> {
+/// `keys` is the folder of the user's Switch keys.
+pub(super) fn native(
+    system: &crate::systems::System,
+    parts: &[Part],
+    keys: Option<&Path>,
+) -> Result<Native, String> {
     if system.extensions.contains(&"chd") {
         return Ok(Native::Chd);
     }
@@ -61,6 +71,7 @@ pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<
     const GAMECUBE: &str = key!("GameCube");
     const N3DS: &str = key!("Nintendo 3DS");
     const WII_U: &str = key!("Wii U");
+    const SWITCH: &str = key!("Nintendo Switch");
     match system.key {
         GAMECUBE if matches!(e.as_str(), "iso" | "gcm") => Ok(Native::Rvz),
         GAMECUBE if e == "rvz" => Err("it is an RVZ already".into()),
@@ -124,6 +135,53 @@ pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<
             }
             Ok(Native::Wua(dir))
         }
+        SWITCH if matches!(e.as_str(), "nsp" | "xci") => switch(part, &e, keys),
+        SWITCH if matches!(e.as_str(), "nsz" | "xcz") => Err("it is compressed already".into()),
         _ => Err(stays()),
     }
+}
+
+/// An NSP or XCI, when every NCA it would compress decrypts with the
+/// user's keys (read only here, from their files; nothing is written).
+fn switch(part: &Part, e: &str, keys: Option<&Path>) -> Result<Native, String> {
+    if !part.member.is_empty() {
+        return Err("a Switch game inside an archive isn't compressed: unpack it first".into());
+    }
+    let keys = keys.map(crate::nx::keys::Keys::load).unwrap_or_default();
+    if keys.header.is_none() {
+        return Err("it needs your prod.keys: drop it on the BIOS page".into());
+    }
+    let mut f = std::io::BufReader::new(std::fs::File::open(&part.path).map_err(|e| e.to_string())?);
+    let io = |e: std::io::Error| e.to_string();
+    use crate::nx::pfs::{self, Kind};
+    let (part, base) = if e == "nsp" {
+        (
+            pfs::read(&mut f, Kind::Pfs0, 0)
+                .map_err(io)?
+                .ok_or("it isn't an NSP")?,
+            0,
+        )
+    } else {
+        let (_, root, _) = crate::nx::xcz::root(&mut f)
+            .map_err(io)?
+            .ok_or("it isn't an XCI")?;
+        let top = pfs::read(&mut f, Kind::Hfs0, root)
+            .map_err(io)?
+            .ok_or("its partitions can't be read")?;
+        let at = root + top.find("secure").ok_or("it has no secure partition")?.offset;
+        (
+            pfs::read(&mut f, Kind::Hfs0, at)
+                .map_err(io)?
+                .ok_or("its secure partition can't be read")?,
+            at,
+        )
+    };
+    let steps = crate::nx::nsz::plan(&mut f, &part, base, &keys).map_err(io)??;
+    if !steps
+        .iter()
+        .any(|s| matches!(s, crate::nx::nsz::Step::Compress { .. }))
+    {
+        return Err("it has no program NCA to compress".into());
+    }
+    Ok(if e == "nsp" { Native::Nsz } else { Native::Xcz })
 }

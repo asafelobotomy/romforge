@@ -25,6 +25,9 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["e
 sevenz-rust2 = { version = "0.27", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
 # Reading RAR 1.5 to 5 (never writing: RARLAB's licence).
 rarchive = "0.1.1"
+# Switch NCA sections, decrypted only to write NSZ/XCZ with the user's keys
+# (milestone 23; already in the tree through rarchive).
+aes = "0.8"
 sha2 = "0.11"
 thiserror = "2"
 walkdir = "2"
