@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.30.0" date="2026-12-17">
+      <description><p>A Dashboard with the library at a glance and retro news; RetroAchievements, with an Achievements page, emulator sign-in and toasts; Switch games play in Eden, Citron, Ryujinx or yuzu, with keys and firmware on the BIOS page; a Saves page with each console's own view, copy, delete, export and import, and Xbox saves backed up from and restored into xemu; Wii discs to RVZ; 3DS CIA files installed into Azahar; Steam and GOG badges in fullscreen; three new fullscreen themes; real platform logos; Steam Deck and Game Mode support; Reset romforge in Settings; and more DATs and metadata sources, including MAME software lists, Switch titledb and Hasheous.</p></description>
+    </release>
     <release version="0.29.0" date="2026-12-14">
       <description><p>Play a game you have only translations or hacks of; download DATs for just the systems your files are for; fullscreen fixes for search keys, attract mode and sort order; and BIOS files are now found the way emulators find them, so PCSX2 sees any PS2 BIOS in its folder and more BIOS packs land where every emulator looks.</p></description>
     </release>
