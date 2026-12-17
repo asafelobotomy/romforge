@@ -480,6 +480,8 @@ romforge-cli emulator get-core snes9x                  # into RomForge/Emulators
 romforge-cli emulator remove-core snes9x --yes
 romforge-cli emulator install duckstation [--apply]    # from Flathub
 romforge-cli emulator install rpcs3 --appimage --apply  # its official AppImage
+romforge-cli emulator install --all [--apply]          # every emulator not installed
+romforge-cli emulator install --games [--apply] [--yes] # what your identified games need
 romforge-cli emulator install-cia "Game (USA)" [--apply] # a 3DS CIA into Azahar
 romforge-cli emulator import-setup pcsx2 [--apply | --undo]
 romforge-cli emulator move-data rpcs3 [--apply | --undo]
@@ -538,6 +540,28 @@ about), and what the libretro buildbot has; a download goes into
 `RomForge/Emulators/cores/`, which romforge looks in first; **Download
 all missing** gets every core your platforms use in one go (`romforge-cli
 emulator get-core --all`, `--yes` to include the non-commercial ones).
+
+**Emulators by platform** (the Global tab) lists every emulator romforge
+knows, grouped by the platforms it plays (RetroArch first, for its
+cores), each with a line on what it is and its latest release: from its
+own GitHub releases where romforge downloads its AppImage, else from
+Flathub's listing of its Flatpak (`flathub.org/api/v2/appstream/<id>`),
+kept in `emulator-versions.json` with the downloaded lists and fetched
+again once a day or on **Check latest versions**; a discontinued one
+shows its last release. The ones not installed have their install
+buttons there. **Install all** installs every one not installed, and
+**Install for my games** only what the library's identified games need
+that nothing installed plays (an emulator you added, one of the
+platform's standalone emulators, or RetroArch with one of its cores
+count): the platform's first standalone emulator romforge can install
+(Play tries those first), else RetroArch, when missing, and its best
+core the buildbot has. Each comes from where its own button gets it (an
+official AppImage first, else its Flatpak), the whole list is shown
+before anything is installed, with what is left out and why
+(discontinued, no Flatpak or AppImage, no `flatpak`, no RomForge
+folder), non-commercial cores are asked about, and it runs as one job,
+one that fails said and the rest going on (`obtain/all.rs`,
+`obtain/catalog.rs`, `obtain/versions.rs`).
 romforge prefers each emulator's official build. An official Flatpak is
 one from where its developers publish it: Flathub for those that publish
 there themselves (verified on Flathub), Dolphin's own repository

@@ -106,7 +106,7 @@ pub(crate) const PREFIX: &str = crate::settings::key::EMU_PREFIX;
 const GLOBAL: &str = "global";
 
 /// Emulators with settings of their own (not ones sharing another's).
-fn with_settings() -> impl Iterator<Item = &'static KnownEmulator> {
+pub(crate) fn with_settings() -> impl Iterator<Item = &'static KnownEmulator> {
     std::iter::once(&RETROARCH)
         .chain(KNOWN_EMULATORS)
         .filter(|e| e.shares.is_none())

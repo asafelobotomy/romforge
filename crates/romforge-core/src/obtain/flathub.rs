@@ -36,17 +36,18 @@ pub fn flatpak_source(name: &str) -> Result<(&'static str, &'static str, &'stati
     Ok((id, remote, repo))
 }
 
+/// The `flatpak` program on `PATH`, which installs emulators.
+pub(crate) fn flatpak_tool(env: &Env) -> Option<std::path::PathBuf> {
+    env.path.iter().map(|d| d.join("flatpak")).find(|p| p.is_file())
+}
+
 /// Install emulator `name`'s official Flatpak (as `emulator list` names
 /// it, `retroarch` included). Returns its Flatpak id.
 pub fn install_flatpak(env: &Env, name: &str) -> Result<String, Error> {
     let (id, remote, repo) = flatpak_source(name)?;
     let e = launch::known(name).ok_or_else(|| Error::Install(format!("no emulator named {name:?}")))?;
-    let flatpak = env
-        .path
-        .iter()
-        .map(|d| d.join("flatpak"))
-        .find(|p| p.is_file())
-        .ok_or_else(|| Error::Install("Flatpak isn't installed on this computer".into()))?;
+    let flatpak =
+        flatpak_tool(env).ok_or_else(|| Error::Install("Flatpak isn't installed on this computer".into()))?;
     let run = |args: &[&str]| -> Result<(), Error> {
         let out = crate::host::wrap(std::process::Command::new(&flatpak))
             .args(args)

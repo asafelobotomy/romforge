@@ -79,9 +79,21 @@ pub enum EmulatorCommand {
     /// Install an emulator's official Flatpak (from Flathub or its
     /// developers' own repository) into your own Flatpak installation
     ///
-    /// Shows what it would do unless --apply.
+    /// Shows what it would do unless --apply. `--all`: every emulator not
+    /// installed; `--games`: what your identified games need (emulators
+    /// and RetroArch cores), each from where its own install gets it.
     Install {
-        emulator: String,
+        #[arg(required_unless_present_any = ["all", "games"])]
+        emulator: Option<String>,
+        /// Every emulator that isn't installed
+        #[arg(long, conflicts_with_all = ["emulator", "appimage", "games"])]
+        all: bool,
+        /// Only what your identified games need that nothing installed plays
+        #[arg(long, conflicts_with_all = ["emulator", "appimage"])]
+        games: bool,
+        /// Accept non-commercial cores' licences (with --games)
+        #[arg(long)]
+        yes: bool,
         /// Run `flatpak install` now
         #[arg(long)]
         apply: bool,

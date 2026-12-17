@@ -209,7 +209,7 @@ impl Env {
         self
     }
 
-    fn which(&self, program: &str) -> Option<PathBuf> {
+    pub(crate) fn which(&self, program: &str) -> Option<PathBuf> {
         let p = Path::new(program);
         if p.is_absolute() {
             return is_executable(p).then(|| p.to_path_buf());

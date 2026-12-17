@@ -10,6 +10,7 @@
   import HotkeysPanel from "./HotkeysPanel.svelte";
   import RawSettings from "./RawSettings.svelte";
   import CustomEmulators from "./CustomEmulators.svelte";
+  import EmulatorCatalog from "./EmulatorCatalog.svelte";
 
   // Emulator Settings: a Global tab for every emulator at once, then one
   // tab per installed emulator. An emulator takes the global value unless
@@ -85,51 +86,12 @@
     setupBusy = false;
   }
 
-  // Install an emulator's official Flatpak (Flathub, or its developers'
-  // own repository), then look again.
-  let installing = $state("");
-  // An emulator's official AppImage (RPCS3's), from its own releases, into
-  // RomForge/Emulators/; romforge prefers it to the Flatpak.
-  async function appimage(n) {
-    const ok = await ask(`Download ${n.label}'s official AppImage from its own releases into RomForge's Emulators folder?`, {
-      title: "Download AppImage",
-      kind: "info",
-    });
-    if (!ok) return;
-    error = "";
-    installing = `appimage:${n.name}`;
-    const at = await run(`Downloading ${n.label}'s AppImage…`, "install_appimage", { emulator: n.name }, { key: `appimage:${n.name}` });
-    if (at) note = `${n.label}'s AppImage is in ${at}; romforge starts it from now on.`;
-    if (at && open) {
-      const keep = draft;
-      await openEmulatorSettings();
-      draft = { ...keep, emulators: { ...draft.emulators, ...keep.emulators } };
-    }
-    installing = null;
-  }
-
-  async function install(n) {
-    const fallback = !n.flatpak.includes("not official")
-      ? ""
-      : n.appimage
-        ? ` Flathub's ${n.label} is made by others, not by its developers; their official AppImage (the other button) is recommended.`
-        : ` ${n.label} makes no Linux build of its own: this is Flathub's, the one most used, made by others.`;
-    const replace = n.unofficial_flatpak ? ` The Flatpak of it you have now isn't its developers' and is replaced.` : "";
-    const ok = await ask(`Install ${n.label} from ${n.flatpak} into your Flatpak? This can take a while.${fallback}${replace}`, {
-      title: "Install emulator",
-      kind: "info",
-    });
-    if (!ok) return;
-    error = "";
-    installing = n.name;
-    const id = await run(`Installing ${n.label} from ${n.flatpak}…`, "install_emulator", { emulator: n.name }, { key: `install:${n.name}` });
-    if (id) note = `${n.label} installed (${id}).`;
-    if (id && open) {
-      const keep = draft;
-      await openEmulatorSettings();
-      draft = { ...keep, emulators: { ...draft.emulators, ...keep.emulators } };
-    }
-    installing = "";
+  // Look again at what is installed (after an install), keeping edits.
+  async function reload() {
+    if (!open) return;
+    const keep = draft;
+    await openEmulatorSettings();
+    draft = { ...keep, emulators: { ...draft.emulators, ...keep.emulators } };
   }
 
   async function save() {
@@ -189,29 +151,7 @@
           <p class="hint">No emulator is installed yet. romforge finds RetroArch and standalone emulators on your PATH, as Flatpaks, and as AppImages in ~/Applications or RomForge/Emulators.</p>
         {/if}
         <CustomEmulators bind:note bind:error {call} />
-        {#if view.not_installed.length}
-          <section class="setting">
-            <span class="flabel">Not installed</span>
-            <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. It shows up here once done.</p>
-            <ul class="missing">
-              {#each view.not_installed as n}
-                <li>
-                  {n.label}
-                  <!-- Its developers' AppImage first (recommended), Flathub's build by others as the alternative. -->
-                  {#if n.appimage}
-                    <button onclick={() => appimage(n)} disabled={!!installing}>{installing === `appimage:${n.name}` ? "Downloading…" : n.flatpak?.includes("not official") ? "Download official AppImage (recommended)" : "Download official AppImage"}</button>
-                  {/if}
-                  {#if n.flatpak}
-                    <button onclick={() => install(n)} disabled={!!installing}>{installing === n.name ? "Installing…" : n.flatpak === "Flathub" ? "Install from Flathub" : n.flatpak.includes("not official") ? "Install Flathub's (not official)" : "Install its official Flatpak"}</button>
-                  {/if}
-                  {#if n.flatpak || n.appimage}{""}
-                  {:else if n.discontinued}<span class="hint">· discontinued (last release {n.discontinued}): romforge uses your own install and never downloads it</span>
-                  {:else}<span class="hint">· no official Flatpak or AppImage: install it from your distribution</span>{/if}
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
+        <EmulatorCatalog {view} bind:note bind:error {reload} />
       {:else}
         {@const e = view.installed.find((x) => x.name === tab)}
         {@const mine = draft.emulators[e.name]}
@@ -289,6 +229,4 @@
 <style>
   select { min-width: 12rem; }
   code { font-size: 0.8rem; word-break: break-all; }
-  .missing { list-style: none; padding: 0; margin: 0.3rem 0 0; }
-  .missing li { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.2rem 0; border-top: 1px solid var(--line); }
 </style>

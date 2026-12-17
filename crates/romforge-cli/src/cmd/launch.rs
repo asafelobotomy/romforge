@@ -246,9 +246,60 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             println!("{core} removed");
         }
         Command::Emulator(EmulatorCommand::Install {
-            emulator,
+            emulator: None,
+            games,
+            yes,
+            apply,
+            ..
+        }) => {
+            let plan = lib.install_plan(games)?;
+            for s in &plan.steps {
+                let made = if s.official { "" } else { ", made by others" };
+                let nc = if s.non_commercial {
+                    ", non-commercial licence"
+                } else {
+                    ""
+                };
+                let replaces = if s.replaces {
+                    ", replacing yours made by others"
+                } else {
+                    ""
+                };
+                let systems = if s.systems.is_empty() {
+                    String::new()
+                } else {
+                    format!(" for {}", s.systems.join(", "))
+                };
+                println!("{} ({}{made}{nc}{replaces}){systems}", s.label, s.source);
+            }
+            for l in &plan.left_out {
+                println!("left out: {}: {}", l.label, l.why);
+            }
+            if plan.steps.is_empty() {
+                println!("nothing to install");
+                return Ok(());
+            }
+            if !apply {
+                println!("(run again with --apply to install these)");
+                return Ok(());
+            }
+            let results = lib.install_all(games, yes, |n, total, name| {
+                println!("[{}/{total}] {name}", n + 1);
+            })?;
+            let failed = results.iter().filter(|(_, r)| r.is_err()).count();
+            for (what, r) in &results {
+                match r {
+                    Ok(at) => println!("{what}: {at}"),
+                    Err(e) => eprintln!("{what}: {e}"),
+                }
+            }
+            println!("{} installed, {failed} failed", results.len() - failed);
+        }
+        Command::Emulator(EmulatorCommand::Install {
+            emulator: Some(emulator),
             apply,
             appimage,
+            ..
         }) if appimage => {
             if !apply {
                 println!(
@@ -263,7 +314,11 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 at.display()
             );
         }
-        Command::Emulator(EmulatorCommand::Install { emulator, apply, .. }) => {
+        Command::Emulator(EmulatorCommand::Install {
+            emulator: Some(emulator),
+            apply,
+            ..
+        }) => {
             if !apply {
                 let (id, remote, repo) = romforge_core::obtain::flatpak_source(&emulator)?;
                 println!(
