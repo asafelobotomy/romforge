@@ -29,6 +29,7 @@ pub(super) mod per_game;
 pub(super) mod save_trees;
 pub(super) mod saves;
 mod standalone;
+pub(crate) mod switch;
 pub mod theirs;
 
 /// A config file, the keys romforge sets in it and the ones it takes out.
@@ -153,6 +154,10 @@ pub(super) fn owned(
             standalone::standalone(name, &dir, &bios)
                 .or_else(|| gamedata::gamedata(name, &dir, &bios, user))
                 .or_else(|| azahar::citra_line(name, &dir, &bios, &home.saves().join(system.key), user))
+                .or_else(|| switch::yuzu(name, &dir, &bios, &home.saves().join(system.key), user))
+                .or_else(|| {
+                    (name == "ryujinx").then(|| switch::ryujinx(&dir, &bios, &home.saves().join(system.key)))
+                })
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
                     super::controls::bind(name, options.hotkeys, &mut p.writes);

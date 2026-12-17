@@ -15,10 +15,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, params};
-
 use super::places::{Place, in_table_order, is_zip, named, places, sets, vouched};
-use super::walk::{Progress, SourceId, walk};
+use super::walk::{Progress, SourceId};
 use super::{digest, load, slots};
 use crate::Error;
 use crate::home::Home;
@@ -30,9 +28,19 @@ use crate::launch::Env;
 pub enum Match {
     /// Its size and hash are ones an emulator accepts.
     Accepted,
+    /// Told by its format, having no hash to match: a Switch key file or
+    /// firmware NCA (`switch.rs`). Placed as an accepted file is.
+    Format,
     /// Only its name is one an emulator loads: placed only if picked.
     NameOnly,
     Unknown,
+}
+
+impl Match {
+    /// It is placed without being picked.
+    pub fn placed(self) -> bool {
+        matches!(self, Match::Accepted | Match::Format)
+    }
 }
 
 /// What is at a place already.
@@ -144,16 +152,48 @@ pub fn plan(
     out.skipped = skipped;
     // Each zip's members, for a BIOS zip matched by what it holds.
     let mut members_of: BTreeMap<SourceId, Vec<(String, crate::hash::Digest)>> = BTreeMap::new();
-    for (id, d) in &found {
+    for (id, d, _) in &found {
         if let Some(parent) = id.parent() {
             members_of.entry(parent).or_default().push((id.name(), d.clone()));
         }
     }
+    // The Switch firmware in the drop: one version, into each emulator's
+    // `registered/` folder holding no other.
+    let (firmware, others) = super::switch::firmware(&found.iter().map(|f| &f.0).collect::<Vec<_>>());
+    for c in others {
+        out.skipped
+            .push((c, "another firmware version: drop one at a time".into()));
+    }
+    let registered: Vec<(PathBuf, &Place)> = places
+        .iter()
+        .filter(|(d, p)| p.reqs.iter().any(|f| f.directory) && !super::switch::other_version(d, &firmware))
+        .map(|(d, p)| (d.clone(), p))
+        .collect();
     let mut rows = Vec::new();
-    for (id, d) in found {
+    for (id, d, format) in found {
         let name = id.name();
         let mut matched = Match::Unknown;
         let whole = is_zip(&name);
+        if firmware.contains(&name) || format.is_some() {
+            let hits: Vec<(PathBuf, &Place)> = match format {
+                Some(k) => places
+                    .iter()
+                    .filter(|(_, p)| p.reqs.iter().any(|f| f.name.eq_ignore_ascii_case(k.name())))
+                    .map(|(pl, p)| (pl.clone(), p))
+                    .collect(),
+                None => registered
+                    .iter()
+                    .map(|(dir, p)| (super::switch::firmware_file(dir, &name), *p))
+                    .collect(),
+            };
+            let matched = if hits.is_empty() {
+                Match::Unknown
+            } else {
+                Match::Format
+            };
+            rows.push((id, d, matched, hits));
+            continue;
+        }
         let mut hits: Vec<(&PathBuf, &Place)> = if whole {
             // A zip is a BIOS file only as a set: every member a place's
             // zip should hold is in it, by contents (its name aside).
@@ -204,6 +244,7 @@ pub fn plan(
             hits.extend(more);
             matched = Match::Accepted;
         }
+        let hits = hits.into_iter().map(|(pl, p)| (pl.clone(), p)).collect();
         rows.push((id, d, matched, hits));
     }
     // What is at each place now, and which accepted file fills an empty
@@ -211,8 +252,8 @@ pub fn plan(
     // `CM32LN_CONTROL.ROM` that DOSBox also accepts there), else the first.
     let there: BTreeMap<&PathBuf, Option<crate::hash::Digest>> = rows
         .iter()
-        .flat_map(|r| &r.3)
-        .map(|(place, _)| *place)
+        .flat_map(|r: &(SourceId, crate::hash::Digest, Match, Vec<(PathBuf, &Place)>)| &r.3)
+        .map(|(place, _)| place)
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .map(|place| (place, digest(place)))
@@ -220,7 +261,7 @@ pub fn plan(
     let mut claim: BTreeMap<&PathBuf, usize> = BTreeMap::new();
     for own_name in [true, false] {
         for (i, (id, _, matched, hits)) in rows.iter().enumerate() {
-            for (place, _) in hits.iter().filter(|_| *matched == Match::Accepted) {
+            for (place, _) in hits.iter().filter(|_| matched.placed()) {
                 let named = place
                     .file_name()
                     .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&id.name()));
@@ -230,24 +271,27 @@ pub fn plan(
             }
         }
     }
+    let there: BTreeMap<PathBuf, Option<crate::hash::Digest>> =
+        there.into_iter().map(|(p, d)| (p.clone(), d)).collect();
+    let claim: BTreeMap<PathBuf, usize> = claim.into_iter().map(|(p, i)| (p.clone(), i)).collect();
     for (i, (id, d, matched, hits)) in rows.into_iter().enumerate() {
         let name = id.name();
         let targets = hits
             .into_iter()
             .map(|(place, p)| {
-                let state = match &there[place] {
+                let state = match &there[&place] {
                     Some(t) if t.sha1 == d.sha1 => TargetState::AlreadyThere,
                     Some(_) => TargetState::Taken,
                     // An accepted file fills it, even when this one is only
                     // name-only (Cemu's `keys.txt` at Azahar's place).
-                    None if claim.get(place).is_some_and(|c| *c != i) => TargetState::Claimed,
+                    None if claim.get(&place).is_some_and(|c| *c != i) => TargetState::Claimed,
                     None => TargetState::New,
                 };
-                if matched == Match::Accepted && state == TargetState::New {
+                if matched.placed() && state == TargetState::New {
                     out.new_places += 1;
                 }
                 ImportTarget {
-                    place: place.clone(),
+                    place,
                     used_by: p.used_by.clone(),
                     systems: p.systems.clone(),
                     state,
@@ -267,132 +311,4 @@ pub fn plan(
         });
     }
     Ok(out)
-}
-
-/// Do what [`plan`] says, plus the name-only files whose `shown` is in
-/// `also`. Returns what was written; the batch is journaled for [`undo`].
-/// `progress` counts both passes: reading every file, then copying.
-#[allow(clippy::too_many_arguments)]
-pub fn apply(
-    conn: &Connection,
-    dir: &Path,
-    home: &Home,
-    env: &Env,
-    paths: &[PathBuf],
-    also: &[String],
-    move_originals: bool,
-    progress: &mut Progress,
-) -> Result<Imported, Error> {
-    let plan = plan(dir, home, env, paths, &mut |n, all, f| progress(n, 2 * all, f))?;
-    let originals = if move_originals {
-        super::originals::taken(&plan, also)
-    } else {
-        Vec::new()
-    };
-    let mut wanted: BTreeMap<SourceId, (String, Vec<PathBuf>, bool)> = BTreeMap::new();
-    let mut taken: HashSet<PathBuf> = HashSet::new();
-    for f in &plan.files {
-        let picked =
-            f.matched == Match::Accepted || (f.matched == Match::NameOnly && also.contains(&f.shown));
-        let places: Vec<PathBuf> = f
-            .targets
-            .iter()
-            .filter(|t| picked && t.state == TargetState::New && taken.insert(t.place.clone()))
-            .map(|t| t.place.clone())
-            .collect();
-        if !places.is_empty() {
-            wanted.insert(
-                f.source.clone(),
-                (f.sha1.clone(), places, f.matched == Match::NameOnly),
-            );
-        }
-    }
-    let mut done = Imported {
-        written: 0,
-        moved: 0,
-        linked: 0,
-        batch: None,
-    };
-    if wanted.is_empty() && originals.is_empty() {
-        return Ok(done);
-    }
-    conn.execute(
-        concat!(
-            "INSERT INTO firmware_batches (created_at) VALUES (",
-            crate::db::now!(),
-            ")"
-        ),
-        [],
-    )?;
-    let batch = conn.last_insert_rowid();
-    done.batch = Some(batch);
-    let journal = |p: &Path, picked: bool| -> Result<(), Error> {
-        conn.execute(
-            "INSERT OR IGNORE INTO firmware_outputs (batch_id, path, picked) VALUES (?1, ?2, ?3)",
-            params![batch, p.to_string_lossy(), picked],
-        )?;
-        Ok(())
-    };
-    let mut skipped = Vec::new();
-    let mut failure = None;
-    walk(
-        paths,
-        &|name| is_zip(name),
-        &mut |id, r, _| {
-            let Some((sha1, places, picked)) = wanted.get(id) else {
-                return Ok(());
-            };
-            let first = &places[0];
-            if let Some(dir) = first.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            write_once(first, r)?;
-            journal(first, *picked)?;
-            if digest(first).is_none_or(|d| d.sha1 != *sha1) {
-                std::fs::remove_file(first)?;
-                return Err(Error::Launch(format!(
-                    "{} didn't read back the same",
-                    first.display()
-                )));
-            }
-            done.written += 1;
-            for p in &places[1..] {
-                if let Some(dir) = p.parent() {
-                    std::fs::create_dir_all(dir)?;
-                }
-                if std::fs::hard_link(first, p).is_err() {
-                    write_once(p, &mut std::fs::File::open(first)?)?;
-                }
-                journal(p, *picked)?;
-                done.linked += 1;
-            }
-            Ok(())
-        },
-        &mut skipped,
-        &mut |n, all, f| progress(all + n, 2 * all, f),
-    );
-    if let Some((what, why)) = skipped.into_iter().next() {
-        failure = Some(Error::Launch(format!("{what}: {why}")));
-    }
-    if failure.is_none() {
-        done.moved = super::originals::trash(conn, home, batch, &originals)?;
-    }
-    match failure {
-        Some(e) if done.written == 0 => Err(e),
-        _ => Ok(done),
-    }
-}
-
-/// Write `path` from `r` without ever replacing a file there.
-fn write_once(path: &Path, r: &mut dyn std::io::Read) -> Result<(), Error> {
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
-    if let Err(e) = std::io::copy(r, &mut f) {
-        drop(f);
-        let _ = std::fs::remove_file(path);
-        return Err(e.into());
-    }
-    Ok(())
 }

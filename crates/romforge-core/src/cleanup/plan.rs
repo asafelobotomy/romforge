@@ -314,25 +314,15 @@ pub(super) fn plan_as(
             _ => None,
         };
         let format = if set.is_some() { Format::Loose } else { format };
-        let (target, sidecar) = match (format, &set) {
-            (Format::Loose, Some(base)) => {
-                let ext = parts[0]
-                    .name
-                    .rsplit_once('.')
-                    .map_or(String::new(), |(_, e)| format!(".{}", e.to_ascii_lowercase()));
-                (dir.join(sanitize(base)).join(format!("{name}{ext}")), None)
-            }
-            (Format::Zip, _) => (dir.join(format!("{name}.zip")), None),
-            (Format::Rvz | Format::Z3ds | Format::Wua, _) if convert => {
-                (dir.join(format!("{name}.{native_ext}")), None)
-            }
-            (Format::Rvz | Format::Z3ds | Format::Wua, _) => {
-                (dir.join(format!("{name}.{native_ext}")), Some(dir.join(&name)))
-            }
-            // Convert writes the disc alone, no folder of art beside it.
-            _ if convert => (dir.join(format!("{name}.chd")), None),
-            _ => (dir.join(format!("{name}.chd")), Some(dir.join(&name))),
-        };
+        let (target, sidecar) = places::target(
+            format,
+            set.as_deref(),
+            parts.first().map_or("", |p| p.name.as_str()),
+            &dir,
+            &name,
+            &native_ext,
+            convert,
+        );
         if target.exists() || sidecar.as_ref().is_some_and(|d| d.exists()) {
             plan.skipped
                 .push((row.title.clone(), format!("{} already exists", target.display())));

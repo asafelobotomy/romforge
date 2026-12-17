@@ -90,6 +90,15 @@ pub enum EmulatorCommand {
         #[arg(long)]
         appimage: bool,
     },
+    /// Install a 3DS CIA into Azahar (its own installer, with romforge's
+    /// Azahar setup); Play on the CIA then starts the installed game
+    InstallCia {
+        /// A game's name, or a .cia/.zcia file
+        game: String,
+        /// Run Azahar's installer now
+        #[arg(long)]
+        apply: bool,
+    },
     /// Copy an emulator's existing setup (memory cards, saves, controller
     /// mappings, settings) from its usual folders into romforge's
     ///

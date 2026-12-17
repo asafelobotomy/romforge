@@ -79,6 +79,8 @@ fn skip_for(name: &str) -> &'static [&'static str] {
             "games",
         ],
         "cemu" => &["mlc01"],
+        // Its NAND and SD card stay where they are; its logs are not setup.
+        "ryujinx" => &["bis", "sdcard", "games"],
         _ => &[],
     }
 }
@@ -98,6 +100,9 @@ fn settings_files(name: &str) -> &'static [&'static str] {
         "azahar" => &["azahar-emu/qt-config.ini"],
         "lime3ds" => &["lime3ds-emu/qt-config.ini"],
         "citra" => &["citra-emu/qt-config.ini"],
+        "eden" => &["eden/qt-config.ini"],
+        "citron" => &["citron/qt-config.ini"],
+        "yuzu" => &["yuzu/qt-config.ini"],
         "dosbox-staging" => &[files::STAGING],
         "dosbox-x" => &[files::DOSBOX_X],
         "scummvm" => &[files::SCUMMVM],
@@ -176,6 +181,19 @@ fn candidates(e: &KnownEmulator, dir: &Path, home_dir: &Path, xdg: &Xdg) -> Vec<
                 })
                 .collect()
         }
+        // The yuzu line: its settings and keys; its NAND and SD card are
+        // used where they are (`switch.rs`).
+        name if super::switch::yuzu_line(name) => [
+            both(name, dir.join(name), false),
+            both(
+                &format!("{name}/keys"),
+                dir.join("data").join(name).join("keys"),
+                true,
+            ),
+        ]
+        .concat(),
+        // Ryujinx's one folder: settings, keys and profiles (`system/`).
+        "ryujinx" => both("Ryujinx", dir.to_path_buf(), false),
         "dolphin" => [
             at(home_dir.join(".dolphin-emu"), dir.to_path_buf()),
             both("dolphin-emu", dir.join("Config"), false),

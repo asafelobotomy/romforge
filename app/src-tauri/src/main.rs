@@ -304,6 +304,7 @@ fn main() {
             cheevos::cheevos_game,
             cheevos::cheevos_recent,
             cheevos::cheevos_picture,
+            emulators::install_cia,
             emulators::save_emulator_settings,
             emulators::user_emulators,
             emulators::add_emulator,
