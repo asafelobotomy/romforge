@@ -100,7 +100,7 @@
 
       {#if editing}
         <div class="editbar" role="toolbar" aria-label="Dashboard layout">
-          <span class="hint">Drag a card by ⠿, resize it from its corner, or use its buttons.</span>
+          <span class="hint">Drag a card by its title bar, resize it from its corner, or use its buttons.</span>
           {#each hidden as k (k.id)}
             <button onclick={() => save({ ...view.layout, cards: [...view.layout.cards, { id: k.id, w: k.w[2], h: k.h[2] }] })}>+ {k.name}</button>
           {/each}
