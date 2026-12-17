@@ -29,6 +29,7 @@ pub mod hotkeys;
 pub mod ident;
 mod identify;
 pub mod job;
+pub mod keys;
 pub mod launch;
 pub mod layout;
 mod library;

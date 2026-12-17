@@ -6,7 +6,8 @@
   // One card or folder of saves, drawn after its console's own screen (in
   // romforge's colours, never the console maker's art): a PS1 card's 3 × 5
   // blocks, GameCube's list of banners and comments, the XMB's Saved Data
-  // list (PSP, PS3), Wii's grid of banners. Picking a save selects it.
+  // list (PSP, PS3), PS2's Browser colours, the
+  // VMU's file manager, N64 and Saturn's text lists, Wii's grid of banners. Picking a save selects it.
   let { card, look, picked = null, pick } = $props();
 
   const isPicked = (e) => picked?.card === card.path && picked?.id === e.id;
@@ -21,6 +22,11 @@
     return out;
   });
   const when = (e) => (e.modified ? ago(e.modified) : "");
+  // PS2: the Browser's background, its four corner colours blended.
+  const ps2bg = (e) => {
+    const [tl, tr, bl] = e.colours.length === 4 ? e.colours : ["#334", "#334", "#223", "#223"];
+    return `background: linear-gradient(to bottom, transparent, ${bl}), linear-gradient(to right, ${tl}, ${tr})`;
+  };
 </script>
 
 <section class="card {look}" aria-label={card.name}>
@@ -65,7 +71,9 @@
           <button class="row" class:picked={isPicked(e)} onclick={() => pick(card, e)}>
             {#if look === "saved_data"}
               {#if e.icon.frames.length}<img class="xmb" src={e.icon.frames[0]} alt="" />{:else}<span class="xmb none"></span>{/if}
-            {:else}
+            {:else if look === "ps2"}
+              <span class="ps2bg" style={ps2bg(e)} aria-hidden="true"></span>
+            {:else if look !== "notes"}
               <SaveIcon icon={e.icon} size={32} label="" />
               {#if e.banner}<img class="gcbanner" src={e.banner} alt="" />{/if}
             {/if}
@@ -107,6 +115,7 @@
   .gcbanner { width: 96px; height: 32px; image-rendering: pixelated; flex: none; }
   .xmb { width: 72px; height: 40px; object-fit: cover; border-radius: 3px; flex: none; }
   .xmb.none { background: var(--accent-bg, #8883); }
+  .ps2bg { width: 48px; height: 36px; border-radius: 3px; flex: none; border: 1px solid var(--line); }
   .text { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; font-size: 0.85rem; }
   .text strong { overflow-wrap: anywhere; }
 </style>

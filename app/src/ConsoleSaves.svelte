@@ -42,7 +42,7 @@
   $effect(() => {
     if (!targets.some((t) => t.path === copyTo)) copyTo = targets[0]?.path ?? "";
   });
-  const importable = $derived((view?.cards ?? []).filter((c) => c.editable && look !== "saved_data"));
+  const importable = $derived((view?.cards ?? []).filter((c) => c.editable && (look === "ps1" || look === "game_cube")));
 
   function pick(c, e) {
     picked = { card: c.path, id: e.id };
@@ -81,6 +81,7 @@
 
   function exportName() {
     if (look === "ps1") return `${entry.subtitle || entry.title}.mcs`;
+    if (look === "ps2") return `${entry.id}.psu`;
     if (look === "game_cube") return entry.id.endsWith(".gci") ? entry.id : `${entry.serial}-${entry.title}.gci`.replace(/[/\\:]/g, "_");
     return `${entry.id.replace(/\//g, "-")}.zip`;
   }
@@ -117,7 +118,7 @@
         <div class="about">
           {#if entry.banner}<img class="banner" src={entry.banner} alt="" />{/if}
           <div class="head">
-            <SaveIcon icon={entry.icon} size={look === "saved_data" ? 48 : 32} />
+            {#if entry.icon.frames.length}<SaveIcon icon={entry.icon} size={look === "saved_data" ? 48 : 32} />{/if}
             <h3><bdi>{entry.title}</bdi></h3>
           </div>
           {#if entry.subtitle}<p><bdi>{entry.subtitle}</bdi></p>{/if}
@@ -141,7 +142,7 @@
               <button disabled={busy} onclick={() => change({ action: "copy", from: card.path, id: entry.id, to: copyTo }, "copy the save")}>Copy</button>
             </label>
           {/if}
-          <button disabled={busy} onclick={exportSave}>Export…</button>
+          {#if look !== "vmu" && look !== "notes"}<button disabled={busy} onclick={exportSave}>Export…</button>{/if}
           {#if card.editable}
             <button class="danger" disabled={busy} onclick={() => change({ action: "delete", card: card.path, id: entry.id }, "delete the save")}>Delete…</button>
           {/if}

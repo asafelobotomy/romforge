@@ -12,15 +12,21 @@ use std::io::{self, Read};
 /// The (start, end) ranges of a disc of `size` bytes that hold data,
 /// sorted and merged,
 /// read from `disc` (a stream of the image from its start), which is read
-/// only as far as the FST and DOL headers.
-pub fn data_ranges(disc: &mut impl Read, size: u64) -> io::Result<Vec<(u64, u64)>> {
+/// only as far as the FST and DOL headers. `shift` is 0 for a GameCube
+/// disc, 2 for a Wii partition's data, whose header and FST keep offsets
+/// (not file lengths) divided by 4.
+pub fn data_ranges(disc: &mut impl Read, size: u64, shift: u32) -> io::Result<Vec<(u64, u64)>> {
     let mut head = vec![0u8; 0x2460];
     if crate::chunks::read_full(disc, &mut head)? < head.len() {
         return Ok(vec![(0, size)]);
     }
     let be =
         |b: &[u8], at: usize| u64::from(u32::from_be_bytes(b[at..at + 4].try_into().unwrap_or_default()));
-    let (dol, fst, fst_len) = (be(&head, 0x420), be(&head, 0x424), be(&head, 0x428));
+    let (dol, fst, fst_len) = (
+        be(&head, 0x420) << shift,
+        be(&head, 0x424) << shift,
+        be(&head, 0x428) << shift,
+    );
     let apploader = 0x20 + be(&head, 0x2454) + be(&head, 0x2458);
     // Header values are untrusted: a layout that doesn't fit the disc is
     // all data (nothing is packed).
@@ -61,7 +67,7 @@ pub fn data_ranges(disc: &mut impl Read, size: u64) -> io::Result<Vec<(u64, u64)
     };
     for e in fst_data.as_chunks::<12>().0.iter().take(entries).skip(1) {
         if e[0] == 0 {
-            let (at, len) = (be(e, 4), be(e, 8));
+            let (at, len) = (be(e, 4) << shift, be(e, 8));
             if len > 0 && at + len <= size {
                 ranges.push((at, len));
             }

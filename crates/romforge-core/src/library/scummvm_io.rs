@@ -154,4 +154,47 @@ impl Library {
         r.games = scummvm::refresh(&self.conn, list.as_deref())?;
         Ok(r)
     }
+
+    /// Play on a ScummVM game still in its archive: whether a copy is
+    /// unpacked in the cache already (Play then starts it at once).
+    pub fn scummvm_cached(&self, row_id: &str) -> Result<bool, Error> {
+        let v = self.cached_view()?;
+        Ok(v.rows
+            .iter()
+            .find(|r| r.id == row_id && r.packed)
+            .and_then(|r| r.folder.as_deref())
+            .is_some_and(|f| crate::cleanup::cached_copy(Path::new(f)).is_some()))
+    }
+
+    /// Play's "Unpack to cache": the game's archive unpacked into
+    /// romforge's cache, where Play starts it from; the archive stays.
+    /// The copies Settings' "Unpack cache" says go are removed first.
+    pub fn scummvm_unpack_cached(&self, row_id: &str) -> Result<std::path::PathBuf, Error> {
+        let v = self.cached_view()?;
+        let root = crate::cleanup::cache_root();
+        crate::cleanup::sweep_cache_in(&root, self.settings()?.unpack_cache_keep())?;
+        crate::cleanup::unpack_cached(&self.conn, &v, row_id, &root)
+    }
+
+    /// Play's "Unpack here": the game's archive unpacked into a folder
+    /// beside it (journaled; the archive kept or trashed as Rename &
+    /// Cleanup's setting says), then the library refreshed so the folder
+    /// is the game.
+    pub fn scummvm_unpack_here(
+        &mut self,
+        row_id: &str,
+        cancel: &crate::job::Cancel,
+    ) -> Result<crate::cleanup::CleanupReport, Error> {
+        let plan = crate::cleanup::unpack_plan(&self.conn, row_id, self.home.as_ref())?;
+        if plan.items.is_empty() {
+            let why = plan
+                .skipped
+                .first()
+                .map_or("it isn't a ScummVM game in an archive".to_owned(), |(t, w)| {
+                    format!("{t}: {w}")
+                });
+            return Err(Error::Cleanup(why));
+        }
+        self.cleanup_apply_with(&plan, cancel, |_, _| {})
+    }
 }

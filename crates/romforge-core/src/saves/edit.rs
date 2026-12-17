@@ -3,7 +3,7 @@
 //! Memory Card screen's Copy), a GameCube save between GCI folders or out
 //! of a raw card, deleting one (a PS1 save's blocks marked deleted as the
 //! BIOS does, a GCI or a PSP save folder to the trash), exporting one
-//! (`.mcs`, `.gci`, a folder as a zip) and importing one (`.mcs` onto a
+//! (`.mcs`, `.gci`, `.psu`, a folder as a zip) and importing one (`.mcs` onto a
 //! card, `.gci` into a folder).
 //!
 //! Rule 6's guardrails, though saves aren't ROMs: [`plan`] first (nothing
@@ -16,7 +16,7 @@
 use std::path::{Path, PathBuf};
 
 use super::console::gc::{Gci, raw::Raw};
-use super::console::{ps1, sorted};
+use super::console::{ps1, ps2, sorted};
 
 pub mod journal;
 
@@ -241,9 +241,18 @@ pub fn plan(saves: &Path, action: &Action) -> EditPlan {
 /// (GameCube), else its folder as a zip. Written to `to` whole (beside it
 /// first). Reads only: no card changes.
 pub fn export(card: &Path, id: &str, to: &Path) -> Result<(), String> {
-    let bytes = if card.is_file() && ps1::Card::read(&std::fs::read(card).unwrap_or_default()).is_some() {
+    let file = if card.is_file() {
+        std::fs::read(card).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let bytes = if ps1::Card::read(&file).is_some() {
         let (_, c) = read_ps1(card)?;
         c.export(slot(id)?)?
+    } else if file.starts_with(ps2::MAGIC) {
+        let c = ps2::Card::read(file).ok_or("not a PlayStation 2 memory card")?;
+        c.export_psu(id)
+            .ok_or_else(|| format!("no save {id:?} on the card"))?
     } else if id.to_ascii_lowercase().ends_with(".gci") || card.is_file() {
         gc_save(card, id)?
     } else {

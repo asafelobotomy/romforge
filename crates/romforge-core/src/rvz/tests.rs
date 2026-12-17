@@ -2,9 +2,14 @@ use std::io::Read;
 
 use super::*;
 
+fn gamecube_image(size: usize) -> Vec<u8> {
+    laid_out(size, 0)
+}
+
 /// A small GameCube image laid out as a real one: header, apploader, DOL,
 /// FST with two files, and each 32 KiB block's padding from its own seed.
-fn gamecube_image(size: usize) -> Vec<u8> {
+/// With `shift` 2, a Wii partition's data (offsets kept divided by 4).
+pub(super) fn laid_out(size: usize, shift: u32) -> Vec<u8> {
     let mut img = vec![0u8; size];
     let seed = |block: usize| -> [u32; junk::SEED_WORDS] {
         std::array::from_fn(|i| (block as u32 * 7919 + i as u32).wrapping_mul(0x9E37_79B9))
@@ -20,9 +25,9 @@ fn gamecube_image(size: usize) -> Vec<u8> {
     img[..6].copy_from_slice(b"GALE01");
     img[0x1C..0x20].copy_from_slice(&[0xC2, 0x33, 0x9F, 0x3D]);
     let (dol, fst) = (0x10000usize, 0x30000usize);
-    put(&mut img, 0x420, dol as u32);
-    put(&mut img, 0x424, fst as u32);
-    put(&mut img, 0x428, 36);
+    put(&mut img, 0x420, (dol >> shift) as u32);
+    put(&mut img, 0x424, (fst >> shift) as u32);
+    put(&mut img, 0x428, 36 >> shift);
     put(&mut img, 0x2454, 0x1000); // apploader 0x20 + 0x1000
     img[0x2460..0x2460 + 0x1000].fill(0xAA);
     // DOL: one text section of 0x5000 bytes at 0x100.
@@ -34,9 +39,9 @@ fn gamecube_image(size: usize) -> Vec<u8> {
     img[fst..fst + 36].fill(0);
     img[fst] = 1;
     put(&mut img, fst + 8, 3);
-    put(&mut img, fst + 16, 0x40000);
+    put(&mut img, fst + 16, 0x40000 >> shift);
     put(&mut img, fst + 20, 0x9876);
-    put(&mut img, fst + 28, 0x60004);
+    put(&mut img, fst + 28, 0x60004 >> shift);
     put(&mut img, fst + 32, 0x20);
     for (at, len, v) in [(0x40000usize, 0x9876usize, 0x11u8), (0x60004, 0x20, 0x22)] {
         for (i, b) in img[at..at + len].iter_mut().enumerate() {
@@ -70,7 +75,7 @@ fn a_gamecube_disc_round_trips_and_its_padding_packs() {
 #[test]
 fn the_layout_comes_from_the_header_and_fst() {
     let img = gamecube_image(0xC0000);
-    let ranges = gc::data_ranges(&mut &img[..], img.len() as u64).unwrap();
+    let ranges = gc::data_ranges(&mut &img[..], img.len() as u64, 0).unwrap();
     assert_eq!(
         ranges,
         [
