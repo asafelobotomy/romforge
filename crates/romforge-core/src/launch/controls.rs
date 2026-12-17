@@ -24,6 +24,15 @@
 //!
 //! With the hotkeys off, every key here is taken out of romforge's copy of
 //! the config, so the emulator's own defaults apply.
+//!
+//! DuckStation's and PCSX2's own default for the first pad is the keyboard
+//! only (`SetDefaultControllerConfig`, which maps the "Keyboard" device);
+//! a pad is mapped by their setup wizard, which romforge's config turns
+//! off. On a Steam Deck in Game Mode there is no keyboard, so a game
+//! started there couldn't be played. romforge fills in `[Pad1]` for the
+//! first SDL pad (`SDL-0`, Steam Input's virtual pad on a Deck), the
+//! bindings their automapper gives a gamepad, for each key the file
+//! doesn't have yet: a binding the user made stays.
 
 use std::net::UdpSocket;
 use std::sync::Arc;
@@ -218,6 +227,60 @@ fn sdl_name(b: PadButton) -> &'static str {
         DPadLeft => "DPadLeft",
         DPadRight => "DPadRight",
     }
+}
+
+/// `[Pad1]` for a gamepad, in DuckStation's and PCSX2's names (one set:
+/// `analog_controller.cpp` and `PadDualshock2.cpp`), as their automapper
+/// binds SDL's (`SDLInputSource.cpp`). The Analog button would be the
+/// guide button, which stays Steam's.
+const PAD1: &[(&str, &str)] = &[
+    ("Up", "DPadUp"),
+    ("Right", "DPadRight"),
+    ("Down", "DPadDown"),
+    ("Left", "DPadLeft"),
+    ("Triangle", "Y"),
+    ("Circle", "B"),
+    ("Cross", "A"),
+    ("Square", "X"),
+    ("Select", "Back"),
+    ("Start", "Start"),
+    ("L1", "LeftShoulder"),
+    ("R1", "RightShoulder"),
+    ("L2", "+LeftTrigger"),
+    ("R2", "+RightTrigger"),
+    ("L3", "LeftStick"),
+    ("R3", "RightStick"),
+    ("LUp", "-LeftY"),
+    ("LDown", "+LeftY"),
+    ("LLeft", "-LeftX"),
+    ("LRight", "+LeftX"),
+    ("RUp", "-RightY"),
+    ("RDown", "+RightY"),
+    ("RLeft", "-RightX"),
+    ("RRight", "+RightX"),
+    ("LargeMotor", "LargeMotor"),
+    ("SmallMotor", "SmallMotor"),
+];
+
+/// The first pad's gamepad bindings for DuckStation and PCSX2, into their
+/// settings file (the first of `p.writes`) where it has none of its own.
+pub(super) fn pad(emulator: &str, p: &mut super::owned::Prepare) {
+    if !matches!(emulator, "duckstation" | "pcsx2") {
+        return;
+    }
+    let Some(w) = p.writes.first() else {
+        return;
+    };
+    let keys = PAD1
+        .iter()
+        .map(|(k, b)| (format!("[Pad1]{k}"), format!("SDL-0/{b}")))
+        .collect();
+    p.fill.push(ConfigWrite {
+        path: w.path.clone(),
+        format: w.format,
+        keys,
+        remove: Vec::new(),
+    });
 }
 
 /// Write `emulator`'s own `[Hotkeys]` bindings for romforge's chords into

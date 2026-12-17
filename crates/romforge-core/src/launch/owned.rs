@@ -47,6 +47,8 @@ pub struct ConfigWrite {
 pub struct Prepare {
     pub dirs: Vec<PathBuf>,
     pub writes: Vec<ConfigWrite>,
+    /// Keys set only where the file has none by that name (a pad's bindings).
+    pub fill: Vec<ConfigWrite>,
     pub env: Vec<(String, String)>,
     /// (from, to): every file under `from` is linked to the same place
     /// under `to`, where nothing is yet (an emulator with no key for its
@@ -161,6 +163,7 @@ pub(super) fn owned(
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
                     super::controls::bind(name, options.hotkeys, &mut p.writes);
+                    super::controls::pad(name, &mut p);
                     let p = with_settings(with_cheevos(p, name, &dir, options), &dir, options);
                     (dir, p)
                 })
@@ -280,6 +283,15 @@ pub fn prepare(p: &Prepare) -> Result<(), Error> {
         let new = formats::merge(w.format, &old, &w.keys, &w.remove)?;
         if new != old || !w.path.exists() {
             crate::atomic::write(&w.path, new.as_bytes())?;
+        }
+    }
+    for f in &p.fill {
+        let old = read_config(&f.path)?;
+        let there = formats::read(f.format, &old);
+        let new = |(k, _): &&(String, String)| !there.iter().any(|(t, _)| t == k);
+        let keys: Vec<(String, String)> = f.keys.iter().filter(new).cloned().collect();
+        if !keys.is_empty() {
+            crate::atomic::write(&f.path, formats::merge(f.format, &old, &keys, &[])?.as_bytes())?;
         }
     }
     for (from, to) in &p.links {
