@@ -3,40 +3,20 @@
 //!
 //! Flags are filled in only once checked, against `--help` on a real
 //! install or against the emulator's source; an empty `fullscreen` or
-//! `config` means not checked yet, not "has none".
+//! `config` means not checked yet, not "has none". Flatpak ids are checked
+//! on Flathub (2026-10-19); romforge offers to install them (1.4).
 
 mod known;
+mod lookup;
+mod retroarch;
 use known::emu;
 pub use known::{Ability, FlatpakFrom, KnownEmulator};
+pub use lookup::{known, runs};
+pub use retroarch::{RETROARCH, RETROARCH_FLATPAK};
 
-pub const RETROARCH_FLATPAK: &str = "org.libretro.RetroArch";
-
-// Flatpak ids are checked on Flathub (flathub.org/api/v2/appstream/<id>,
-// 2026-10-19); romforge offers to install them from there (1.4).
-
-/// RetroArch; each system's cores come from its `cores` column.
-/// Checked with `retroarch --help` (1.22.2).
-pub const RETROARCH: KnownEmulator = emu(
-    "retroarch",
-    "RetroArch",
-    &["retroarch"],
-    RETROARCH_FLATPAK,
-    &["-L", "{core}", "{rom}"],
-    true,
-)
-.can(&[Ability::ImportSetup])
-.fullscreen(&["-f"])
-.config(&[
-    "--config",
-    "{config}/retroarch.cfg",
-    "--appendconfig",
-    "{config}/systems/{system}.cfg",
-]);
-
-// The console emulators' flags were read from their source at the
-// release named (2026-10-19). One with no `config` has no flag for a data
-// folder: a portable marker next to the program or an environment
-// variable instead (milestone 18, 1.3).
+// Console emulators' flags were read from their source at the release
+// named. One with no `config` has no data-folder flag: a portable marker
+// or an environment variable instead (milestone 18, 1.3).
 pub const KNOWN_EMULATORS: &[KnownEmulator] = &[
     // Rolling release of 2026-10-13 (qthost.cpp). `-nogui` quits when the
     // game ends; no data-folder flag (`portable.txt`).
@@ -202,6 +182,62 @@ pub const KNOWN_EMULATORS: &[KnownEmulator] = &[
     .fullscreen(&["-f"])
     // A bool with an implicit value: false must be given with `=`.
     .windowed(&["--fullscreen=false"]),
+    // Nintendo Switch (milestone 22), read in each one's source on
+    // 2026-12-17. None of them opens NSZ or XCZ. The yuzu line (Eden
+    // v0.2.1 `main_window.cpp`, Citron 2026-04-27 and yuzu mainline-0-1734
+    // `main.cpp`): `-f` fullscreen, `-g <file>` the game (yuzu and Citron
+    // take a bare path only when it is the one argument), no data-folder
+    // flag: XDG's folders (`owned/switch.rs`).
+    emu(
+        "eden",
+        "Eden",
+        &["eden"],
+        "dev.eden_emu.eden",
+        &["-g", "{rom}"],
+        false,
+    )
+    .can(&[Ability::ImportSetup])
+    .appimage("eden")
+    .fullscreen(&["-f"])
+    .cannot_open(&["nsz", "xcz"]),
+    // No Flatpak; its AppImages are `citron_*` and `Citron-linux-*`.
+    emu("citron", "Citron", &["citron"], "", &["-g", "{rom}"], false)
+        .can(&[Ability::ImportSetup])
+        .no_flatpak()
+        .appimage("citron")
+        .fullscreen(&["-f"])
+        .cannot_open(&["nsz", "xcz"]),
+    // Ryubing 1.4.0 (`CommandLineState.cs`): `-r` its data folder (must
+    // exist), `-f`, the game last (`-g` is the graphics backend); Ryujinx's
+    // last build reads Ryubing's `--hide-updates` as a path, then the game.
+    emu(
+        "ryujinx",
+        "Ryujinx",
+        &["Ryujinx", "ryujinx"],
+        "app.ryujinx.Ryujinx",
+        &["{rom}"],
+        false,
+    )
+    .can(&[Ability::ImportSetup])
+    .appimage("ryujinx")
+    .always(&["--hide-updates"])
+    .fullscreen(&["-f"])
+    .config(&["-r", "{config}"])
+    .cannot_open(&["nsz", "xcz"]),
+    // yuzu's last build, discontinued (mainline-0-1734).
+    emu(
+        "yuzu",
+        "yuzu",
+        &["yuzu"],
+        "org.yuzu_emu.yuzu",
+        &["-g", "{rom}"],
+        false,
+    )
+    .can(&[Ability::ImportSetup])
+    .appimage("yuzu")
+    .fullscreen(&["-f"])
+    .cannot_open(&["nsz", "xcz"])
+    .discontinued("mainline-0-1734 (2024-03-04)"),
     // 2126.2 (citra_qt.cpp): the game is the last argument, `-f` full
     // screen; a CIA is installed (`-i`), never started, so Play refuses
     // one (`launch/start.rs`). Decrypted games only.
@@ -362,24 +398,3 @@ pub const KNOWN_EMULATORS: &[KnownEmulator] = &[
     .config(&["-inipath", "{config}"])
     .bios(&["-rompath", "{bios}"]),
 ];
-
-/// The entry named `name` (`retroarch` included).
-pub fn known(name: &str) -> Option<&'static KnownEmulator> {
-    std::iter::once(&RETROARCH)
-        .chain(KNOWN_EMULATORS)
-        .find(|e| e.name.eq_ignore_ascii_case(name))
-}
-
-/// Whether the emulator whose settings are `settings_name`'s (its own, or
-/// the one it shares: MAME's machine entries share MAME's) runs games of
-/// `system`: RetroArch any with a core, another when the system names it
-/// or an entry sharing its settings.
-pub fn runs(system: &crate::systems::System, settings_name: &str) -> bool {
-    if settings_name == RETROARCH.settings_name() {
-        return !system.cores.is_empty();
-    }
-    system
-        .emulators
-        .iter()
-        .any(|n| known(n).is_some_and(|k| k.settings_name() == settings_name))
-}

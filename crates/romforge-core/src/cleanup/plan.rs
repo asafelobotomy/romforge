@@ -40,7 +40,7 @@ pub(super) fn plan_as(
     };
     let in_source = |p: &Path| source.contains(p);
     let games = home.map(Home::games);
-    let switch_keys = home.map(|h| h.bios().join(crate::layout::SWITCH_KEYS_DIR));
+    let switch_keys = home.and_then(|h| crate::launch::switch::keys_in(&h.bios()));
     let mut path_of = conn.prepare("SELECT path FROM files WHERE file_id = ?1")?;
     let mut held_at = conn.prepare("SELECT path FROM files WHERE sha1 = ?1 AND size = ?2")?;
 

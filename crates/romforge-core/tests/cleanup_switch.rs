@@ -1,5 +1,5 @@
 //! Milestone 23, 2: Convert makes an NSZ of a Switch NSP with the user's
-//! keys (in `Bios/switch/keys/`), reads it back in full, carries the name
+//! keys (in Eden's `Bios/eden/keys/`), reads it back in full, carries the name
 //! you gave the game to it, and undo puts the NSP back. Without keys the
 //! game stays and says what it needs. The keys and the game are made up
 //! here, encrypted with romforge's own AES so the test needs no real ones.
@@ -107,7 +107,7 @@ fn convert_makes_an_nsz_with_your_keys() {
         plan.skipped
     );
 
-    let keys = home.bios().join(romforge_core::layout::SWITCH_KEYS_DIR);
+    let keys = home.bios().join("eden/keys");
     std::fs::create_dir_all(&keys).unwrap();
     std::fs::write(keys.join("prod.keys"), prod_keys()).unwrap();
     let plan = lib.convert_plan(None).unwrap();

@@ -19,7 +19,7 @@ pub(super) fn taken(plan: &ImportPlan, also: &[String]) -> Vec<(PathBuf, String,
     plan.files
         .iter()
         .filter(|f| f.source.members.is_empty())
-        .filter(|f| f.matched == Match::Accepted || (f.matched == Match::NameOnly && also.contains(&f.shown)))
+        .filter(|f| f.matched.placed() || (f.matched == Match::NameOnly && also.contains(&f.shown)))
         .filter_map(|f| {
             let places: Vec<PathBuf> = f
                 .targets
