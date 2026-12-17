@@ -11,6 +11,7 @@ use super::pixels::{self, PALETTE_LEN, Rgba};
 use super::{Card, Entry, Icon, mtime, sorted, text};
 
 pub mod raw;
+pub mod write;
 
 /// A directory entry's (and a GCI header's) size.
 pub const ENTRY: usize = 0x40;

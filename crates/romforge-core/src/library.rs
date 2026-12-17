@@ -27,6 +27,7 @@ mod reset;
 mod save_console;
 mod save_list;
 mod save_page;
+mod save_titles;
 mod saves;
 mod scan_report;
 mod scanning;

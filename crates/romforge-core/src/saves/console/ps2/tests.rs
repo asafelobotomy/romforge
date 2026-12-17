@@ -20,6 +20,7 @@ pub(crate) fn card_bytes(ecc: bool) -> Vec<u8> {
     c[0x2a..0x2c].copy_from_slice(&2u16.to_le_bytes());
     c[0x30..0x34].copy_from_slice(&64u32.to_le_bytes());
     c[0x34..0x38].copy_from_slice(&16u32.to_le_bytes()); // allocation starts at 16
+    c[0x38..0x3c].copy_from_slice(&48u32.to_le_bytes()); // 48 clusters for files
     c[0x3c..0x40].copy_from_slice(&0u32.to_le_bytes()); // root at 0
     c[0x50..0x54].copy_from_slice(&8u32.to_le_bytes()); // indirect FAT: cluster 8
     c[8 * CLUSTER..8 * CLUSTER + 4].copy_from_slice(&9u32.to_le_bytes()); // FAT: cluster 9

@@ -13,8 +13,11 @@ pub mod pixels;
 pub mod ps1;
 pub mod ps2;
 pub mod saturn;
+pub mod scummvm;
 pub mod sfo;
 pub mod text;
+pub mod title_meta;
+pub mod titles;
 pub mod vmu;
 pub mod wii;
 
@@ -37,6 +40,10 @@ pub enum Look {
     /// A text list (N64 Controller Paks, Saturn backup memory), as their
     /// managers were.
     Notes,
+    /// The 3DS and Wii U data managers: each game's icon and name.
+    Titles,
+    /// ScummVM's Load dialog: each game's slots, with screenshots.
+    Slots,
 }
 
 /// A save's animated icon: its frames as PNG data URLs, and how long each
@@ -244,6 +251,10 @@ pub fn look_of(system: &str) -> Option<Look> {
         Some(Look::Vmu)
     } else if is(key!("N64")) || is(key!("Saturn")) {
         Some(Look::Notes)
+    } else if is(key!("Nintendo 3DS")) || is(key!("Wii U")) {
+        Some(Look::Titles)
+    } else if is(key!("ScummVM")) {
+        Some(Look::Slots)
     } else {
         None
     }

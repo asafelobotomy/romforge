@@ -1,6 +1,7 @@
 use super::*;
 use crate::home::Home;
 use crate::saves::console::gc::tests::gci;
+use crate::saves::console::ps1;
 use crate::saves::console::ps1::tests::mcs;
 
 struct Set {
@@ -160,4 +161,99 @@ fn nothing_outside_saves_is_changed_and_folders_export_as_zips() {
         },
     );
     assert!(!psp.join("ULUS10041DATA00").exists());
+}
+
+#[test]
+fn ps2_cards_copy_delete_and_undo() {
+    use crate::saves::console::ps2::{self, tests::card_bytes};
+    let s = set();
+    let dir = s.home.saves().join("PlayStation 2");
+    std::fs::create_dir_all(&dir).unwrap();
+    let full = card_bytes(true);
+    let empty = ps2::Card::read(full.clone())
+        .unwrap()
+        .delete("BASLUS-20062GT4")
+        .unwrap();
+    std::fs::write(dir.join("a.ps2"), &full).unwrap();
+    std::fs::write(dir.join("b.ps2"), empty.bytes()).unwrap();
+    let names = |n: &str| -> Vec<String> {
+        let card = ps2::Card::read(std::fs::read(dir.join(n)).unwrap()).unwrap();
+        card.saves().into_iter().map(|s| s.folder.name).collect()
+    };
+    let copy = Action::Copy {
+        from: dir.join("a.ps2"),
+        id: "BASLUS-20062GT4".into(),
+        to: dir.join("b.ps2"),
+    };
+    assert_eq!(plan(&s.home.saves(), &copy).problem, None);
+    run(&s, "PlayStation 2", &copy);
+    assert_eq!(names("b.ps2"), ["BASLUS-20062GT4"]);
+    let a = ps2::Card::read(full).unwrap();
+    let b = ps2::Card::read(std::fs::read(dir.join("b.ps2")).unwrap()).unwrap();
+    assert_eq!(b.export_psu("BASLUS-20062GT4"), a.export_psu("BASLUS-20062GT4"));
+    assert!(plan(&s.home.saves(), &copy).problem.is_some());
+
+    let delete = Action::Delete {
+        card: dir.join("a.ps2"),
+        id: "BASLUS-20062GT4".into(),
+    };
+    run(&s, "PlayStation 2", &delete);
+    assert!(names("a.ps2").is_empty());
+    journal::undo(&s.conn, &s.home, "PlayStation 2").unwrap();
+    assert_eq!(names("a.ps2"), ["BASLUS-20062GT4"]);
+}
+
+#[test]
+fn raw_gamecube_cards_take_and_lose_saves() {
+    use crate::saves::console::gc::{raw::Raw, write::blank};
+    let s = set();
+    let gc = s.home.saves().join("GameCube");
+    std::fs::create_dir_all(gc.join("USA")).unwrap();
+    std::fs::write(gc.join("USA/01-GALE-x.gci"), gci(b"GALE", "x")).unwrap();
+    std::fs::write(gc.join("MemoryCardA.USA.raw"), blank(4)).unwrap();
+    let saves = || {
+        Raw::read(&std::fs::read(gc.join("MemoryCardA.USA.raw")).unwrap())
+            .unwrap()
+            .saves
+            .len()
+    };
+    run(
+        &s,
+        "GameCube",
+        &Action::Copy {
+            from: gc.join("USA"),
+            id: "01-GALE-x.gci".into(),
+            to: gc.join("MemoryCardA.USA.raw"),
+        },
+    );
+    assert_eq!(saves(), 1);
+    // And back out into another folder, the same bytes.
+    std::fs::create_dir_all(gc.join("EUR")).unwrap();
+    run(
+        &s,
+        "GameCube",
+        &Action::Copy {
+            from: gc.join("MemoryCardA.USA.raw"),
+            id: "0".into(),
+            to: gc.join("EUR"),
+        },
+    );
+    let out: Vec<_> = std::fs::read_dir(gc.join("EUR"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    // The same save; only the block it starts at (0x36) is the raw card's.
+    let (back, made) = (std::fs::read(&out[0]).unwrap(), gci(b"GALE", "x"));
+    assert_eq!((&back[..0x36], &back[0x38..]), (&made[..0x36], &made[0x38..]));
+    run(
+        &s,
+        "GameCube",
+        &Action::Delete {
+            card: gc.join("MemoryCardA.USA.raw"),
+            id: "0".into(),
+        },
+    );
+    assert_eq!(saves(), 0);
+    journal::undo(&s.conn, &s.home, "GameCube").unwrap();
+    assert_eq!(saves(), 1);
 }
