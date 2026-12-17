@@ -1829,7 +1829,8 @@ shelves and hero rows), `data-fs-row`, `data-fs-selected`,
 `data-fs-art="missing"`, `data-fs-title`, `data-fs-info` and in it
 `data-fs-detail` (`logo`, `platform`, `released`, `edition`, `genre`,
 `players`, `modes`, `developer`, `publisher`, `rating`, `community`,
-`played`, `derived`, `overview`; `backdrop` is the root's fanart),
+`played`, `derived`, `stores` (with each store's `data-fs-store`:
+`steam`, `gog`), `overview`; `backdrop` is the root's fanart),
 `data-fs-button`, `data-fs-menu`, `data-fs-help` and `data-fs-focus` (where
 the focus is); `data-fs-fav` (a favourite's star), `data-fs-search`,
 `data-fs-keyboard` and `data-fs-key` (the search screen; `data-fs-keyboard-kind`
@@ -1851,9 +1852,13 @@ or 8 MB in all, variables not named `--fs-…`.
   Details there): the logo (else the title), platform, release date,
   genre, players, modes, developer, publisher, age rating, community
   rating, region and edition, what a hack or translation was made from,
-  play time, the overview, and its fanart dimmed behind the home screen;
+  play time, Steam and GOG (each store's mark, and "remake" or
+  "remaster" when it sells one of those; the game's own page shows them
+  too), the overview, and its fanart dimmed behind the home screen;
   each on or off, the same in every layout. Publisher, modes, age rating,
-  region and the fanart start off.
+  region and the fanart start off. The setting keeps the details turned
+  off as well (`-name`), so one added in a later version, such as Steam
+  and GOG, shows by its default rather than as off.
 - **Favourites, Recently played, Most played:** X (or F) toggles a game's
   favourite; play time comes from the games romforge started (runs over
   10 s). These are kept per game in the library (`user_games`), apart from
