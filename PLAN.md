@@ -3809,6 +3809,17 @@ found about 65 items; they are fixed one area per PR, worst first.
   `cleanup::sweep_cache_in` at start and before each copy; launch touches
   the copy's mark for "days".
 
+## Dashboard (2026-12-17, built)
+
+Asked for by the owner: a visual breakdown of the library (games,
+platforms with and without their BIOS, saves, storage, games left to
+convert) and a card of trusted, popular retro gaming news by RSS. Built
+as the app's Dashboard screen and `dashboard` / `news` in the CLI; detail
+in GUIDE.md ("Dashboard"). Still open: not yet run against the owner's
+own library or the live feeds from their machine (the cloud container
+can't reach the sites); feeds of the owner's own choosing (only the
+checked list for now).
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes

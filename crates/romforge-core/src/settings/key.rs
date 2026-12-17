@@ -56,6 +56,12 @@ owner_keys! {
     UNPACK_CACHE_DAYS = "unpack_cache_days",
     /// The fullscreen theme and each theme's options, as JSON.
     FS_THEME = "fs_theme",
+    /// The Dashboard's news feeds turned on, comma-separated ids
+    /// (`news::FEEDS`); empty: no news. Unset: the default feeds.
+    NEWS_FEEDS = "news_feeds",
+    /// The Dashboard's cards, their order and sizes, as JSON
+    /// (`dashboard::layout`).
+    DASHBOARD_LAYOUT = "dashboard_layout",
 }
 
 /// The logo picker's old row (gone 2026-10-19): saving settings deletes it.

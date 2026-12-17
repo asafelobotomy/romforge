@@ -86,25 +86,6 @@ fn sources(name: &str, home: &Home, user: &UserDirs) -> Vec<(String, PathBuf, Pa
     }
 }
 
-/// Files and bytes under `p` (or `p` itself).
-fn size_of(p: &Path) -> (usize, u64) {
-    walkdir::WalkDir::new(p)
-        .follow_links(false)
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .fold((0, 0), |(n, b), e| {
-            (n + 1, b + e.metadata().map_or(0, |m| m.len()))
-        })
-}
-
-/// Free bytes on the drive holding `p` (or its nearest folder that exists).
-fn free_at(p: &Path) -> Option<u64> {
-    let at = p.ancestors().find(|a| a.exists())?;
-    let s = rustix::fs::statvfs(at).ok()?;
-    Some(s.f_bavail.saturating_mul(s.f_frsize))
-}
-
 /// What moving `name`'s data into RomForge would do; nothing is written.
 pub fn plan(name: &str, home: &Home, user: Option<&UserDirs>) -> MovePlan {
     let mut out = MovePlan {
@@ -121,7 +102,7 @@ pub fn plan(name: &str, home: &Home, user: Option<&UserDirs>) -> MovePlan {
         return out;
     };
     for (what, from, to) in sources(name, home, user) {
-        let (files, bytes) = size_of(&from);
+        let (files, bytes) = crate::du::files_under(&from);
         out.bytes += bytes;
         out.items.push(DataItem {
             what,
@@ -131,12 +112,16 @@ pub fn plan(name: &str, home: &Home, user: Option<&UserDirs>) -> MovePlan {
             bytes,
         });
     }
-    out.free = out.items.first().and_then(|i| free_at(&i.to));
+    out.free = out.items.first().and_then(|i| crate::du::free_at(&i.to));
     out.problem = if out.moved {
         Some("its data is in RomForge already".into())
     } else if out.items.is_empty() {
         Some("none of its data was found outside RomForge".into())
-    } else if let Some(i) = out.items.iter().find(|i| i.to.exists() && size_of(&i.to).0 > 0) {
+    } else if let Some(i) = out
+        .items
+        .iter()
+        .find(|i| i.to.exists() && crate::du::files_under(&i.to).0 > 0)
+    {
         Some(format!(
             "{} holds files already: nothing is ever moved over them",
             i.to.display()

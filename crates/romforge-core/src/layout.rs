@@ -44,6 +44,8 @@ pub const THEMES_DIR: &str = "Themes";
 pub const LOOSE_DATABASES_DIR: &str = "databases";
 pub const LOOSE_ART_DIR: &str = "art";
 pub const LOOSE_THEMES_DIR: &str = "themes";
+/// In romforge's cache folder: the Dashboard's news and its pictures.
+pub const NEWS_DIR: &str = "news";
 
 /// Scratch space for imports and cleanup (7z tracks are unpacked here).
 pub const STAGING_DIR: &str = ".romforge-staging";

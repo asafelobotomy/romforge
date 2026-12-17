@@ -4,6 +4,7 @@ mod always_run;
 mod art;
 mod cia;
 mod contents;
+mod dashboard;
 mod dat_import;
 mod dat_lists;
 mod dat_prune;
