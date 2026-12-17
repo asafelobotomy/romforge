@@ -34,4 +34,16 @@ pub(super) const MIGRATIONS_52_67: &[&str] = &[
      FROM games g
      WHERE g.game_id = roms.game_id AND g.name <> ''
        AND substr(roms.packed_name, 1, length(g.name)) = g.name;",
+    // 56: milestone 27, stage 4: a change to a system's saves on its
+    // console's view (a copy, delete or import; `saves::edit`), what it
+    // replaced or deleted kept in the trash for undo.
+    "CREATE TABLE save_edits (
+        edit_id    INTEGER PRIMARY KEY,
+        system     TEXT NOT NULL,
+        said       TEXT NOT NULL,
+        target     TEXT NOT NULL,
+        trashed    TEXT,
+        created_at TEXT NOT NULL,
+        undone_at  TEXT
+    );",
 ];
