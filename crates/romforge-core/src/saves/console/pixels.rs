@@ -19,7 +19,7 @@ pub struct Rgba {
 }
 
 impl Rgba {
-    fn new(width: u32, height: u32) -> Self {
+    pub(crate) fn new(width: u32, height: u32) -> Self {
         Rgba {
             width,
             height,
@@ -27,7 +27,7 @@ impl Rgba {
         }
     }
 
-    fn set(&mut self, x: u32, y: u32, c: [u8; 4]) {
+    pub(crate) fn set(&mut self, x: u32, y: u32, c: [u8; 4]) {
         if x < self.width && y < self.height {
             let i = ((y * self.width + x) * 4) as usize;
             self.pixels[i..i + 4].copy_from_slice(&c);

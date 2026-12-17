@@ -6,8 +6,8 @@
 //! lines, Shift-JIS) and the Browser's background colours. Our own reader,
 //! from the ps2mc description (PLAN.md: `ps2mc` is too new to rely on).
 //! A save is exported as a `.psu` (the folder's entries and files, as
-//! uLaunchELF and mymc write it); [`write`] deletes and imports. The rotating 3D icons
-//! (`.icn`) aren't drawn yet.
+//! uLaunchELF and mymc write it); [`write`] deletes and imports; [`icn`]
+//! draws the 3D icon's first pose.
 
 use super::{Card as Shown, Entry, mtime, text};
 
@@ -107,6 +107,8 @@ pub struct Save {
     /// left, bottom right), RGB.
     pub colours: [[u8; 3]; 4],
     pub size: u64,
+    /// The 3D icon's first pose, drawn (see [`icn`]).
+    pub icon: Option<super::pixels::Rgba>,
 }
 
 impl Card {
@@ -232,7 +234,18 @@ impl Card {
                 let icon_sys = files.iter().find(|f| f.name == "icon.sys").map(|f| self.file(f));
                 let (title, subtitle, colours) =
                     icon_sys.as_deref().and_then(icon_sys_text).unwrap_or_default();
+                // The icon the list shows (`icon.sys` also names ones for
+                // copying and deleting).
+                let icon = icon_sys
+                    .as_deref()
+                    .and_then(|b| b.get(0x104..0x144))
+                    .map(|n| {
+                        String::from_utf8_lossy(n.split(|&c| c == 0).next().unwrap_or_default()).into_owned()
+                    })
+                    .and_then(|n| files.iter().find(|f| f.name == n))
+                    .and_then(|f| icn::render(&self.file(f), 64));
                 Save {
+                    icon,
                     title,
                     subtitle,
                     colours,
@@ -317,6 +330,10 @@ pub fn card(root: &std::path::Path, path: &std::path::Path, c: &Card) -> Shown {
                     card_time
                 },
                 path: path.to_path_buf(),
+                icon: super::Icon {
+                    frames: s.icon.and_then(|i| i.data_url()).into_iter().collect(),
+                    ms: vec![],
+                },
                 ..Entry::default()
             }
         })
@@ -331,6 +348,7 @@ pub fn card(root: &std::path::Path, path: &std::path::Path, c: &Card) -> Shown {
     }
 }
 
+pub mod icn;
 #[cfg(test)]
 pub(crate) mod tests;
 pub mod write;
