@@ -36,6 +36,7 @@ mod sandbox;
 mod session;
 pub use session::*;
 mod cia;
+mod merged;
 mod refuse;
 pub use cia::{CiaInstalled, cia_of, install_cia, installed_app, is_cia, title_of};
 mod start;

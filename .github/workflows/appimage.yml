@@ -68,6 +68,23 @@ jobs:
           chmod +x "$APPIMAGE"
           ./"$APPIMAGE" --version
           dbus-run-session -- packaging/flatpak/smoke.sh "./$APPIMAGE" shots
+      # The provider kit as Settings → uQ search copies it (romforge_core::uq::user_provider):
+      # out of the AppImage, into a data folder, started by the session bus with the kit's own
+      # loader on this older glibc, and answering a search (no library here, so no rows).
+      - name: uQ search's provider runs from its copy
+        run: |
+          ./"$APPIMAGE" --appimage-extract >/dev/null
+          data=$(mktemp -d)
+          p=$data/romforge/provider
+          mkdir -p "$p" "$data/dbus-1/services"
+          cp -r squashfs-root/romforge-provider/. "$p/"
+          printf '[D-BUS Service]\nName=org.romforge.Provider\nExec=%s\n' \
+            "$p/lib/ld-linux-x86-64.so.2 --library-path $p/lib $p/romforge-provider" \
+            > "$data/dbus-1/services/org.romforge.Provider.service"
+          XDG_DATA_HOME=$data dbus-run-session -- dbus-send --session --print-reply \
+            --dest=org.romforge.Provider /org/uq/Launcher1 org.uq.Launcher1.Provider.Search \
+            string:zelda | tee reply.txt
+          grep -q 'array \[' reply.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

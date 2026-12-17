@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 use rarchive::{Archive, Entry, Sink};
@@ -39,6 +39,53 @@ pub fn is_later_volume(path: &Path) -> bool {
     }
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
     ext.len() == 3 && matches!(ext.as_bytes()[0], b'r' | b's') && ext[1..].bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The volumes of the set `first` starts, in order, as far as they are on
+/// disk: just `first` for a lone archive. Named as RAR names them
+/// (`Game.part1.rar`, `Game.part2.rar`; `Game.rar`, `Game.r00` to `.r99`,
+/// then `.s00`).
+pub fn volumes(first: &Path) -> Vec<PathBuf> {
+    let mut out = vec![first.to_path_buf()];
+    let Some(name) = first.file_name().and_then(|n| n.to_str()) else {
+        return out;
+    };
+    let Some(stem) = name
+        .len()
+        .checked_sub(4)
+        .filter(|&i| name.is_char_boundary(i) && name[i..].eq_ignore_ascii_case(".rar"))
+        .map(|i| &name[..i])
+    else {
+        return out;
+    };
+    let ext = &name[stem.len()..];
+    let digits = stem
+        .to_ascii_lowercase()
+        .rfind(".part")
+        .map(|i| (&stem[..i + 5], &stem[i + 5..]))
+        .filter(|(_, d)| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()));
+    let upper = ext.starts_with(".R");
+    let next = |k: usize| match digits {
+        Some((prefix, d)) => Some(format!("{prefix}{:0w$}{ext}", k + 1, w = d.len())),
+        None if k <= 200 => {
+            let letter = b"rs"[(k - 1) / 100] as char;
+            let letter = if upper {
+                letter.to_ascii_uppercase()
+            } else {
+                letter
+            };
+            Some(format!("{stem}.{letter}{:02}", (k - 1) % 100))
+        }
+        None => None,
+    };
+    let dir = first.parent().unwrap_or(Path::new(""));
+    for k in 1.. {
+        match next(k).map(|n| dir.join(n)) {
+            Some(p) if p.is_file() => out.push(p),
+            _ => break,
+        }
+    }
+    out
 }
 
 /// Open an archive whose every file can be read: an encrypted one, or one

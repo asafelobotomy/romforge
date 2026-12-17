@@ -119,6 +119,28 @@ impl Stamp {
             .map_or(0, |d| d.as_nanos() as i64);
         Some(Stamp { size: m.len(), mtime })
     }
+
+    /// [`Stamp::of`] a file read with others: a RAR with the later volumes
+    /// of its set, their sizes added and the latest time, so a change to
+    /// any volume reads the set again.
+    pub fn of_set(path: &Path) -> Option<Stamp> {
+        if !crate::rar::is_rar(&ext_of(&path.to_string_lossy())) {
+            return Stamp::of(path);
+        }
+        crate::rar::volumes(path).iter().try_fold(
+            Stamp {
+                size: 0,
+                mtime: i64::MIN,
+            },
+            |all, v| {
+                let s = Stamp::of(v)?;
+                Some(Stamp {
+                    size: all.size + s.size,
+                    mtime: all.mtime.max(s.mtime),
+                })
+            },
+        )
+    }
 }
 
 // Nearly every visit is `Hashed`, handed straight to a callback: boxing it
@@ -266,7 +288,7 @@ pub fn walk(
             });
             continue;
         }
-        let stamp = Stamp::of(&path);
+        let stamp = Stamp::of_set(&path);
         if let Some(s) = stamp
             && unchanged(&path, s)
         {

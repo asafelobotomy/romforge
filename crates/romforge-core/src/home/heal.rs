@@ -38,6 +38,8 @@ pub(super) const PATH_COLUMNS: &[(&str, &str)] = &[
     ("save_gather_files", "moved_to"),
     ("save_restores", "target"),
     ("save_restores", "trashed"),
+    ("save_edits", "target"),
+    ("save_edits", "trashed"),
     ("av_checked", "path"),
     ("av_threats", "path"),
     ("av_threats", "vault"),

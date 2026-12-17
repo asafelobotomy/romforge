@@ -22,6 +22,7 @@ mod overview;
 mod oysterav;
 mod patching;
 mod reset;
+mod save_console;
 mod save_list;
 mod save_page;
 mod saves;

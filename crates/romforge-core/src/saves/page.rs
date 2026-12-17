@@ -44,6 +44,9 @@ pub struct SystemSaves {
     pub states: usize,
     /// States still in the old `States/` folder.
     pub old_states: usize,
+    /// Its console's own view of the saves, when it has one
+    /// ([`super::console`]).
+    pub look: Option<super::console::Look>,
 }
 
 /// A game's saves and states, for its Details.
@@ -140,6 +143,7 @@ pub fn by_system(saves: Vec<Save>, states: Vec<State>, v: &view::LibraryView) ->
                 saves: count(&|c| c.saves.len()),
                 states: count(&|c| c.states.len()),
                 old_states: count(&|c| c.states.iter().filter(|s| s.old_place).count()),
+                look: super::console::look_of(&system),
                 system,
                 cards,
             }

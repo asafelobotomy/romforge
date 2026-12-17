@@ -900,8 +900,10 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     arguments; `romforge-cli dat mame` and "Read MAME's list". The real
     MAME 0.289 list imports in 10 s (43,050 games, 370,102 ROMs, 1,402
     disks; 70 MB of database); MAME 2003-Plus 4,874 games, FBNeo 8,451.
-    **Open:** RetroArch can't start a clone of a merged set (it has no
-    zip of its own; MAME can).
+    *(Fixed 2026-12-16:)* RetroArch couldn't start a clone of a merged
+    set (it has no zip of its own; MAME can): the core now gets
+    `<clone>.zip` beside the parent's, a path that need not exist
+    (`launch/merged.rs`). Not yet tried with the real cores.
     *(Fixed 2026-12-07:)* a set two arcade systems' DATs verify was
     imported into both systems' folders; now once, into the system
     Settings `arcade_first` names (else the table's order), the other
@@ -2176,12 +2178,16 @@ with and once without hashes) showed it as many lines, one accepted and
 the rest wrong: repeats are now one file; (3) where two dropped files were
 both accepted at one place, the first read won (`CM32LN_CONTROL.ROM` over
 the real `CM32L_CONTROL.ROM`): a file of the place's own name now does.
-Still open: a file whose name fits a hashless place and whose contents
-RetroBIOS knows only under another name (melonDS's `bios7.bin`, Flycast's
-`dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus GX's
-`bios_CD_U.bin`) stays name-only, since nothing in the list says the two
-names are one file; and the label "hash unknown" also covers a file whose
-hash is listed but differs.
+*(Fixed 2026-12-16.)* A file whose name fits a hashless place and whose
+contents RetroBIOS knows only under another name (melonDS's `bios7.bin`,
+Flycast's `dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus
+GX's `bios_CD_U.bin`) was name-only. Known hashes now also follow
+`aliases`, and a hashless file with a size takes, for a dump of its own
+name only, the hashes of other names at that size on its system, except
+names some profile lists beside it as another file and other regions'
+(`firmware/known.rs`). Not tried on the real list or pack yet: the cloud
+can't reach RetroBIOS. Still open: the label "hash unknown" also covers a
+file whose hash is listed but differs.
 
 *Second audit (2026-11-24, after 0.22.0).* The three fixes hold on the
 same pack (1172 accepted, MT32 one line, `CM32L_CONTROL.ROM` wins). Two
@@ -2792,6 +2798,23 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
   Castlevania - Bloodlines (USA) found nothing. retrokit files it under
   its European parent, and libretro's No-Intro DATs carry no parent
   names (0 of the library's 1,087,131 games).
+- **Audit** (owner's request, 2026-12-16; tried in a dev preview with a
+  text PDF and a 75 dpi scan, the details pane at 1280x800 and 1920x1080,
+  light and dark): text could not be selected at all (the text layer's
+  spans lacked pdf.js's `z-index: 1`, so the selecting cover sat over
+  them); pages zoomed past the view were cut off on the left and top
+  (centred by flex, now by auto margins); scans were drawn blocky, since
+  pdf.js turns smoothing off for enlarged pictures (`smooth()` in
+  `ocr.js` keeps it on, high quality, for the page and for OCR); the
+  canvas is capped at 2^25 pixels, as pdf.js's viewer. A new page opens
+  at its top, and a redraw (the panel opened, a zoom) keeps the place.
+  The bar is grouped and its either-or choices segmented as the
+  library's views. Notes: the selection shows while its note is written,
+  the box takes focus (Escape, Ctrl+Enter), stays in view, and clips its
+  boxes to the page; a pin can be clicked in Area mode; deleting a mark
+  with a note asks; the collection keeps a note being edited when it
+  reloads and fits a narrow pane. The empty tab is centred as the other
+  tabs.
 - **Not yet:** the pop-out window, ScreenScraper manuals, reading ES-DE's
   and LaunchBox's manual folders in "Import my existing setup", Cleanup
   putting the manual in the archive's `romforge/` folder, pad control of
@@ -2896,8 +2919,10 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Wii U and Switch serials once they have header readers
-  (milestones 22 and 25); 3DS's came with milestone 24.
+- Switch serials once it has a header reader (milestone 22); 3DS's
+  came with milestone 24. *(Wii U, 2026-12-16:)* a disc's header has no
+  maker code and GameTDB needs it: the serial list's one ID for the title
+  fills it (`artsources::wiiu_id`).
 
 **Maybe:**
 - RetroAchievements (free account and key, by hash);
@@ -2912,7 +2937,7 @@ sources (licences and keys checked against house rule 10).
 - The Cover Project, GameFAQs (no API, bots blocked);
 - GiantBomb (API unclear since its 2025 sale).
 
-## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu waits, below), stages 3 and 4 not built)
+## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu waits, below); stages 3 and 4 built for PS1, GameCube, PSP, PS3 and Wii 2026-12-17, the other views open)
 
 A **Saves** page in the sidebar, above DATs, with one tab per system
 that has saves. Each tab shows that system's in-game saves (SRAM, memory
@@ -3031,6 +3056,22 @@ check per system (still open; stage 2's list matches by file name, so it
 doesn't depend on it) and, where needed, a per-core folder for those
 systems only.
 
+*(Checked 2026-12-17, from the libretro forum's save-compatibility tests
+and the cores' save names.)* They agree, as one `.srm`, for NES (Mesen,
+FCEUmm, Nestopia), SNES (Snes9x, bsnes), Game Boy and Color (Gambatte,
+SameBoy; mGBA untested there), GBA (mGBA, VBA-M), Genesis and Master
+System (Genesis Plus GX, PicoDrive), N64 (Mupen64Plus-Next, ParaLLEl:
+the same packed file of EEPROM, four Controller Paks, SRAM and Flash) and
+PS1 (Beetle, SwanStation, PCSX ReARMed: card 1 as a raw 128 KiB `.srm`).
+Saturn's cores don't share a name (Beetle's `.bkr`/`.bcr`, Yabause's
+`.srm`), so they don't clash. **The Nintendo DS is the one clash:** melonDS
+and DeSmuME both write `<game>.srm` and neither reads the other's.
+Decided: DeSmuME (the second core) gets its own folder,
+`Saves/Nintendo DS/desmume/`, set at its start; melonDS keeps the system
+folder. To build, with a gather for DeSmuME saves already there. RTC
+games on Game Boy (Pokémon Gold) add the clock differently per core: to
+see on real saves.
+
 ### Stage 2: the index and a plain list
 
 **Built 2026-11-06 (41d5e0e):** `saves::index` and `Library::list_saves`
@@ -3128,6 +3169,20 @@ first:
 Each format is its own core module (rule 11), and each view its own
 small component.
 
+**Built 2026-12-17 (1 to 3 and 9):** `saves::console` (`ps1`, `gc` and
+`gc/raw`, `sfo`, `wii`, `pixels`, `text`), `Library::console_saves`, the
+tab's **Console view** (`ConsoleSaves.svelte`, `ConsoleCard.svelte`,
+`SaveIcon.svelte`) and `saves cards <system>`. PS1: our own parser, every
+card in `Saves/PlayStation/` (raw, and DexDrive/VGS read-only), 3 × 5
+blocks with animated icons and Shift-JIS titles. GameCube: GCI folders
+and raw cards (read-only), banner, icon frames at their own speeds,
+comment. PSP and PS3: `PARAM.SFO` and `ICON0.PNG` (PS3 from RPCS3's tree,
+read-only). Wii: `banner.bin` in Dolphin's NAND (read-only). Each linked
+to its game by serial or game code only. **Not yet:** 4 to 8 and 10 to
+11 (Dreamcast VMUs, N64 and Saturn, the cartridge shelf, 3DS and Wii U,
+ScummVM, PS2, Xbox); PSP and PS3's `PIC1.PNG` background is read but not
+drawn (a path outside the art roots for PS3).
+
 ### Stage 4: copy, delete, back up
 
 The PS1 screen's Copy, Copy All and Delete, and the same for the other
@@ -3138,13 +3193,32 @@ trash, a card rewritten only after the new one reads back right, and
 never while its emulator is running. Save sync (Launcher stage 4)
 builds on the same index.
 
+**Built 2026-12-17:** `saves::edit` (plan, `prepare`, `export`) and
+`saves::edit::journal` (`save_edits`, migration 56; its paths heal with
+the folder), the console view's Copy to, Delete, Export, Import and Undo,
+and `saves copy|delete|import|export|undo-edit`. PS1: copy between raw
+cards (refused, as the BIOS refuses, when the name is on the target),
+delete (blocks marked deleted, 0xA1 to 0xA3, as the BIOS does), `.mcs`
+out and in. GameCube: a GCI between region folders or out of a raw
+card, delete to the trash, `.gci` out and in (refused when the folder has
+that game's save of that name). PSP: delete a folder, export as a zip.
+PS3 and Wii: export only (their trees are the emulators'). Refused while
+any emulator of the system runs (RetroArch when a core plays it). **Not
+yet:** writing into a raw GameCube card, importing a zip into PSP.
+
 **Open:**
 - Whether Dolphin's whole NAND or only its `title/` folder goes in
   `Saves/Wii/` (the NAND also holds the Wii Menu).
-- Per-game memory cards: DuckStation's per-title cards are its default;
-  PCSX2's folder cards would make PS2 saves browsable one game at a
-  time, but change how existing cards load.
-- Which of `psxmem` and `ps2mc` to use or to write ourselves.
+- *(Decided 2026-12-17.)* Per-game memory cards: DuckStation keeps its
+  per-title cards (its default); the PS1 view shows every card in
+  `Saves/PlayStation/`, shared or per game. PCSX2 keeps its file cards
+  (`Mcd001.ps2`): folder cards would change how existing cards load, and
+  the PS2 view will read the card files itself.
+- *(Decided 2026-12-17.)* Our own parsers: PS1 is built
+  (`saves/console/ps1.rs`; the directory is a few fixed frames, and
+  `psxmem` adds nothing). `ps2mc` is too new and little used (one
+  release, no repository): the PS2 card's file system and `icon.sys`
+  get our own module too, from the ps2mc and ps2icon descriptions.
 - *(Decided 2026-11-03.)* Dolphin's NAND stays where it is, and only its
   `title/<high>/<low>/data/` save folders are backed up (already so, in
   `launch/owned/save_trees.rs`); the Wii Menu's own files are never copied.
@@ -3196,10 +3270,18 @@ Still open:
 - *(Done 2026-11-19.)* **`uqctl integrations check uq/` in CI** now
   builds uqctl from the uQ tag v0.3.14 (it ran from a bare commit until
   the tag existed) and the check is clean.
-- **The AppImage** has no provider: a launcher provider needs an installed
-  service file, which an AppImage can't add.
-- **Games the provider starts** run in the bus's own cgroup rather than a
-  scope of their own (romforge runs no `systemd-run`, house rule 7).
+- *(Built 2026-12-16.)* **The AppImage** carries the provider as a kit
+  (the binary, its libraries and loader) that Settings → uQ search copies
+  into the user's data folder with a service file of the user's own;
+  started by the bus through the kit's loader, so it runs on an older
+  glibc, with `--app=` the AppImage for the ring. CI starts the copy on
+  Ubuntu through the bus. Not yet tried on a real uQ desktop.
+- *(Built 2026-12-16.)* **Games the provider starts** get a scope of their
+  own, `app-romforge-<app id>-<pid>.scope` in `app.slice`, asked of
+  systemd over D-Bus (`StartTransientUnit`, no `systemd-run`), named so
+  uqd reads the app id; uQ's provider guide now says so (uQ PR). Tested
+  against a stand-in systemd only; to check with `systemd-cgls` on a real
+  session.
   *(Built 2026-11-19.)* They have the hotkeys and the radial menu too: the
   provider reads the pad and does the chords with the core's `Watcher`
   (the app uses the same one), and draws the ring by running the app as
@@ -3333,9 +3415,11 @@ format), checked against the DAT before the RAR goes to the trash.
 Fixtures in `fixtures/rar/` were made once with RARLAB's `rar` 7.23
 (RAR 5) and 6.24 (RAR 4, which 7.x no longer writes).
 
-**Open:** a volume set is stamped by its first volume only, so a changed
-later volume alone isn't read again until `--rehash`. BIOS import
-(`firmware/walk.rs`) doesn't open RARs yet.
+*(Fixed 2026-12-16.)* A volume set is stamped by all its volumes, so a
+changed later volume reads the set again (sets scanned before are read
+once more after the update). BIOS import (`firmware/walk.rs`) opens RARs
+and volume sets on disk, zips and 7z in them too; a RAR inside a zip is
+still a plain file.
 
 ## Code review follow-ups (2026-10-18)
 

@@ -236,7 +236,7 @@ pub(super) fn start(
                     }
                 }
             } else {
-                rom.clone()
+                merged::content(system, &set, &rom)
             };
             match env.core_for(&ra, core) {
                 Some(_) if !lacks(&name, &mut why_not) => {}
