@@ -1641,26 +1641,28 @@ cd app && npm install && npm run tauri dev
 
 **Dashboard**, at the top of the sidebar, is the library at a glance
 (`dashboard::Dashboard`, from `Library::dashboard`; `romforge-cli
-dashboard [--json]`). It only reads, and is counted again each time it
-opens:
+dashboard [--json]`), drawn like an old game's status screen: an arcade
+scoreboard on top, then windows with striped title bars, block bars in
+each maker's colour and platform badges. It only reads, and is counted
+again each time it opens:
 
-- Tiles: games (verified, incomplete), platforms and DATs, unidentified
-  files, the scanned files' size, saves and states, and platforms missing
-  a BIOS file. A tile opens its screen.
+- The scoreboard: games, platforms, unidentified files, saves and states,
+  platforms missing a BIOS file, and the scanned files' size. A score
+  opens its screen.
 - **Platforms**: games per platform, verified and the rest, or the space
   each takes (all versions); a bar opens that platform.
-- **BIOS by platform** (`dashboard::bios_split`): for the emulator Play
+- **BIOS check** (`dashboard::bios_split`), a tile per platform: for the emulator Play
   would use (the first installed), *BIOS missing* (the sidebar's badge),
   *in place* (it needs files and has every required one), *none needed*,
   *no emulator yet*, or *can't tell* (RetroBIOS has no profile). Without a
   RomForge folder or RetroBIOS's list the card says it isn't checked.
-- **Storage**: the RomForge folder's folders and the cache, largest first
-  (`du::files_under`), and the free space on its drive.
+- **Disk space**: the RomForge folder's folders and the cache, largest
+  first (`du::files_under`), and its drive as a 20-block meter.
 - **Saves**: the Saves page's tabs added up.
 - **Left to convert** (`dashboard::conversions`): Convert's own plan
   counted by format (CD/DVD → CHD, RVZ, Z3DS, WUA) with the size of the
   files now, and how many it would skip; "Plan Convert…" opens that plan.
-- **Recently added**, and **Retro news**.
+- **New arrivals** (recently added), and **Retro news**.
 
 Retro news (`news`): the newest headlines of a few retro gaming sites,
 from their own RSS or Atom feeds (`news::FEEDS`: Time Extension, Retro

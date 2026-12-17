@@ -1,11 +1,13 @@
 <script>
   import { size } from "./lib.js";
+  import { accents } from "./accents.svelte.js";
   import { count, plain, share } from "./dashboard.js";
+  import PlatformMark from "./PlatformMark.svelte";
 
-  // Games per platform as bars, most first, each split into its verified
-  // games and the rest; by space instead when asked. A bar opens that
-  // platform in the library.
-  let { platforms, bytes, open } = $props();
+  // Games per platform as block bars in each maker's colour, most first,
+  // verified games solid and the rest faded; by space instead when asked.
+  // A row opens that platform in the library.
+  let { platforms, bytes, open, icons = {}, iconStyle = "" } = $props();
 
   let bySpace = $state(false);
   let all = $state(false);
@@ -28,57 +30,56 @@
       <button class:on={bySpace} aria-pressed={bySpace} onclick={() => (bySpace = true)}>Space</button>
     </div>
   </div>
-  {#if !rows.length}
-    <p class="muted">No identified games yet. Scan a folder to fill the library.</p>
-  {:else}
-    {#if !bySpace}
-      <p class="legend"><span class="key verified"></span>verified <span class="key rest"></span>other</p>
+  <div class="body">
+    {#if !rows.length}
+      <p class="muted">No identified games yet. Scan a folder to fill the library.</p>
+    {:else}
+      {#if !bySpace}
+        <p class="legend"><span class="key"></span>verified <span class="key rest"></span>other</p>
+      {/if}
+      <ul class="bars">
+        {#each shown as p (p.system)}
+          <li>
+            <button
+              class="row"
+              style:--fill={accents[p.system] ?? "var(--accent)"}
+              onclick={() => open(p.system)}
+              title={bySpace ? `${p.name}: ${size(p.bytes)}` : `${p.name}: ${count(p.games)} games, ${count(p.verified)} verified`}
+            >
+              <PlatformMark system={p.system} short={p.short} {icons} {iconStyle} size={1.3} />
+              <span class="name">{plain(p.name)}</span>
+              <span class="track">
+                {#if bySpace}
+                  <span class="blocks" style:width={share(p.bytes, top)}></span>
+                {:else}
+                  <span class="blocks" style:width={share(p.verified, top)}></span><span class="blocks rest" style:width={share(p.games - p.verified, top)}></span>
+                {/if}
+              </span>
+              <span class="val">{bySpace ? size(p.bytes) : count(p.games)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if rows.length > SHOWN}
+        <button class="link" onclick={() => (all = !all)}>{all ? "Show fewer ▴" : `Show all ${rows.length} ▾`}</button>
+      {/if}
     {/if}
-    <ul class="bars">
-      {#each shown as p (p.system)}
-        <li>
-          <button
-            class="row"
-            onclick={() => open(p.system)}
-            title={bySpace ? `${p.name}: ${size(p.bytes)}` : `${p.name}: ${count(p.games)} games, ${count(p.verified)} verified`}
-          >
-            <span class="name">{plain(p.name)}</span>
-            <span class="track">
-              {#if bySpace}
-                <span class="fill" style:width={share(p.bytes, top)}></span>
-              {:else}
-                <span class="fill" style:width={share(p.verified, top)}></span><span class="fill rest" style:width={share(p.games - p.verified, top)}></span>
-              {/if}
-            </span>
-            <span class="val">{bySpace ? size(p.bytes) : count(p.games)}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-    {#if rows.length > SHOWN}
-      <button class="link" onclick={() => (all = !all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>
-    {/if}
-  {/if}
+  </div>
 </article>
 
 <style>
-  .cardhead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
-  .cardhead h3 { margin: 0 !important; }
-  .switch { display: flex; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
-  .switch button { border: none; border-radius: 0; padding: 0.1rem 0.55rem; font-size: 0.75rem; background: none; }
-  .switch button.on { background: var(--accent); color: var(--accent-text, white); }
+  .switch { display: flex; border: 2px solid currentColor; border-radius: 2px; overflow: hidden; }
+  .switch button { border: none; border-radius: 0; padding: 0 0.45rem; font: inherit; font-size: 0.66rem; letter-spacing: 0.08em; color: inherit; background: none; }
+  .switch button.on { background: var(--accent-text, #fff); color: var(--accent); }
   .muted { color: var(--muted); }
   .legend { display: flex; align-items: center; gap: 0.3rem; margin: 0 0 0.3rem; font-size: 0.72rem; color: var(--muted); }
-  .key { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--accent); }
-  .key.rest { margin-left: 0.5rem; background: color-mix(in srgb, var(--accent) 40%, var(--panel)); }
+  .key { display: inline-block; width: 0.7rem; height: 0.7rem; background: var(--muted); }
+  .key.rest { margin-left: 0.5rem; opacity: 0.4; }
   .bars { list-style: none; margin: 0; padding: 0; }
-  .row { display: grid; grid-template-columns: minmax(6rem, 38%) 1fr auto; align-items: center; gap: 0.5rem; width: 100%; padding: 0.18rem 0.2rem; border: none; background: none; font: inherit; font-size: 0.8rem; text-align: left; color: var(--text); border-radius: var(--radius-small); }
+  .row { display: grid; grid-template-columns: auto minmax(5rem, 36%) 1fr auto; align-items: center; gap: 0.5rem; width: 100%; padding: 0.16rem 0.2rem; border: none; background: none; font: inherit; font-size: 0.8rem; text-align: left; color: var(--text); border-radius: 2px; }
   .row:hover { background: var(--accent-bg); }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .track { display: flex; gap: 2px; height: 0.7rem; }
-  .fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
-  .fill:has(+ .rest) { border-radius: 0; }
-  .fill.rest { background: color-mix(in srgb, var(--accent) 40%, var(--panel)); }
-  .fill[style*="width: 0%"] { display: none; }
-  .val { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 3.5rem; text-align: right; }
+  .track { display: flex; height: 0.75rem; }
+  .blocks.rest { opacity: 0.4; }
+  .val { font: 700 0.78rem ui-monospace, monospace; font-variant-numeric: tabular-nums; min-width: 3.5rem; text-align: right; }
 </style>

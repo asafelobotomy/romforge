@@ -58,12 +58,12 @@
 <article class="card news">
   <div class="cardhead">
     <h3>Retro news</h3>
-    <span class="spacer"></span>
     {#if anyOn}
-      <button class="small" onclick={() => load(true)} disabled={loading}>{loading ? "Reading…" : "Refresh"}</button>
+      <button class="small" onclick={() => load(true)} disabled={loading}>{loading ? "Reading…" : "↻ Refresh"}</button>
     {/if}
     <button class="small" aria-expanded={picking} onclick={() => (picking = !picking)}>Feeds…</button>
   </div>
+  <div class="body">
 
   {#if picking}
     <fieldset class="feeds">
@@ -95,7 +95,7 @@
               <span class="text">
                 <span class="title">{it.title}</span>
                 {#if it.summary}<span class="summary">{it.summary}</span>{/if}
-                <span class="meta">{names[it.feed] ?? it.feed}{#if it.published}{` · ${ago(it.published)}`}{/if}</span>
+                <span class="meta"><span class="source">{names[it.feed] ?? it.feed}</span>{#if it.published}{ago(it.published)}{/if}</span>
               </span>
             </button>
           </li>
@@ -106,14 +106,13 @@
       <p class="muted">No headlines could be read.</p>
     {/if}
   {/if}
+  </div>
 </article>
 
 <style>
   .news { grid-column: 1 / -1; }
-  .cardhead { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
-  .cardhead h3 { margin: 0 !important; }
-  .spacer { flex: 1; }
-  button.small { font-size: 0.78rem; padding: 0.15rem 0.55rem; }
+  button.small { font: inherit; font-size: 0.66rem; letter-spacing: 0.08em; padding: 0.05rem 0.45rem; color: inherit; background: none; border: 2px solid currentColor; border-radius: 2px; }
+  button.small:hover:not(:disabled) { background: color-mix(in srgb, currentColor 18%, transparent); }
   .muted { color: var(--muted); }
   .small { font-size: 0.75rem; }
   .error { color: var(--bad); font-size: 0.85rem; }
@@ -123,9 +122,10 @@
   .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 0.4rem 0.8rem; }
   .item { display: flex; gap: 0.6rem; width: 100%; padding: 0.35rem; border: none; border-radius: var(--radius-control); background: none; text-align: left; font: inherit; color: var(--text); align-items: flex-start; }
   .item:hover { background: var(--accent-bg); }
-  .item img { flex: none; width: 6.5rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-small); background: var(--line); }
+  .item img { flex: none; width: 6.5rem; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid color-mix(in srgb, var(--text) 70%, transparent); border-radius: 2px; background: var(--line); image-rendering: auto; }
   .text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
   .title { font-weight: 600; font-size: 0.85rem; line-height: 1.25; }
   .summary { font-size: 0.76rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .meta { font-size: 0.7rem; color: var(--muted); }
+  .meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: var(--muted); }
+  .source { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: 2px; font: 700 0.62rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 </style>

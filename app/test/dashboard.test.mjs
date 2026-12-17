@@ -22,3 +22,11 @@ test("a platform's name without its maker", async () => {
   assert.equal(plain("ScummVM"), "ScummVM");
   assert.equal(plain(null), "");
 });
+
+test("scores show leading zeros like an arcade counter", async () => {
+  const { score } = await import("../src/dashboard.js");
+  assert.equal(score(85), "085");
+  assert.equal(score(4, 2), "04");
+  assert.equal(score(12345), "12345");
+  assert.equal(score(undefined), "000");
+});

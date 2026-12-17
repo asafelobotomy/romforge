@@ -382,7 +382,7 @@
     <DatsView bind:this={dats} active={view === "dats"} {busy} bind:note bind:error {call} {run} {load} />
     <SavesView bind:this={saves} active={view === "saves"} bind:note bind:error openGame={(id) => ((view = "library"), (platform = "*"), pick(id))} />
     <BiosView bind:this={bios} active={view === "bios"} {busy} bind:note bind:error {run} bind:needs={biosNeeds} {icons} {iconStyle} />
-    <DashboardView active={view === "dashboard"} go={(v, p) => (show(v), p !== undefined && (platform = p))} convert={() => cleanup.openCleanup(null, "convert")} />
+    <DashboardView active={view === "dashboard"} {icons} {iconStyle} go={(v, p) => (show(v), p !== undefined && (platform = p))} convert={() => cleanup.openCleanup(null, "convert")} />
     <OrganizeView active={view === "organize"} {busy} bind:note bind:confirmUndo {homeRoot} openImport={() => cleanup.openCleanup()} {run} {load} />
   </div>
 
