@@ -2176,13 +2176,22 @@ do the runtime's own (`APPDIR`, `APPIMAGE`, `SHARUN_DIR`, …). What the
 command sets itself is kept, and Steam's variables (`LD_PRELOAD`,
 `SteamGameId`) aren't touched.
 
-**A pad in DuckStation and PCSX2.** Their default first pad is the
-keyboard; a gamepad is mapped by their setup wizard, which romforge's
-config turns off, so in Game Mode (no keyboard) nothing worked. romforge
-fills in `[Pad1]` for `SDL-0` (Steam Input's virtual pad on a Deck) with
-the bindings their automapper gives a gamepad (`launch/controls.rs`),
-only for keys the file doesn't have: a binding of the user's stays
-(`Prepare::fill`).
+**A pad without setting one up.** Several emulators' own default for
+the first pad is the keyboard, so in Game Mode (no keyboard) a game
+couldn't be played. romforge fills in the first pad's bindings where the
+user has set none (`launch/controls/pads.rs`, `owned::Fill`: a key the
+file lacks, one Qt still marks `\default=true`, or melonDS's `-1`):
+
+| Emulator | Its default | romforge's |
+|---|---|---|
+| DuckStation, PCSX2 | keyboard; their setup wizard (off) maps a pad | `[Pad1]` for `SDL-0`, their automapper's gamepad bindings |
+| Azahar, Lime3DS | keyboard | `api:controller,maptype:all`: any pad, Xbox positions |
+| melonDS | nothing (`-1`) | SDL joystick numbers of an Xbox layout (Steam's virtual pad); D-pad on hat 0 or the left stick |
+| PPSSPP, Flycast, mGBA, xemu, MAME, ScummVM | a gamepad already (SDL's) | nothing |
+| RetroArch | its autoconfig profiles (the Flatpak's and Steam's have Steam's virtual pad) | nothing |
+| Dolphin, RPCS3, Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | not yet: their bindings name the pad itself (its name or SDL's GUID) |
+
+Citra's last build has no `maptype`, so it isn't given one.
 
 **On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
 romforge looks; Flatpak emulators from Discover are found as Flatpaks.

@@ -19,10 +19,12 @@ use crate::{Error, systems::System};
 
 pub mod existing;
 mod formats;
+pub use fill::Fill;
 pub use formats::Format;
 pub(crate) use formats::{merge, read};
 mod azahar;
 pub(crate) mod files;
+mod fill;
 mod gamedata;
 pub mod move_in;
 pub(super) mod per_game;
@@ -47,8 +49,8 @@ pub struct ConfigWrite {
 pub struct Prepare {
     pub dirs: Vec<PathBuf>,
     pub writes: Vec<ConfigWrite>,
-    /// Keys set only where the file has none by that name (a pad's bindings).
-    pub fill: Vec<ConfigWrite>,
+    /// Keys set only where the file leaves them unset (a pad's bindings).
+    pub fill: Vec<Fill>,
     pub env: Vec<(String, String)>,
     /// (from, to): every file under `from` is linked to the same place
     /// under `to`, where nothing is yet (an emulator with no key for its
@@ -163,7 +165,7 @@ pub(super) fn owned(
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
                     super::controls::bind(name, options.hotkeys, &mut p.writes);
-                    super::controls::pad(name, &mut p);
+                    super::controls::pads::pad(name, &mut p);
                     let p = with_settings(with_cheevos(p, name, &dir, options), &dir, options);
                     (dir, p)
                 })
@@ -286,13 +288,7 @@ pub fn prepare(p: &Prepare) -> Result<(), Error> {
         }
     }
     for f in &p.fill {
-        let old = read_config(&f.path)?;
-        let there = formats::read(f.format, &old);
-        let new = |(k, _): &&(String, String)| !there.iter().any(|(t, _)| t == k);
-        let keys: Vec<(String, String)> = f.keys.iter().filter(new).cloned().collect();
-        if !keys.is_empty() {
-            crate::atomic::write(&f.path, formats::merge(f.format, &old, &keys, &[])?.as_bytes())?;
-        }
+        fill::apply(f)?;
     }
     for (from, to) in &p.links {
         link_tree(from, from, to, 0)?;
