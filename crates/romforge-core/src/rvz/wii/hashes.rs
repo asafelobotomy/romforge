@@ -36,6 +36,11 @@ fn sha1(data: &[u8]) -> [u8; 20] {
     Sha1::digest(data).into()
 }
 
+#[cfg(test)]
+pub(crate) fn sha1_of(data: &[u8]) -> [u8; 20] {
+    sha1(data)
+}
+
 /// The hashes of `sectors` sectors of `data` (`sectors * DATA` bytes, or
 /// fewer: the rest is zeros) at the start of a 64-sector block.
 pub fn make(data: &[u8], sectors: usize) -> Vec<Block> {

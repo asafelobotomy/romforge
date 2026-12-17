@@ -60,27 +60,33 @@ impl Cipher {
         Cipher(Aes128::new(GenericArray::from_slice(key)))
     }
 
-    /// CBC from `iv`, in place (`data` a whole number of 16-byte blocks).
-    pub fn decrypt(&self, iv: &[u8; 16], data: &mut [u8]) {
-        let mut prev = *iv;
+    /// CBC, in place (`data` a whole number of 16-byte blocks), chained
+    /// from `iv`; with none, the first block stands alone (the format's
+    /// IV of zeros, which a Wii sector's hashes use).
+    pub fn decrypt(&self, iv: Option<&[u8; 16]>, data: &mut [u8]) {
+        let mut prev = iv.copied();
         for b in data.as_chunks_mut::<16>().0 {
             let cur = *b;
             self.0.decrypt_block(GenericArray::from_mut_slice(b));
-            for (x, p) in b.iter_mut().zip(prev) {
-                *x ^= p;
+            if let Some(p) = prev {
+                for (x, p) in b.iter_mut().zip(p) {
+                    *x ^= p;
+                }
             }
-            prev = cur;
+            prev = Some(cur);
         }
     }
 
-    pub fn encrypt(&self, iv: &[u8; 16], data: &mut [u8]) {
-        let mut prev = *iv;
+    pub fn encrypt(&self, iv: Option<&[u8; 16]>, data: &mut [u8]) {
+        let mut prev = iv.copied();
         for b in data.as_chunks_mut::<16>().0 {
-            for (x, p) in b.iter_mut().zip(prev) {
-                *x ^= p;
+            if let Some(p) = prev {
+                for (x, p) in b.iter_mut().zip(p) {
+                    *x ^= p;
+                }
             }
             self.0.encrypt_block(GenericArray::from_mut_slice(b));
-            prev = *b;
+            prev = Some(*b);
         }
     }
 
@@ -88,18 +94,18 @@ impl Cipher {
     pub fn open_sector(&self, sector: &[u8], hashes: &mut [u8; HASHES], data: &mut [u8]) {
         hashes.copy_from_slice(&sector[..HASHES]);
         let iv: [u8; 16] = sector[0x3D0..0x3E0].try_into().unwrap_or_default();
-        self.decrypt(&[0; 16], hashes);
+        self.decrypt(None, hashes);
         data.copy_from_slice(&sector[HASHES..SECTOR]);
-        self.decrypt(&iv, data);
+        self.decrypt(Some(&iv), data);
     }
 
     /// The other way: `out` (a sector) from hashes and data.
     pub fn seal_sector(&self, hashes: &[u8; HASHES], data: &[u8], out: &mut [u8]) {
         out[..HASHES].copy_from_slice(hashes);
-        self.encrypt(&[0; 16], &mut out[..HASHES]);
+        self.encrypt(None, &mut out[..HASHES]);
         let iv: [u8; 16] = out[0x3D0..0x3E0].try_into().unwrap_or_default();
         out[HASHES..SECTOR].copy_from_slice(data);
-        self.encrypt(&iv, &mut out[HASHES..SECTOR]);
+        self.encrypt(Some(&iv), &mut out[HASHES..SECTOR]);
     }
 }
 
@@ -110,16 +116,24 @@ pub fn title_key(ticket: &[u8], keys: &Keys) -> Result<[u8; 16], String> {
         .get(0x1BF..0x1CF)
         .and_then(|b| b.try_into().ok())
         .ok_or("a short ticket")?;
-    let mut iv = [0u8; 16];
-    iv[..8].copy_from_slice(ticket.get(0x1DC..0x1E4).ok_or("a short ticket")?);
+    let tid: [u8; 8] = ticket
+        .get(0x1DC..0x1E4)
+        .and_then(|b| b.try_into().ok())
+        .ok_or("a short ticket")?;
+    let iv = ticket_iv(tid);
     let common = match ticket.get(0x1F1) {
         Some(0) => keys.common.ok_or("waiting for the Wii common key")?,
         Some(1) => keys.korean.ok_or("waiting for the Wii Korean common key")?,
         _ => return Err("a partition encrypted with a key that isn't a Wii disc's".into()),
     };
     let mut key = enc;
-    Cipher::new(&common).decrypt(&iv, &mut key);
+    Cipher::new(&common).decrypt(Some(&iv), &mut key);
     Ok(key)
+}
+
+/// A title key's IV: the title ID, then eight zero bytes.
+pub fn ticket_iv(title_id: [u8; 8]) -> [u8; 16] {
+    (u128::from(u64::from_be_bytes(title_id)) << 64).to_be_bytes()
 }
 
 /// A partition offset in its data (hashes not counted) as the offset in

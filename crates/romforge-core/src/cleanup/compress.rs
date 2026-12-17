@@ -169,7 +169,7 @@ mod tests {
     use std::io::Write as _;
 
     use super::*;
-    use crate::rvz::wii::tests::{COMMON, wii_image};
+    use crate::rvz::wii::tests::{common, wii_image};
 
     /// A Wii disc inside a zip, which Dolphin can't play from there,
     /// becomes an RVZ with the key in `Bios/`; without it, nothing is
@@ -219,7 +219,7 @@ mod tests {
             "{err}"
         );
         assert!(!out.exists());
-        std::fs::write(bios.join("common-key.bin"), COMMON).unwrap();
+        std::fs::write(bios.join("common-key.bin"), common()).unwrap();
         write_compressed(&item, &staging, &out, Some(&bios)).unwrap();
         let back = crate::rvz::Rvz::open(BufReader::new(File::open(&out).unwrap()))
             .unwrap()

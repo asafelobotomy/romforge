@@ -3,16 +3,26 @@ use std::io::{Cursor, Read};
 use super::*;
 use crate::rvz::Rvz;
 
-/// A made-up key: no real key is ever in romforge.
-pub(crate) const COMMON: [u8; 16] = *b"not-a-real-key!!";
-const TITLE: [u8; 16] = *b"title key, fake.";
+/// A made-up key, from its name: no real key is ever in romforge.
+pub(crate) fn made_up(name: &str) -> [u8; 16] {
+    let h = hashes::sha1_of(name.as_bytes());
+    std::array::from_fn(|i| h[i])
+}
+
+pub(crate) fn common() -> [u8; 16] {
+    made_up("common")
+}
+
+fn title() -> [u8; 16] {
+    made_up("title")
+}
 const SECTORS: usize = 70;
 const PART: usize = 0x50000;
 const DATA_AT: usize = PART + 0x20000;
 
 /// A small Wii disc: one partition of 70 sectors whose data is laid out
-/// like a GameCube disc (padding from seeds), encrypted with [`TITLE`],
-/// its key encrypted with [`COMMON`]. Two hashes on the disc differ from
+/// like a GameCube disc (padding from seeds), encrypted with [`title`],
+/// its key encrypted with [`common`]. Two hashes on the disc differ from
 /// what its data hashes to, as some real discs have.
 pub(crate) fn wii_image() -> Vec<u8> {
     let end = DATA_AT + SECTORS * SECTOR;
@@ -25,10 +35,8 @@ pub(crate) fn wii_image() -> Vec<u8> {
     put(&mut img, 0x40020, (PART >> 2) as u32);
     // The ticket and header.
     let tid = *b"\x00\x01\x00\x00RFAK";
-    let mut iv = [0u8; 16];
-    iv[..8].copy_from_slice(&tid);
-    let mut enc = TITLE;
-    Cipher::new(&COMMON).encrypt(&iv, &mut enc);
+    let mut enc = title();
+    Cipher::new(&common()).encrypt(Some(&ticket_iv(tid)), &mut enc);
     img[PART + 0x1BF..PART + 0x1CF].copy_from_slice(&enc);
     img[PART + 0x1DC..PART + 0x1E4].copy_from_slice(&tid);
     put(&mut img, PART + 0x2B8, 0x20000 >> 2);
@@ -38,7 +46,7 @@ pub(crate) fn wii_image() -> Vec<u8> {
         *b = (i % 253) as u8;
     }
     let data = crate::rvz::tests::laid_out(SECTORS * DATA, 2);
-    let cipher = Cipher::new(&TITLE);
+    let cipher = Cipher::new(&title());
     for (b, chunk) in data.chunks(BLOCK_SECTORS * DATA).enumerate() {
         let n = chunk.len() / DATA;
         let mut made = hashes::make(chunk, n);
@@ -60,7 +68,7 @@ pub(crate) fn wii_image() -> Vec<u8> {
 
 pub(crate) fn keys() -> Keys {
     Keys {
-        common: Some(COMMON),
+        common: Some(common()),
         korean: None,
     }
 }
@@ -87,7 +95,7 @@ fn the_layout_splits_at_the_fst_and_finds_the_padding() {
     let [p] = &parts[..] else { panic!() };
     assert_eq!((p.start, p.data_start), (PART as u64, DATA_AT as u64));
     assert_eq!(p.split, (DATA_AT + 64 * SECTOR) as u64);
-    assert_eq!(p.key, TITLE);
+    assert_eq!(p.key, title());
     assert!(p.gaps.iter().any(|g| g.0 == 0x3460));
 }
 
@@ -102,7 +110,7 @@ fn without_the_right_key_nothing_is_written() {
     };
     assert!(write(Keys::default()).contains("waiting for the Wii common key"));
     let wrong = Keys {
-        common: Some(*b"another fake key"),
+        common: Some(made_up("another")),
         korean: None,
     };
     assert!(write(wrong).contains("doesn't decrypt"));
