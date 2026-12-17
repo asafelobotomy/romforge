@@ -3858,6 +3858,37 @@ own library or the live feeds from their machine (the cloud container
 can't reach the sites); feeds of the owner's own choosing (only the
 checked list for now).
 
+## More metadata sources (researched and decided 2026-12-17)
+
+Research doc: https://claude.ai/artifact/9bUAPUHoCU89zjPCfrWZw9 (owner asked
+for all seven steps). redump.org and DAT-o-MATIC were read from the owner's
+machine; the cloud can't reach them.
+
+**Findings.** DAT-o-MATIC lists 297 DATs, libretro's No-Intro mirror 91,
+about a month behind (its copies carry libretro's build date). DAT-o-MATIC's
+download page is now a terms gate, so romforge keeps taking No-Intro from
+libretro and never clicks through the terms; hand imports still work.
+Redump has 26 systems romforge didn't use, and extras: SBI (PS1, PC, Mac),
+cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
+
+**Steps, in order:**
+1. *(built 2026-12-17)* The table: No-Intro's Wii (Digital) (`.wad`),
+   PS3 (PSN), PSP (PSX2PSP), ZX Spectrum +3 (`.ipf`) and Videopac+ from
+   libretro's mirror; Redump's `qis` (Playdia), `pc-88`, `pc-98`, `x68k`,
+   `palm`, `naomi2` and `vflash` (on V.Smile), with the disc extensions
+   those systems lacked; new rows Arduboy (`arduous`), J2ME (`freej2me`),
+   Pocket PC (Redump `ppc`) and Pippin (Redump `pippin`). Left out: the
+   Xbox 360 No-Intro DATs (STFS packages with no extension, which the
+   scanner never hashes), Zeebo (multi-file packages, no emulator), and
+   PSP UMD Video/Music and Xbox 360 Title Updates (not games).
+2. Redump's extras: SBI beside LibCrypt PS1 games, cue and GDI sheets for
+   verified dumps, PS3 disc keys for decrypting in Convert.
+3. MAME software lists (11.5 above).
+4. Switch metadata from blawar/titledb (MIT) by title ID.
+5. PCSX2's GameIndex (GPL-3.0, fetched at run time) and DuckStation's
+   gamedb (CC BY-NC-ND 4.0: a user download, like LaunchBox), by serial.
+6. Hasheous for metadata by hash (IGDB's, without a key).
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes
