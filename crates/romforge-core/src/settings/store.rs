@@ -131,7 +131,7 @@ pub fn save_in(conn: &mut Connection, s: &Settings, home: bool) -> Result<Settin
             (key::MUSIC_SHUFFLE, flag(s.music_shuffle)),
             (key::UNPACK_CACHE, Some(s.unpack_cache.clone())),
             (key::UNPACK_CACHE_DAYS, Some(s.unpack_cache_days.to_string())),
-            (key::FS_DETAILS, Some(clean_fs_details(&s.fs_details).join(","))),
+            (key::FS_DETAILS, Some(details::row_value(&s.fs_details))),
             (
                 key::FS_BOOKSHELF,
                 serde_json::to_string(&s.fs_bookshelf.cleaned()).ok(),

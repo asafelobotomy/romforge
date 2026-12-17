@@ -2,9 +2,11 @@
   import { genres } from "../facts.js";
   import { displayTitle, released, played } from "../labels.js";
   import VideoSnap from "../VideoSnap.svelte";
+  import FsStores from "./FsStores.svelte";
 
   // A game's own page in the fullscreen mode: its fanart dimmed behind,
-  // the box, the logo (else the title), facts, the overview, and its
+  // the box, the logo (else the title), facts, Steam and GOG, the
+  // overview, and its
   // buttons, the focused one marked. `detail` is the game's details (null
   // while they load).
   let { game, detail, buttons, focus, press } = $props();
@@ -39,6 +41,7 @@
         <p class="meta">{[f.developer, f.publisher].filter((v, i, a) => v && a.indexOf(v) === i).join(" · ")}</p>
       {/if}
       {#if mine?.play}<p class="meta">Played {played(mine.play)}</p>{/if}
+      <FsStores stores={game.stores} />
       {#if f.description}<p class="overview">{f.description}</p>{/if}
       <div class="buttons" role="toolbar" aria-label="Game">
         {#each buttons as b, i}

@@ -1,11 +1,12 @@
 <script>
   import { genres, ratings, stars, regionFlags } from "../facts.js";
   import { displayTitle, released, played, edition } from "../labels.js";
+  import FsStores from "./FsStores.svelte";
 
   // The focused game, beside the grid (under the covers in cover flow):
   // its logo (else its title), platform and release date, region and
   // edition, genre, players, modes, studios, ratings, play time, what it
-  // was made from and its overview, each only when `shown` (the keys of
+  // was made from, Steam and GOG, and its overview, each only when `shown` (the keys of
   // fsdetails.js' DETAILS) has it. Each carries data-fs-detail for
   // themes. `detail` is the game's details once they have loaded (null
   // until then).
@@ -64,6 +65,7 @@
     {#if on("derived") && mine?.derived}
       <p class="meta" data-fs-detail="derived">{mine.derived.relation === "translation" ? "Translation of" : "Hack of"} {mine.derived.base}</p>
     {/if}
+    {#if on("stores")}<FsStores stores={game.stores} />{/if}
     {#if on("overview") && f.description}
       <p class="overview" data-fs-detail="overview">{f.description}</p>
       {#if mine?.field_sources?.description === "wikipedia"}<p class="credit" data-fs-detail="credit">From Wikipedia ({f.description_licence ?? "CC BY-SA 4.0"})</p>{/if}
