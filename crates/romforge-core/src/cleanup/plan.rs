@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
@@ -46,24 +46,7 @@ pub(super) fn plan_as(
     let mut held_at = conn.prepare("SELECT path FROM files WHERE sha1 = ?1 AND size = ?2")?;
 
     let v = view::library(conn)?;
-    // Which library rows each file belongs to: an original another game
-    // still needs is never trashed (a disc track identical in two
-    // regions belongs to both).
-    let mut rows_of: HashMap<i64, Vec<(String, String, RowStatus)>> = HashMap::new();
-    // Each row's files: a disc the DAT lists under two names is two rows
-    // with the same files, and one CHD serves both.
-    let mut files_of: HashMap<String, Vec<i64>> = HashMap::new();
-    for row in &v.rows {
-        let mut ids = row.file_ids().to_vec();
-        ids.sort_unstable();
-        files_of.insert(row.id.clone(), ids);
-        for f in row.file_ids() {
-            rows_of
-                .entry(*f)
-                .or_default()
-                .push((row.id.clone(), row.title.clone(), row.status));
-        }
-    }
+    let (rows_of, files_of) = originals::index(&v.rows);
     let mut taken: BTreeSet<PathBuf> = BTreeSet::new();
     let mut items = Vec::new();
     // Rows with nothing of their own to take: (row id, its files).

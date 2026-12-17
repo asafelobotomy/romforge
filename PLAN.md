@@ -151,10 +151,12 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
    links). Requests are 2 s apart; 429/503 answers are retried after
    Retry-After up to 30 s, beyond that the run stops asking and reports the
    wait. Platform items are in the `wikidata` column of
-   `systems/table.rs`, each checked against Wikidata; still missing: Lynx,
-   TurboGrafx-CD, Neo Geo Pocket, 3DO, Neo Geo CD, PC-FX, CD-i, CD32,
-   ColecoVision, Intellivision, Vectrex, PC-98, X68000, Atari 5200, MSX2,
-   Amstrad CPC. Keyed art sources *(built, not yet tried with real keys)*:
+   `systems/table.rs`, each checked against Wikidata (labels and game
+   counts, 2026-12-16): every system has one but the three arcade ones,
+   Pocket Challenge V2 and Amiga CD. Where Wikidata files games under a
+   model of its own, that item is listed too: Neo Geo Pocket Color,
+   WonderSwan Color, Apple II and IIGS, DSi, New 3DS, Famicom, Neo Geo
+   MVS and AES, Amiga 1200. Keyed art sources *(built, not yet tried with real keys)*:
    ScreenScraper (by ROM hashes: 2D/3D box, wheel logo, fanart, title,
    screenshot), then SteamGridDB (exact title: grid, hero, logo, icon), then
    IGDB (exact title + platform: cover, artwork, screenshot), each filling
