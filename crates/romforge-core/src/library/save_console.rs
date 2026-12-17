@@ -42,6 +42,8 @@ impl Library {
                 .map(|t| wii::card(&t.root, read_only))
                 .into_iter()
                 .collect(),
+            Look::Titles => self.title_cards(sys, home, user.as_ref(), read_only)?,
+            Look::Slots => self.scummvm_cards(&dir)?,
         };
         cards.retain(|c| !c.entries.is_empty() || c.editable);
         let titles = self.save_titles_by_serial(sys, cards.iter().flat_map(|c| &c.entries))?;
@@ -57,7 +59,9 @@ impl Library {
                 .or_insert(Some(r.id.as_str()));
         }
         for e in cards.iter_mut().flat_map(|c| c.entries.iter_mut()) {
-            e.game = e.serial.as_ref().and_then(|s| titles.get(s)).cloned();
+            if let Some(t) = e.serial.as_ref().and_then(|s| titles.get(s)) {
+                e.game = Some(t.clone());
+            }
             e.row = e
                 .game
                 .as_deref()

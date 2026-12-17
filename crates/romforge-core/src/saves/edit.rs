@@ -212,9 +212,10 @@ pub fn plan(saves: &Path, action: &Action) -> EditPlan {
     }
 }
 
-/// The save `id` of `card` as a file of its own: `.mcs` (PS1), `.gci`
-/// (GameCube), else its folder as a zip. Written to `to` whole (beside it
-/// first). Reads only: no card changes.
+/// The save `id` of `card` as a file of its own: `.mcs` (PS1), `.psu`
+/// (PS2), `.gci` (GameCube), a save that is one file as it is, else its
+/// folder as a zip. Written to `to` whole (beside it first). Reads only:
+/// no card changes.
 pub fn export(card: &Path, id: &str, to: &Path) -> Result<(), String> {
     let bytes = if card.is_file() || id.to_ascii_lowercase().ends_with(".gci") {
         save_file(card, id)?
@@ -222,7 +223,13 @@ pub fn export(card: &Path, id: &str, to: &Path) -> Result<(), String> {
         if id.contains("..") || id.starts_with('/') || id.is_empty() {
             return Err(format!("no save {id:?} in the folder"));
         }
-        zip_folder(&card.join(id))?
+        let p = card.join(id);
+        if p.is_file() {
+            // A save that is one file (ScummVM's): as it is.
+            std::fs::read(&p).map_err(|e| format!("can't read {}: {e}", p.display()))?
+        } else {
+            zip_folder(&p)?
+        }
     };
     crate::atomic::write(to, &bytes).map_err(|e| format!("can't write {}: {e}", to.display()))
 }

@@ -73,6 +73,10 @@
               {#if e.icon.frames.length}<img class="xmb" src={e.icon.frames[0]} alt="" />{:else}<span class="xmb none"></span>{/if}
             {:else if look === "ps2"}
               <span class="ps2bg" style={ps2bg(e)} aria-hidden="true">{#if e.icon.frames.length}<img src={e.icon.frames[0]} alt="" />{/if}</span>
+            {:else if look === "slots"}
+              {#if e.banner}<img class="shot" src={e.banner} alt="" />{:else}<span class="shot none"></span>{/if}
+            {:else if look === "titles"}
+              <SaveIcon icon={e.icon} size={48} label="" />
             {:else if look !== "notes"}
               <SaveIcon icon={e.icon} size={32} label="" />
               {#if e.banner}<img class="gcbanner" src={e.banner} alt="" />{/if}
@@ -114,6 +118,8 @@
   .row:hover { border-color: var(--accent); }
   .gcbanner { width: 96px; height: 32px; image-rendering: pixelated; flex: none; }
   .xmb { width: 72px; height: 40px; object-fit: cover; border-radius: 3px; flex: none; }
+  .shot { width: 80px; height: 50px; object-fit: cover; border-radius: 3px; flex: none; }
+  .shot.none { background: var(--accent-bg, #8883); }
   .xmb.none { background: var(--accent-bg, #8883); }
   .ps2bg { width: 48px; height: 36px; border-radius: 3px; flex: none; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
   .ps2bg img { width: 34px; height: 34px; }

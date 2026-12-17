@@ -706,7 +706,7 @@ romforge's, never the console maker's art):
   save's icon animated (1 to 3 frames, 16 colours) and its Shift-JIS
   title (`saves/console/ps1.rs`, our own parser, not `psxmem`).
 - **GameCube:** each region folder of GCIs (`Saves/GameCube/USA/`) and
-  each raw card (`MemoryCardA.USA.raw`, read-only): banner, animated
+  each raw card (`MemoryCardA.USA.raw`): banner, animated
   icon, the two-line comment, blocks (`saves/console/gc.rs`, `gc/raw.rs`;
   RGB5A3 and CI8 in `pixels.rs`).
 - **PSP and PS3:** the XMB's Saved Data list from each folder's
@@ -716,24 +716,37 @@ romforge's, never the console maker's art):
   (`saves/console/wii.rs`; read-only here).
 - **PlayStation 2:** each PCSX2 card file (`Mcd001.ps2`, with or without
   ECC), each save's `icon.sys` title on the Browser's background colours
-  (`saves/console/ps2.rs`); read-only, exported as `.psu`. The 3D icons
-  aren't drawn yet.
+  and its 3D icon's first pose, drawn from the front
+  (`saves/console/ps2.rs`, `ps2/icn.rs`); saves copied, deleted, exported
+  and imported as `.psu`.
 - **Dreamcast:** each VMU (`vmu_save_A1.bin`), its files with their
   animated icons and descriptions (`saves/console/vmu.rs`).
 - **N64 and Saturn:** text lists, as their managers were: the notes of
   each Controller Pak (`.mpk`, and the four inside Mupen64Plus' `.srm`;
   `n64.rs`), and each save in Saturn backup memory (`.bkr`, `.bcr`;
   `saturn.rs`).
+- **3DS and Wii U:** Data Management's list: each save folder in the SD
+  card (RomForge's, or Azahar's, Lime3DS's or Citra's) and in Cemu's
+  `mlc01/usr/save/`, by title ID, with the game's name and icon read from
+  your game's own files (a decrypted `.3ds`/`.cci`/`.cxi`/`.cia`'s SMDH; a
+  Wii U WUA's or title folder's `meta/`); read-only, exported as a zip
+  (`saves/console/titles.rs`, `title_meta.rs`).
+- **ScummVM:** its Load dialog: a card a game in `Saves/ScummVM/`, each
+  slot's description, date, play time and screenshot
+  (`saves/console/scummvm.rs`); deleted and exported as the file it is.
 
-A save is linked to its game only by its serial or game code, when one
-DAT title on the system has it (rule 8). There, **Copy to** another card
-(GCI folder), **Delete…**, **Export…** (`.mcs`, `.gci`, a zip of the
-folder), **Import into…** (`.mcs` onto a PS1 card, `.gci` into a folder)
+A save is linked to its game only by its serial, game code or title ID
+(rule 8). There, **Copy to** another card (GCI folder), **Delete…**,
+**Export…** (`.mcs`, `.psu`, `.gci`, a zip of the folder), **Import
+into…** (`.mcs` onto a PS1 card, `.psu` onto a PS2 card, `.gci` onto a
+raw card or into a folder)
 and **Undo** (`saves/edit.rs`): a plan first; only cards and folders in
 `Saves/` change, never while an emulator of the system runs; a PS1
 delete marks the save's blocks deleted, as the BIOS does; a card is
 written beside itself, read back and compared before it replaces the
-old one, which goes to the trash with anything deleted; each change is
+old one, which goes to the trash with anything deleted (a PS2 card's ECC
+is written again; a raw GameCube card's older directory and block map
+take the change, with both checksums); each change is
 journaled (`save_edits`) for undo. A PS1 copy is refused, as the BIOS
 refuses it, when a save of the same name is on the target card; a GCI
 when the folder has the same game's save of that name.

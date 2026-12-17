@@ -3249,8 +3249,7 @@ blocks with animated icons and Shift-JIS titles. GameCube: GCI folders
 and raw cards (read-only), banner, icon frames at their own speeds,
 comment. PSP and PS3: `PARAM.SFO` and `ICON0.PNG` (PS3 from RPCS3's tree,
 read-only). Wii: `banner.bin` in Dolphin's NAND (read-only). Each linked
-to its game by serial or game code only. **Not yet:** 7, 8 and 11 (3DS
-and Wii U, ScummVM, Xbox); PSP and PS3's `PIC1.PNG` background is read
+to its game by serial or game code only. **Not yet:** 11 (Xbox); PSP and PS3's `PIC1.PNG` background is read
 but not drawn (a path outside the art roots for PS3).
 
 **Built 2026-12-17 (4, 5, 6 and 10):** Dreamcast (`saves/console/vmu.rs`):
@@ -3266,6 +3265,28 @@ save's `icon.sys` title and the Browser's background colours, exported as
 deleting on a PS2 card isn't built. The cartridge systems' shelf (6) is the
 tab's **By game** view, which already shows each game's box art with its
 saves' sizes and dates. All read-only but the PS2 export.
+
+**Built 2026-12-17 (7, 8 and 10's first frame):** 3DS and Wii U
+(`saves/console/titles.rs`, `title_meta.rs`, `library/save_titles.rs`):
+each save folder in RomForge's SD card and in Azahar's, Lime3DS's or
+Citra's (`title/00040000/<low>/data/`), and in Cemu's mlc
+(`usr/save/00050000/<low>/`), by title ID, games only. Named and drawn
+from the games' own files, matched by title ID only: a 3DS card image,
+CXI or CIA's NCCH program ID and, when the NCCH isn't encrypted, its
+ExeFS `icon` (SMDH: English short name, 48 × 48 RGB565 in Morton tiles);
+a Wii U WUA's or title folder's `meta/meta.xml` and `iconTex.tga`, and
+Cemu's installed titles' `usr/title/…/meta/`. Read-only, exported as
+zips. ScummVM (`scummvm.rs`): `Saves/ScummVM/<target>.s##` / `.###`, a
+card a game (named by ScummVM's detection, `scummvm_ids`), each slot's
+description, date and time, play time and thumbnail from the extended
+header (`SVMCR`, at the offset the file's last u32 names) or SCUMM's own
+(`SCVM`, `THMB`, `INFO`); other engines' files show their slot and time.
+Deleted (to the trash) and exported as they are. PS2 (`ps2/icn.rs`): the
+`.icn` that `icon.sys` names for the list, its first shape drawn from the
+front with its texture (RLE: below 0xff00 a run, else 0x10000 − code
+colours as they are), z-buffered, at 64 px; WebGL and the turning stay
+open. Checked against made-up files only: no real 3DS, Wii U, ScummVM
+or PS2 icon file was at hand.
 
 ### Stage 4: copy, delete, back up
 
@@ -3287,8 +3308,17 @@ out and in. GameCube: a GCI between region folders or out of a raw
 card, delete to the trash, `.gci` out and in (refused when the folder has
 that game's save of that name). PSP: delete a folder, export as a zip.
 PS3 and Wii: export only (their trees are the emulators'). Refused while
-any emulator of the system runs (RetroArch when a core plays it). **Not
-yet:** writing into a raw GameCube card, importing a zip into PSP.
+any emulator of the system runs (RetroArch when a core plays it).
+
+**Built 2026-12-17 (second round):** PS2 cards (`ps2/write.rs`): delete
+(the save's clusters freed in the FAT, its root entry cleared), `.psu` in
+(clusters from the free ones below the allocation end, the root grown
+when full), copy between cards, ECC rewritten on 528-byte pages (mymc's
+Hamming code). Raw GameCube cards (`gc/write.rs`): a GCI in (free blocks
+from after the last allocated, as the IPL does) and delete, written to
+the older directory and block map with the update counter bumped and
+both checksums. Both through `saves::edit::cards::CardFile`. **Not yet:**
+importing a zip into PSP; Xbox.
 
 **Open:**
 - Whether Dolphin's whole NAND or only its `title/` folder goes in

@@ -99,7 +99,7 @@ pub fn render(b: &[u8], size: u32) -> Option<Rgba> {
     let shapes = u32_at(b, 4)? as usize;
     let kind = u32_at(b, 8)?;
     let count = u32_at(b, 16)? as usize;
-    if shapes == 0 || count < 3 || count > 100_000 {
+    if shapes == 0 || !(3..=100_000).contains(&count) {
         return None;
     }
     let stride = 8 * shapes + 16;
@@ -198,21 +198,13 @@ fn halve(img: &Rgba) -> Rgba {
             for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
                 let i = (((y * 2 + dy) * img.width + x * 2 + dx) * 4) as usize;
                 let a = img.pixels[i + 3] as u32;
-                for k in 0..3 {
-                    sum[k] += img.pixels[i + k] as u32 * a;
+                for (s, &v) in sum.iter_mut().zip(&img.pixels[i..i + 3]) {
+                    *s += v as u32 * a;
                 }
                 sum[3] += a;
             }
-            let c = if sum[3] == 0 {
-                [0; 4]
-            } else {
-                [
-                    (sum[0] / sum[3]) as u8,
-                    (sum[1] / sum[3]) as u8,
-                    (sum[2] / sum[3]) as u8,
-                    (sum[3] / 4) as u8,
-                ]
-            };
+            let avg = |k: usize| sum[k].checked_div(sum[3]).unwrap_or(0) as u8;
+            let c = [avg(0), avg(1), avg(2), (sum[3] / 4) as u8];
             out.set(x, y, c);
         }
     }

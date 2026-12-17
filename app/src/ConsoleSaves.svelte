@@ -32,7 +32,10 @@
     load();
   });
 
-  const card = $derived(view?.cards.find((c) => c.path === picked?.card) ?? null);
+  // ScummVM's cards (one a game) share their folder: the save's id tells them apart.
+  const card = $derived(
+    view?.cards.find((c) => c.path === picked?.card && c.entries.some((e) => e.id === picked?.id)) ?? null,
+  );
   const entry = $derived(card?.entries.find((e) => e.id === picked?.id) ?? null);
   // Where the picked save can be copied: the other cards (GCI folders for
   // GameCube) romforge may change.
@@ -83,6 +86,8 @@
     if (look === "ps1") return `${entry.subtitle || entry.title}.mcs`;
     if (look === "ps2") return `${entry.id}.psu`;
     if (look === "game_cube") return entry.id.endsWith(".gci") ? entry.id : `${entry.serial}-${entry.title}.gci`.replace(/[/\\:]/g, "_");
+    if (look === "slots") return entry.id;
+    if (look === "titles") return `${entry.title} (${entry.serial}).zip`.replace(/[/\\:]/g, "_");
     return `${entry.id.replace(/\//g, "-")}.zip`;
   }
 
@@ -107,7 +112,7 @@
 {#if view}
   <div class="console">
     <div class="cards">
-      {#each view.cards as c (c.path)}
+      {#each view.cards as c (`${c.path}\n${c.name}`)}
         <ConsoleCard card={c} {look} {picked} {pick} />
       {:else}
         <p class="hint">No saves for this system's own view yet.</p>
@@ -116,9 +121,9 @@
     <aside class="side">
       {#if entry}
         <div class="about">
-          {#if entry.banner}<img class="banner" src={entry.banner} alt="" />{/if}
+          {#if entry.banner}<img class="banner" class:shot={look === "slots"} src={entry.banner} alt="" />{/if}
           <div class="head">
-            {#if entry.icon.frames.length}<SaveIcon icon={entry.icon} size={look === "saved_data" ? 48 : 32} />{/if}
+            {#if entry.icon.frames.length}<SaveIcon icon={entry.icon} size={look === "saved_data" || look === "titles" ? 48 : 32} />{/if}
             <h3><bdi>{entry.title}</bdi></h3>
           </div>
           {#if entry.subtitle}<p><bdi>{entry.subtitle}</bdi></p>{/if}
@@ -133,7 +138,7 @@
           {/if}
         </div>
         <div class="actions">
-          {#if targets.length && look !== "saved_data" && look !== "wii"}
+          {#if targets.length && !["saved_data", "wii", "titles", "slots"].includes(look)}
             <label class="copy">
               <span>Copy to</span>
               <select bind:value={copyTo}>
@@ -169,6 +174,7 @@
   .head { display: flex; align-items: center; gap: 0.6rem; }
   h3 { margin: 0.3rem 0; font-size: 1rem; overflow-wrap: anywhere; }
   .banner { width: 100%; max-width: 288px; image-rendering: pixelated; border-radius: var(--radius-small); display: block; }
+  .banner.shot { image-rendering: auto; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .actions.more { flex-direction: column; align-items: flex-start; }
   .copy { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; font-size: 0.85rem; }
