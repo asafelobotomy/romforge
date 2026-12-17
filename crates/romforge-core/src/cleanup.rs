@@ -58,6 +58,11 @@ pub enum Format {
     Z3ds,
     /// A Wii U title folder (`Item::folder`) into one WUA.
     Wua,
+    /// A Switch NSZ back into an NSP (no emulator reads NSZ; no keys
+    /// needed).
+    Nsp,
+    /// A Switch XCZ back into an XCI.
+    Xci,
 }
 
 /// One ROM of a game and where its data is now.

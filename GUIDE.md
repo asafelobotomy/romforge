@@ -1185,7 +1185,15 @@ stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which), an
+**NSP** for a Switch NSZ and an **XCI** for an XCZ: no Switch emulator
+reads nsz's formats (checked in Eden's, Citron's, yuzu's, Ryujinx's and
+Ryubing's source), so they are unpacked, never made. Each NCZ becomes its
+NCA again (`nx/ncz.rs`: decompressed and encrypted again with the
+section keys the NCZ itself holds, so no keys of yours are needed) and
+must hash to the content ID it is named by; the other files are copied,
+and an XCI keeps its card header and other partitions. An NSP or XCI
+stays as it is. Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1300,7 +1308,8 @@ The toolbar:
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
   their own names: CHD, or RVZ (GameCube, and Wii with your Wii common
-  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), never Xbox. It
+  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), and unpacks
+  Switch NSZ/XCZ to NSP/XCI, never Xbox. It
   shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of

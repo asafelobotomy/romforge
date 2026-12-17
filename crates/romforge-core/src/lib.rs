@@ -36,6 +36,7 @@ mod library;
 pub mod manual;
 pub mod music;
 pub mod names;
+pub mod nx;
 pub mod obtain;
 pub mod organize;
 pub mod overview;

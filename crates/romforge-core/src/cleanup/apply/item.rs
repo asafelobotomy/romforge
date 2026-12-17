@@ -103,7 +103,7 @@ pub(super) fn write(item: &Item, p: &Prepared) -> Result<Written, Error> {
     let written = match item.format {
         Format::Zip => write_zip(item, extras, staging, part).map(|()| false),
         Format::Folder => write_folder_zip(item, extras, staging, part).map(|()| false),
-        Format::Rvz | Format::Z3ds | Format::Wua => {
+        Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci => {
             super::super::compress::write_compressed(item, staging, part, bios.as_deref()).map(|c| {
                 carried = c;
                 false

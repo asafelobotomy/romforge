@@ -2450,7 +2450,29 @@ through the BIOS page (milestone 20).
   advisories fail only on Tauri's unmaintained GTK 3 and zbus crates, as
   before (CI skips them).
 
-**Open:** NSZ / XCZ (after milestone 22); WUD / WUX → WUA, *parked*
+- **NSZ / XCZ** (part 2, built 2026-12-16): `nx/` reads PFS0 and HFS0
+  (`pfs.rs`), the user's key files by their shape (`keys.rs`), an NCA's
+  header with `header_key` (`nca.rs`: AES-XTS with Nintendo's big-endian
+  tweak, `aes` 0.8 from RustCrypto, already in the tree through
+  `rarchive`; checked against IEEE 1619's first vector), and writes
+  nsz's NCZ (`ncz.rs`: the first 0x4000 bytes as they are, `NCZSECTN`
+  and its 0x40-byte sections with plain gaps filled in, then 1 MiB zstd
+  blocks in `NCZBLOCK` form, so a reader can seek). An NSP's program and
+  public-data NCAs become NCZs, the rest stays (`nsz.rs`); an XCI keeps
+  everything before its root HFS0, its partitions in order, `secure`
+  rebuilt the same way and the root's length and hash set in the card
+  header (`xcz.rs`). Every NCA a game would compress is checked first,
+  so a game is never half done; the read-back encrypts each NCZ again and
+  compares SHA-256 with the original NCA. **Then not offered** (owner's
+  choice, 2026-12-17): no Switch emulator opens NSZ, XCZ or NCZ (Eden
+  v0.2.1, Citron, yuzu, Ryujinx, Ryubing 1.4.0, read in their source), so
+  Convert never makes them and instead unpacks an NSZ or XCZ it finds
+  back to an NSP or XCI, which needs no keys (the NCZ holds its sections'
+  keys); each NCA must hash to its content ID. The writer stays in `nx/`
+  (the tests make their NSZs with it). Tested on made-up NCAs
+  (`tests/cleanup_switch.rs`); not yet run on a real game.
+
+**Open:** WUD / WUX → WUA, *parked*
 (owner's choice 2026-12-16) until a WUD or WUX and Cemu keys exist to test
 with: no published spec covers a Wii U disc's partition table or content
 encryption (wiiubrew documents only the FST), and the tools that read
