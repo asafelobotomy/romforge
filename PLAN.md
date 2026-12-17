@@ -3886,8 +3886,14 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    Xbox 360 No-Intro DATs (STFS packages with no extension, which the
    scanner never hashes), Zeebo (multi-file packages, no emulator), and
    PSP UMD Video/Music and Xbox 360 Title Updates (not games).
-2. Redump's extras: SBI beside LibCrypt PS1 games, cue and GDI sheets for
-   verified dumps, PS3 disc keys for decrypting in Convert.
+2. *(built 2026-12-17)* Redump's extras (`discfix.rs`, `dat extras`, DATs
+   → Advanced → Disc files from Redump): cue and GDI sheets for loose
+   tracks (renamed to the files on disk), SBI beside LibCrypt PS1 games,
+   `.dkey` beside PS3 ISOs; one undoable batch. Convert takes Redump's cue
+   for tracks without one. Packs: flat zips named by DAT game, no ETag or
+   length (checked on the owner's machine). *Open:* decrypting PS3 ISOs in
+   Convert (the region table's ends are documented nowhere; wants a real
+   disc to test against), and SBI files following a game Cleanup renames.
 3. MAME software lists (11.5 above).
 4. Switch metadata from blawar/titledb (MIT) by title ID.
 5. PCSX2's GameIndex (GPL-3.0, fetched at run time) and DuckStation's

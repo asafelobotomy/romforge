@@ -46,6 +46,17 @@ pub enum DatCommand {
     /// headers, extensions and folder names: the scanned files', or those
     /// in DIR (not scanned; nothing is hashed or written)
     Recognise { dir: Option<PathBuf> },
+    /// Redump's cue and GDI sheets, LibCrypt SBI files and PS3 disc keys
+    /// for your verified discs: lists what's missing; `--write` writes it
+    /// beside the games (undo with `cleanup undo`)
+    Extras {
+        /// Write the files listed
+        #[arg(long)]
+        write: bool,
+        /// Download Redump's packs again even if kept and recent
+        #[arg(long)]
+        refresh: bool,
+    },
     /// List the systems whose DATs are in but that you have no files for
     Unused,
     /// Remove every DAT of these systems (with their serial and clone

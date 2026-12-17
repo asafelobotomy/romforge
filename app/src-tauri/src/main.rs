@@ -210,6 +210,8 @@ fn main() {
             dats::remove_dats_of,
             dats::import_dat_files,
             dats::nointro_status,
+            dats::disc_extras,
+            dats::apply_disc_extras,
             dats::mame_dat,
             dats::extdb_list,
             dats::extdb_download,

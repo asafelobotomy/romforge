@@ -1272,6 +1272,36 @@ so a re-check or a sync compares exactly.
 A scan lists the files it skipped for their extension, by kind (`.txt 5,
 .nfo 3, …`), so a format romforge doesn't know is visible.
 
+### Disc files from Redump
+
+```bash
+romforge-cli dat extras            # lists what your verified discs lack
+romforge-cli dat extras --write    # writes it beside them (cleanup undo takes it away)
+```
+
+Besides its DATs, Redump serves one zip per system of small files named
+exactly as the DAT's games: cue sheets, GDI sheets (Dreamcast, Naomi,
+Naomi 2, Triforce, Chihiro), LibCrypt SBI files (PlayStation) and disc
+keys (PS3). `dat extras` (DATs → Advanced → **Disc files from Redump**)
+fetches the packs for the systems you have verified Redump games of into
+the cache folder's `redump/` (a few MB, fetched again after 14 days or
+with `--refresh`; redump.org sends no length, so a pack counts once it
+opens as a zip) and lists, per game:
+- a **cue sheet** (or a **GDI sheet** for the Dreamcast family) when its
+  tracks are loose files in one folder and no sheet there lists them. The
+  sheet names the tracks as they are on disk, so a renamed set works;
+- an **SBI** file beside each disc image (a CHD, else the cue sheet,
+  else the cue sheet the fix above writes): a LibCrypt-protected game,
+  mostly PAL, fails its check without `<image>.sbi`;
+- a **`.dkey`** beside a PS3 `.iso`: the disc key as hex, which
+  decrypting tools and loaders read. romforge doesn't decrypt PS3 images
+  itself.
+
+`--write` writes them, never over a file, as one cleanup batch, so `cleanup
+undo` (or Undo in the Import / Cleanup history) removes them. Convert
+uses a kept cue sheet too: a disc of several tracks with no sheet beside
+it gets its pregaps from Redump's.
+
 ## CLI and app: the same features
 
 Both are shells over `romforge-core`, and what one can do the other can,

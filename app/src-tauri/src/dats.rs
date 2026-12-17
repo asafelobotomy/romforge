@@ -236,3 +236,18 @@ pub async fn scummvm_name(
     })
     .await
 }
+
+/// Redump's sheets, SBI files and disc keys your verified discs lack
+/// (Redump's packs are fetched first, unless kept and recent). Writes
+/// nothing. The CLI's `dat extras`.
+#[tauri::command]
+pub async fn disc_extras(db: tauri::State<'_, Db>, refresh: bool) -> Res<romforge_core::DiscExtras> {
+    read_net(&db, move |lib| lib.disc_extras(refresh)).await
+}
+
+/// Write what [`disc_extras`] lists beside the games, as one batch that
+/// Rename & Cleanup's history can undo. The CLI's `dat extras --write`.
+#[tauri::command]
+pub async fn apply_disc_extras(db: tauri::State<'_, Db>) -> Res<romforge_core::discfix::Applied> {
+    with(&db, move |lib| lib.apply_disc_extras(None)).await
+}
