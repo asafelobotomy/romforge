@@ -15,6 +15,7 @@ use crate::Error;
 use crate::home::Home;
 use crate::launch::existing::UserDirs;
 use crate::launch::save_tree;
+use crate::systems::key;
 
 /// What restoring a save folder would do.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -45,6 +46,13 @@ pub fn plan(
         save: save.to_path_buf(),
         ..RestorePlan::default()
     };
+    if name == "xemu" {
+        out.problem = Some(format!(
+            "putting a save back into xemu's hard disk image isn't done yet; its copies are in {}",
+            backup_dir(home, key!("Xbox"), name).display()
+        ));
+        return out;
+    }
     let Some(tree) = save_tree(name, home, user) else {
         out.problem = Some(format!("{name} keeps no backed-up saves"));
         return out;
@@ -57,7 +65,7 @@ pub fn plan(
         out.problem = Some("not a save folder of its tree".into());
         return out;
     }
-    let at = backup_dir(home, &tree, name).join(save);
+    let at = backup_dir(home, tree.system, name).join(save);
     let have = versions(&at);
     let Some(v) = version.map(str::to_owned).or_else(|| have.first().cloned()) else {
         out.problem = Some("it has no backup copy".into());

@@ -64,7 +64,7 @@ fn sources(name: &str, home: &Home, user: &UserDirs) -> Vec<(String, PathBuf, Pa
             .into_iter()
             .collect(),
         "xemu" => [
-            ("hdd_path", "hard disk", "xbox_hdd.qcow2"),
+            ("hdd_path", "hard disk", super::files::XEMU_HDD),
             ("eeprom_path", "EEPROM", "eeprom.bin"),
         ]
         .into_iter()

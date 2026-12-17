@@ -83,10 +83,14 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 } else {
                     ""
                 };
-                println!("{}{gone}", b.save.display());
+                let title = b.title.map(|t| format!("  {t}")).unwrap_or_default();
+                println!("{}{title}{gone}", b.save.display());
                 match b.versions.as_slice() {
                     [] => println!("    no copy yet"),
                     v => println!("    {}", v.join(", ")),
+                }
+                if !b.restorable {
+                    println!("    (copies only: they can't be put back yet)");
                 }
             }
         }

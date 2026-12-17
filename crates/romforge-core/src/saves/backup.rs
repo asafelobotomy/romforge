@@ -12,7 +12,8 @@
 //!
 //! Made after a game romforge started ends (`Library::record_play`) and on
 //! demand; never while the emulator runs (the caller checks). Restoring is
-//! [`restore`]. xemu is the exception: its saves are inside its HDD image.
+//! [`restore`]. xemu's saves are read out of its hard disk image
+//! ([`xemu`]); [`source`] is where each emulator's are read from.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -20,9 +21,10 @@ use std::path::{Path, PathBuf};
 use crate::Error;
 use crate::home::Home;
 use crate::launch::existing::UserDirs;
-use crate::launch::{SaveTree, save_tree};
 
 pub mod restore;
+mod source;
+mod xemu;
 
 /// The copies kept of each save folder unless Settings says otherwise.
 pub const KEEP: usize = 5;
@@ -40,8 +42,13 @@ pub fn default_keep() -> u32 {
 pub struct Backed {
     /// Its path in the tree (`savedata/BLUS30443-SAVE00`).
     pub save: PathBuf,
-    /// Where it is (`None`: gone from the tree, copies kept).
+    /// Where it is: its folder, or the disk image holding it (`None`: gone,
+    /// copies kept).
     pub source: Option<PathBuf>,
+    /// The game's name, when the save says it (xemu's `TitleMeta.xbx`).
+    pub title: Option<String>,
+    /// Whether a copy can be put back (not yet into xemu's disk image).
+    pub restorable: bool,
     /// Its copies, newest first, by `<when>`.
     pub versions: Vec<String>,
 }
@@ -62,9 +69,9 @@ pub fn backs_up(name: &str) -> bool {
     crate::launch::known(name).is_some_and(|e| e.has(crate::launch::Ability::BackUpSaves))
 }
 
-/// Where `tree`'s copies of `name` go.
-fn backup_dir(home: &Home, tree: &SaveTree, name: &str) -> PathBuf {
-    home.saves().join(tree.system).join("backup").join(name)
+/// Where `name`'s copies of its `system`'s saves go.
+fn backup_dir(home: &Home, system: &str, name: &str) -> PathBuf {
+    home.saves().join(system).join("backup").join(name)
 }
 
 /// `secs` since 1970 as `YYYY-MM-DDTHH-MM-SSZ` (a folder name, sorting by
@@ -142,20 +149,19 @@ pub fn run(
     keep: usize,
 ) -> Result<BackedUp, Error> {
     let mut done = BackedUp::default();
-    let Some(tree) = save_tree(name, home, user) else {
+    let Some(src) = source::open(home, name, user)? else {
         return Ok(done);
     };
-    let to = backup_dir(home, &tree, name);
+    let to = backup_dir(home, src.system(), name);
     let when = stamp(now);
-    for save in tree.folders() {
-        let source = tree.root.join(&save);
+    for save in src.folders()? {
         let at = to.join(&save);
         let had = versions(&at);
         if had.first() == Some(&when) {
             done.same += 1;
             continue;
         }
-        let now_has = contents(&source)?;
+        let now_has = src.contents(&save)?;
         if now_has.is_empty() {
             continue;
         }
@@ -173,17 +179,17 @@ pub fn run(
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            crate::organize::copy_checked(&source.join(rel), &target)
+            src.copy(&save, rel, &target)
         });
         if let Err(e) = copied {
             let _ = std::fs::remove_dir_all(&part);
-            return Err(e.into());
+            return Err(e);
         }
         if contents(&part)? != now_has {
             let _ = std::fs::remove_dir_all(&part);
             return Err(Error::Launch(format!(
                 "{} changed while it was copied",
-                source.display()
+                save.display()
             )));
         }
         std::fs::rename(&part, at.join(&when))?;
@@ -211,12 +217,12 @@ fn sweep_parts(at: &Path) {
 }
 
 /// Every save folder of `name` that is in its tree or has copies.
-pub fn list(home: &Home, name: &str, user: Option<&UserDirs>) -> Vec<Backed> {
-    let Some(tree) = save_tree(name, home, user) else {
-        return Vec::new();
+pub fn list(home: &Home, name: &str, user: Option<&UserDirs>) -> Result<Vec<Backed>, Error> {
+    let Some(src) = source::open(home, name, user)? else {
+        return Ok(Vec::new());
     };
-    let to = backup_dir(home, &tree, name);
-    let mut saves: Vec<PathBuf> = tree.folders();
+    let to = backup_dir(home, src.system(), name);
+    let mut saves: Vec<PathBuf> = src.folders()?;
     // Copies of a save gone from the tree: the version folders' parents.
     for e in walkdir::WalkDir::new(&to)
         .min_depth(1)
@@ -233,14 +239,16 @@ pub fn list(home: &Home, name: &str, user: Option<&UserDirs>) -> Vec<Backed> {
         }
     }
     saves.sort();
-    saves
+    Ok(saves
         .into_iter()
         .map(|save| Backed {
-            source: Some(tree.root.join(&save)).filter(|s| s.is_dir()),
+            source: src.place(&save),
+            title: src.title(&save),
+            restorable: src.restorable(),
             versions: versions(&to.join(&save)),
             save,
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
