@@ -26,6 +26,10 @@ impl Library {
         let read_only = Some("Inside the emulator's own data, so only shown and exported here.".to_owned());
         let mut cards = match look {
             Look::Ps1 => console::ps1_cards(&dir),
+            Look::Ps2 => console::ps2_cards(&dir),
+            Look::Vmu => console::vmu::cards(&dir),
+            Look::Notes if sys.key == systems::key!("N64") => console::n64::cards(&dir),
+            Look::Notes => console::saturn::cards(&dir),
             Look::GameCube => gc::cards(&dir),
             Look::SavedData if sys.key == systems::key!("PSP") => {
                 vec![sfo::card(&dir, "Memory Stick", true, None)]
@@ -84,7 +88,9 @@ impl Library {
                 continue;
             }
             let mut key = serial_key(serial);
-            let code = matches!(console::look_of(sys.key), Some(Look::GameCube | Look::Wii));
+            // Nintendo's game codes (`GALE`, `NSME`) sit inside the DATs' serials.
+            let code = matches!(console::look_of(sys.key), Some(Look::GameCube | Look::Wii))
+                || sys.key == systems::key!("N64");
             if code {
                 key.truncate(4);
             }

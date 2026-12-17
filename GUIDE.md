@@ -625,6 +625,11 @@ romforge-cli saves gather duckstation --apply   # moves them
 romforge-cli saves gather duckstation --undo    # puts them back
 ```
 
+On the Nintendo DS, melonDS and DeSmuME both name a save `<game>.srm` and
+can't read each other's, so DeSmuME saves in `Saves/Nintendo DS/desmume/`
+(melonDS keeps the system folder). A game whose DeSmuME save is already in
+the system folder keeps using it there.
+
 A DOS game in a folder starts with `Saves/DOS/<game>/` mounted over its
 folder as a DOSBox overlay: what the game writes lands there, and its own
 folder is never written.
@@ -675,7 +680,7 @@ emulator wrote beside it when there is one). A game's Details shows a
 **Saves** line ("1 save, 2 states, last 3 days ago") that opens its card.
 Copies in `backup/` aren't listed.
 
-Four systems also have their console's own view, the tab's **Console
+Several systems also have their console's own view, the tab's **Console
 view** (the cards of games are **By game**), drawn from the save files
 themselves (titles, icons and banners are your data; the frame is
 romforge's, never the console maker's art):
@@ -694,6 +699,16 @@ romforge's, never the console maker's art):
   `Saves/PSP/`, PS3's are RPCS3's `savedata/` (read-only here).
 - **Wii:** Data Management's banners, from `banner.bin` in Dolphin's NAND
   (`saves/console/wii.rs`; read-only here).
+- **PlayStation 2:** each PCSX2 card file (`Mcd001.ps2`, with or without
+  ECC), each save's `icon.sys` title on the Browser's background colours
+  (`saves/console/ps2.rs`); read-only, exported as `.psu`. The 3D icons
+  aren't drawn yet.
+- **Dreamcast:** each VMU (`vmu_save_A1.bin`), its files with their
+  animated icons and descriptions (`saves/console/vmu.rs`).
+- **N64 and Saturn:** text lists, as their managers were: the notes of
+  each Controller Pak (`.mpk`, and the four inside Mupen64Plus' `.srm`;
+  `n64.rs`), and each save in Saturn backup memory (`.bkr`, `.bcr`;
+  `saturn.rs`).
 
 A save is linked to its game only by its serial or game code, when one
 DAT title on the system has it (rule 8). There, **Copy to** another card
