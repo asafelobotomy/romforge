@@ -111,9 +111,27 @@ game (
 game (
 	comment "EarthBound (USA)"
 	developer "Ape", "HAL Laboratory"
+)
+game (
+	comment "2 Games in 1: Monstruos, S.A. + Buscando a Nemo (Spain) (En,Es,Nl+Es,It)"
+	developer ""Natsume" / Vicarious Visions"
+	rom ( crc 9FF018F9 )
+)
+game (
+	comment "Two strings"
+	rom ( name "a b" serial "c d" )
 )"#;
     let r = parse_cmp_records(text).unwrap();
-    assert_eq!(r.len(), 4);
+    assert_eq!(r.len(), 6);
+    // A stray quote before ` / ` doesn't end the string (libretro's GBA
+    // developer DAT, Dec 2026).
+    assert_eq!(
+        r[4].fields,
+        [("developer".to_owned(), "Natsume / Vicarious Visions".to_owned())]
+    );
+    assert_eq!(r[4].crcs, ["9ff018f9"]);
+    // Two quoted strings on one line stay two.
+    assert_eq!(r[5].serials, ["c d"]);
     // Lists written as several quoted strings come out plain.
     assert_eq!(
         r[2].fields,
