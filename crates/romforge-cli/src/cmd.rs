@@ -1,5 +1,6 @@
 //! The command handlers, by command group.
 
+pub mod achievements;
 pub mod always_run;
 pub mod cleanup;
 pub mod dashboard;

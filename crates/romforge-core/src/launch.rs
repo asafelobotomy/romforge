@@ -141,6 +141,9 @@ pub struct Env {
     pub user: Option<existing::UserDirs>,
     /// Steam's RetroArch, when Steam has it (`launch/steam_ra.rs`).
     pub steam_retroarch: Option<crate::steam::apps::SteamRetroArch>,
+    /// What emulators that track RetroAchievements sign in with
+    /// (milestone 28); `None`: left as they are.
+    pub cheevos: Option<crate::cheevos::Signin>,
 }
 
 /// How an emulator is started, as set in Emulator Settings.
@@ -157,6 +160,8 @@ pub struct LaunchOptions {
     /// romforge's game pad hotkeys on (`launch::controls` writes what the
     /// emulator needs for them).
     pub hotkeys: bool,
+    /// Signed in to RetroAchievements ([`Env::cheevos`]).
+    pub cheevos: Option<crate::cheevos::Signin>,
 }
 
 impl Env {
@@ -336,7 +341,9 @@ impl Env {
     }
 
     pub(crate) fn options(&self, e: &KnownEmulator) -> LaunchOptions {
-        self.options.get(e.settings_name()).cloned().unwrap_or_default()
+        let mut o = self.options.get(e.settings_name()).cloned().unwrap_or_default();
+        o.cheevos = self.cheevos.clone();
+        o
     }
 }
 

@@ -3809,6 +3809,34 @@ found about 65 items; they are fixed one area per PR, worst first.
   `cleanup::sweep_cache_in` at start and before each copy; launch touches
   the copy's mark for "days".
 
+## RetroAchievements (milestone 28; asked for and built 2026-12-17)
+
+Asked for by the owner: sign in, track play time, achievements and
+leaderboards, an Achievements page beside BIOS and DATs, every valid game
+played from romforge counted, toasts on unlocks with a chosen position,
+and hiding achievements not yet earned. Built as `cheevos` (core), the
+Achievements page and `romforge-cli achievements`; detail in GUIDE.md
+("RetroAchievements").
+
+- Decided: two credentials. The password only buys the Connect token
+  (what the emulators sign in with) and is never kept; the Web API key
+  reads the site for the page. Hardcore off by default.
+- Decided: romforge writes the account into the six emulators that speak
+  to RetroAchievements on every launch (RetroArch, DuckStation, PCSX2,
+  PPSSPP, Dolphin, Flycast; keys read from each one's source). The others
+  can't; their systems earn through RetroArch.
+- Decided: romforge's own toast shows after the game, from the site's
+  recent unlocks; during play the emulator's pop-up is the one you see.
+- Library links: console hash lists (`API_GetGameList`, `h=1`) against
+  files' MD5, plus Wikidata P11393 for disc games. Systems carry their
+  RetroAchievements console id (`systems.rs`, `.ra(N)`).
+- Open: not yet run against a real account or real emulators;
+  DuckStation's token encryption follows its source but is untested on
+  a real install. Disc hashes (RetroAchievements hashes CDs its own way)
+  are not computed, so disc games link only through Wikidata. Dolphin
+  and Flycast pop-up positions aren't settable. No in-game overlay of
+  romforge's own.
+
 ## Dashboard (2026-12-17, built)
 
 Asked for by the owner: a visual breakdown of the library (games,
@@ -3854,7 +3882,7 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes
-  (login token), ScreenScraper (keys); Hasheous needs neither, see
+  (the Web API key, milestone 28, could now name them), ScreenScraper (keys); Hasheous needs neither, see
   milestone 11.
 - Redump update check without re-downloading (Redump has no version index).
 - The regions seed from remustwo for 1G1R (clone lists: 12.2).

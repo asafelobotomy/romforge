@@ -5,8 +5,8 @@
   import UiIcon from "./UiIcon.svelte";
 
   // The Dashboard on top, the platforms down the left (all games, each
-  // platform, the unidentified files), and the Saves, DATs, BIOS and
-  // Organize screens at the foot.
+  // platform, the unidentified files), and the Saves, Achievements, DATs,
+  // BIOS and Organize screens at the foot.
   // `icons`: system key -> file of its picture; one that fails to load
   // keeps its badge, also after the next load (no retry, no flicker).
   // `needs`: systems whose emulator lacks a required BIOS file.
@@ -50,7 +50,7 @@
     </button>
   {/each}
   <span class="spacer"></span>
-  {#each [["saves", "Saves"], ["dats", "DATs"], ["bios", "BIOS"], ["organize", "Organize"]] as [key, label]}
+  {#each [["saves", "Saves"], ["achievements", "Achievements"], ["dats", "DATs"], ["bios", "BIOS"], ["organize", "Organize"]] as [key, label]}
     <button class="plat small" class:active={view === key} onclick={() => show(key)}><UiIcon name={key} size={22} /><span class="pname">{label}</span></button>
   {/each}
 </nav>

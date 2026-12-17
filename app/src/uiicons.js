@@ -14,6 +14,8 @@ export const UI_ICONS = {
   saves: "M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6",
   dats: "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7",
   bios: "M7 7h10v10H7z M10 10h4v4h-4z M10 4v3 M14 4v3 M10 17v3 M14 17v3 M4 10h3 M4 14h3 M17 10h3 M17 14h3",
+  // A cup on a stand: the Achievements page (RetroAchievements).
+  achievements: "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8.5 20h7 M10 17h4v3h-4z",
   organize: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   // The Dashboard: a gauge over a baseline.
   dashboard: "M4 16a8 8 0 1 1 16 0 M12 16l3.5-4.5 M4 20h16",

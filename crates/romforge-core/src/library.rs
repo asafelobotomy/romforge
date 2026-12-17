@@ -2,6 +2,7 @@
 
 mod always_run;
 mod art;
+mod cheevos;
 mod cia;
 mod contents;
 mod dashboard;

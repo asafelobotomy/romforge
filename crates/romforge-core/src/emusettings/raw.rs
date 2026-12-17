@@ -114,8 +114,11 @@ fn managed(env: &Env, e: &KnownEmulator) -> Result<(PathBuf, Vec<Managed>), Erro
             let Ok(rel) = w.path.strip_prefix(&dir) else {
                 continue;
             };
-            // RetroArch's per-system files hold only romforge's folders.
-            if e.settings_name() == "retroarch" && rel.starts_with("systems") {
+            // RetroArch's per-system files hold only romforge's folders; a
+            // whole-file value is a secret (PPSSPP's token).
+            if (e.settings_name() == "retroarch" && rel.starts_with("systems"))
+                || w.format == launch::Format::Whole
+            {
                 continue;
             }
             let m = slot(&mut out, &rel.to_string_lossy(), w.format);
