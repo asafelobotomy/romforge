@@ -44,7 +44,7 @@
   import { ui, justBack } from "./ui.svelte.js";
   import { listen } from "@tauri-apps/api/event";
   import { away, padAction } from "./padnav.js";
-  import { click, key as selectKey, targets, unenriched } from "./selection.js";
+  import { click, key as selectKey, targets, enrichJob } from "./selection.js";
   import { started } from "./starting.js";
 
   // Which screen: the library (default), the Dashboard, Saves, Achievements, DATs, BIOS, or organize.
@@ -234,17 +234,9 @@
     await load();
   }
 
-  // Enrich: the selection; "all": the games with neither metadata nor art
-  // yet; "full": every game you have, fetching again what is there.
   async function enrich(how = "chosen") {
-    let args = { system: null, only: chosen };
-    if (how === "all") {
-      const ids = unenriched(lib.rows);
-      if (!ids.length) return (note = "Every identified game already has metadata or art: Enrich all (Full) fetches them again.");
-      args = { system: null, only: ids };
-    } else if (how === "full") args = { system: null, only: null, overwrite: true };
-    const what = how === "full" ? "every game (fetching again)" : `${args.only.length} games`;
-    const r = await run(`Fetching metadata and art for ${what}…`, "enrich", args);
+    const job = enrichJob(how, chosen, lib.rows); // the selection, "all" or "full"
+    const r = job.args ? await run(job.label, "enrich", job.args) : ((note = job.note), null);
     if (r) note = enrichNote(r);
     await load();
   }
