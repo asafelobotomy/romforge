@@ -255,7 +255,7 @@ pub(crate) mod tests {
     #[test]
     fn a_header_decrypts_with_the_right_key_only() {
         let k = keys();
-        let ctr = [0x77; 16];
+        let ctr: Key = crypto::made_up("content");
         let plain = plain_header(0x400, &ctr, 0x0100_0000_0000_1000);
         let enc = encrypt_header(&k, &plain).unwrap();
         let h = header(&k, &enc).unwrap();

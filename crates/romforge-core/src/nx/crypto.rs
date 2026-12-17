@@ -101,6 +101,21 @@ pub fn ctr(key: &Key, upper: &[u8; 8], offset: u64, data: &mut [u8]) {
     }
 }
 
+/// A made-up key for tests, from a label (never a real key, and no key
+/// literal in the code).
+#[cfg(test)]
+pub(crate) fn made_up<const N: usize>(label: &str) -> [u8; N] {
+    use sha2::Digest;
+    let mut out = [0u8; N];
+    let mut seed = label.as_bytes().to_vec();
+    for chunk in out.chunks_mut(32) {
+        let d = sha2::Sha256::digest(&seed);
+        chunk.copy_from_slice(&d[..chunk.len()]);
+        seed = d.to_vec();
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,8 +130,7 @@ mod tests {
             crate::hash::hex(&d),
             "917cf69ebd68b2ec9b9fe9a3eadda692cd43d2f59598ed858c02c2652fbf922e"
         );
-        let mut key = [0x11u8; 32];
-        key[16..].fill(0x22);
+        let key: [u8; 32] = made_up("xts");
         let plain: Vec<u8> = (0..0x400u32).map(|i| i as u8).collect();
         let mut d = plain.clone();
         xts_encrypt(&key, &mut d, 0x200, 7);
@@ -127,7 +141,7 @@ mod tests {
 
     #[test]
     fn ctr_runs_on_from_any_block() {
-        let key = [3u8; 16];
+        let key: Key = made_up("ctr");
         let upper = [1, 2, 3, 4, 5, 6, 7, 8];
         let plain: Vec<u8> = (0..0x1000u32).map(|i| (i * 7) as u8).collect();
         let mut whole = plain.clone();
@@ -141,7 +155,7 @@ mod tests {
 
     #[test]
     fn ecb_round_trips() {
-        let k = [9u8; 16];
+        let k: Key = made_up("ecb");
         let b = [5u8; 16];
         assert_eq!(ecb_decrypt(&k, &ecb_encrypt(&k, &b)), b);
     }

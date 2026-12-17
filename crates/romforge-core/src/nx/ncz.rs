@@ -348,7 +348,7 @@ pub(crate) mod tests {
     /// section, encrypted.
     pub(crate) fn nca(len: u64, title: u64) -> Vec<u8> {
         let k = keys();
-        let key = [0x77; 16];
+        let key: Key = crypto::made_up("content");
         let plain = plain_header(len, &key, title);
         let mut out = nca::encrypt_header(&k, &plain).unwrap();
         out.resize(PLAIN as usize, 0);

@@ -10,34 +10,49 @@ use romforge_core::nx::{crypto, nca, nsz, pfs};
 use romforge_core::view::RowStatus;
 use romforge_core::{Library, Scope};
 
-const HEADER_KEY: [u8; 32] = [0x10; 32];
-const KAEK: [u8; 16] = [0x31; 16];
-const CTR_KEY: [u8; 16] = [0x77; 16];
+/// A made-up key from a label: no key is written in the code.
+fn made_up<const N: usize>(label: &str) -> [u8; N] {
+    use sha2::Digest;
+    let mut out = [0u8; N];
+    let mut seed = label.as_bytes().to_vec();
+    for chunk in out.chunks_mut(32) {
+        let d = sha2::Sha256::digest(&seed);
+        chunk.copy_from_slice(&d[..chunk.len()]);
+        seed = d.to_vec();
+    }
+    out
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
 
 fn prod_keys() -> String {
     format!(
         "header_key = {}\nkey_area_key_application_00 = {}\n",
-        "10".repeat(32),
-        "31".repeat(16)
+        hex(&made_up::<32>("header")),
+        hex(&made_up::<16>("kaek"))
     )
 }
 
 /// An NSP of one program NCA (one CTR section of `len` bytes at 0x4000)
 /// and a cnmt.xml.
 fn nsp(len: u64) -> Vec<u8> {
+    let (header_key, kaek, ctr_key): ([u8; 32], [u8; 16], [u8; 16]) =
+        (made_up("header"), made_up("kaek"), made_up("content"));
     let mut h = vec![0u8; nca::HEADER_LEN];
     h[0x200..0x204].copy_from_slice(b"NCA3");
     h[0x208..0x210].copy_from_slice(&(0x4000 + len).to_le_bytes());
     h[0x210..0x218].copy_from_slice(&0x0100_0000_0000_2000u64.to_le_bytes());
     h[0x240..0x244].copy_from_slice(&0x20u32.to_le_bytes());
     h[0x244..0x248].copy_from_slice(&((0x4000 + len as u32) / 0x200).to_le_bytes());
-    h[0x320..0x330].copy_from_slice(&crypto::ecb_encrypt(&KAEK, &CTR_KEY));
+    h[0x320..0x330].copy_from_slice(&crypto::ecb_encrypt(&kaek, &ctr_key));
     h[0x404] = 3;
     h[0x540..0x548].copy_from_slice(&7u64.to_le_bytes());
-    crypto::xts_encrypt(&HEADER_KEY, &mut h, 0x200, 0);
+    crypto::xts_encrypt(&header_key, &mut h, 0x200, 0);
     h.resize(0x4000, 0);
     let mut body: Vec<u8> = (0..len).map(|i| (i / 4096) as u8).collect();
-    crypto::ctr(&CTR_KEY, &7u64.to_be_bytes(), 0x4000, &mut body);
+    crypto::ctr(&ctr_key, &7u64.to_be_bytes(), 0x4000, &mut body);
     h.extend_from_slice(&body);
     let files = [
         ("00112233445566778899aabbccddeeff.nca", h),
