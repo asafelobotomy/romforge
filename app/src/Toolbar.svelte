@@ -6,9 +6,10 @@
 
   // The buttons along the top; the jobs themselves are App's, and the
   // dialogs' instances open theirs. Search, Enrich, Rename & Cleanup and
-  // Convert take only the games selected in the list (`chosen`, row ids);
-  // Refresh and Scan folder work on folders.
-  let { busy, playing, canRefresh, homeRoot, row, chosen, settings, emulators, cleanup, search, naming, refresh, refreshAdvanced, scanFolder, scanDryRun, scanAdvanced, enrich, renameCleanup, play, fullscreen } = $props();
+  // Convert take the games selected in the list (`chosen`, row ids), and
+  // the menus of the first three offer the whole library too (no selection
+  // needed); Refresh and Scan folder work on folders.
+  let { busy, playing, canRefresh, homeRoot, row, chosen, settings, emulators, cleanup, search, naming, refresh, refreshAdvanced, scanFolder, scanDryRun, scanAdvanced, enrich, enrichAll, enrichFull, renameCleanup, play, fullscreen } = $props();
   const n = $derived(chosen.length);
   const games = $derived(n === 1 ? "the selected game" : `the ${n} selected games`);
   const pickFirst = "Select games in the list first (Ctrl+A selects everything listed)";
@@ -39,23 +40,38 @@
     icon="search"
     label="Search"
     title={n ? `Identify ${games} one by one: DAT title suggestions or your own title, and settle Wikidata matches` : pickFirst}
-    disabled={!!busy || !n}
+    disabled={!!busy}
+    mainDisabled={!n}
     onclick={() => search.openSearch(chosen)}
     items={[
-      { label: "Name as suggested…", title: "Name the selected files by their suggestions at once (translations as translations); you see the list first", onclick: () => naming.openNaming(chosen) },
-      { label: "Auto-identify…", title: "Name the selected files only where several facts agree and nothing contradicts (never verified); you see the list first", onclick: () => naming.openNaming(chosen, true) },
+      { label: "Search all unidentified", title: "Identify every file in the library that no hash or name identified, one by one (no selection needed)", onclick: () => search.openSearch(null, true) },
+      { label: "Name as suggested…", title: n ? "Name the selected files by their suggestions at once (translations as translations); you see the list first" : pickFirst, disabled: !n, onclick: () => naming.openNaming(chosen) },
+      { label: "Auto-identify…", title: n ? "Name the selected files only where several facts agree and nothing contradicts (never verified); you see the list first" : pickFirst, disabled: !n, onclick: () => naming.openNaming(chosen, true) },
     ]}
   />
-  <button class="tool" onclick={enrich} disabled={!!busy || !n} title={n ? `Fetch metadata and art for ${games}` : pickFirst}>
-    <UiIcon name="enrich" />Enrich
-  </button>
+  <SplitButton
+    icon="enrich"
+    label="Enrich"
+    title={n ? `Fetch metadata and art for ${games}` : pickFirst}
+    disabled={!!busy}
+    mainDisabled={!n}
+    onclick={enrich}
+    items={[
+      { label: "Enrich all", title: "Fetch metadata and art for every identified game that has neither yet (no selection needed)", onclick: enrichAll },
+      { label: "Enrich all (Full)", title: "Fetch metadata and art again for every game in the library, enriched or not, replacing what is there", onclick: enrichFull },
+    ]}
+  />
   <SplitButton
     icon="rename"
     label="Rename & Cleanup"
     title={n ? `See the plan to rename, repack and ${homeRoot ? "import" : "move"} ${games} (those identified), as Settings says; apply from the dialog, or use Apply now in the menu` : pickFirst}
-    disabled={!!busy || !n}
+    disabled={!!busy}
+    mainDisabled={!n}
     onclick={() => cleanup.openCleanup(null, "cleanup", chosen)}
-    items={[{ label: "Rename & Cleanup [apply now]", title: "Do it straight away without showing the plan (Undo is in the dry-run dialog)", onclick: renameCleanup }]}
+    items={[
+      { label: "Rename & Cleanup all…", title: `See the plan to rename, repack and ${homeRoot ? "import" : "move"} every identified game in the library (no selection needed); apply from the dialog`, onclick: () => cleanup.openCleanup(null, "cleanup", null) },
+      { label: "Rename & Cleanup [apply now]", title: n ? "Do it for the selected games straight away without showing the plan (Undo is in the dry-run dialog)" : pickFirst, disabled: !n, onclick: renameCleanup },
+    ]}
   />
   <button class="tool" onclick={() => cleanup.openCleanup(null, "convert", chosen)} disabled={!!busy || !n} title={n ? `Compress the disc images of ${games} where they are: CHD, RVZ, Z3DS or WUA, and Switch NSZ/XCZ back to NSP/XCI (shows what it would do first)` : pickFirst}>
     <UiIcon name="convert" />Convert

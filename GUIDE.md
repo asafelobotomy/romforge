@@ -1551,8 +1551,13 @@ spinning disk); downloads use up to four, each website at its own pace
 (`romforge-cli settings --threads N`).
 
 Search, Enrich, Rename & Cleanup and Convert work on the games selected
-in the list, never on the whole library (Refresh and Scan folder work on
-folders). Click picks one game, Ctrl+click adds or drops one, Shift+click
+in the list (Refresh and Scan folder work on folders). Their ▾ menus
+also reach the whole library with nothing selected: **Search all
+unidentified** queues every file no hash or name identified; **Enrich
+all** fetches for the identified games with neither metadata nor art yet,
+and **Enrich all (Full)** fetches again for every game, replacing what is
+there; **Rename & Cleanup all…** shows the plan for every identified game
+before anything moves. Click picks one game, Ctrl+click adds or drops one, Shift+click
 picks a run; Shift with the arrows, Home, End, Page Up or Page Down
 extends it, and Ctrl with them moves without picking (Ctrl+Space then
 adds or drops). **Ctrl+A** selects everything listed (the platform and

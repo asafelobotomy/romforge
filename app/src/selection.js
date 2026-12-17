@@ -77,3 +77,11 @@ export function targets(picked, rows, members, isOpen) {
   }
   return [...out];
 }
+
+// Enrich all: the identified games (by hash, by you, or by ScummVM's list,
+// as RowStatus::identified says) that have neither metadata nor art yet.
+// Unidentified files are left to Search; Enrich all (Full) fetches again for
+// every game.
+const identified = new Set(["verified", "by_you", "derivative", "detected"]);
+export const unenriched = (rows) =>
+  rows.filter((r) => r.system && identified.has(r.status) && !r.metadata && !r.art?.length).map((r) => r.id);

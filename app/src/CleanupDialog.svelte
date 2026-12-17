@@ -148,6 +148,8 @@
       {/if}
       {#if only}
         <p class="meta">For {only.length === 1 ? "the selected game" : `the ${only.length} selected games`}</p>
+      {:else if !from}
+        <p class="meta">For every identified game in the library</p>
       {/if}
       {#if cleanPlan}
         <p class="meta">
