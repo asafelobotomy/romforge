@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::places::{Place, in_table_order, is_zip, places, sets};
+use super::places::{Place, in_table_order, is_zip, named, places, sets, vouched};
 use super::walk::{Progress, SourceId};
 use super::{digest, load, slots};
 use crate::Error;
@@ -216,12 +216,11 @@ pub fn plan(
             continue; // an ordinary zip: its members are what count
         }
         if hits.is_empty() {
-            hits = places
-                .iter()
-                .filter(|(_, p)| p.reqs.iter().any(|f| f.name.eq_ignore_ascii_case(&name)))
-                .collect();
-            hits = super::fit::narrow(&id, paths, &home.bios(), hits, |p| &p.used_by);
-            if !hits.is_empty() {
+            hits = super::fit::narrow(&id, paths, &home.bios(), named(&places, &name), |p| &p.used_by);
+            let vouched = vouched(&hits, &name, &d);
+            if !vouched.is_empty() {
+                (hits, matched) = (vouched, Match::Accepted);
+            } else if !hits.is_empty() {
                 matched = Match::NameOnly;
             }
         } else {

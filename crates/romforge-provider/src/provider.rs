@@ -15,6 +15,7 @@ use tokio::sync::Notify;
 
 use crate::games::{Games, PlayError};
 use crate::notify::{self, ICON};
+use crate::scope;
 
 pub const BUS_NAME: &str = "org.romforge.Provider";
 pub const PATH: &str = romforge_core::uq_consts::dbus::LAUNCHER_PROVIDER_PATH;
@@ -102,7 +103,16 @@ impl Provider {
         .await
         .map_err(|e| zbus::fdo::Error::Failed(e.to_string()))?;
         match started {
-            Ok(_) => Ok(()),
+            Ok(playing) => {
+                // Out of the bus's cgroup, which started this provider.
+                if let Err(e) = scope::enter(conn, &playing).await {
+                    eprintln!(
+                        "romforge-provider: [ROMFORGE-008] {} stays in the bus's cgroup: {e}",
+                        playing.game
+                    );
+                }
+                Ok(())
+            }
             Err(PlayError::Unknown) => Err(invalid("unknown game")),
             Err(PlayError::Failed(why)) => {
                 notify::send(conn, "romforge couldn't start the game", &why).await;

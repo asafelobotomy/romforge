@@ -41,6 +41,17 @@ async function worker(lang) {
   return workers.get(lang);
 }
 
+/// A 2D context for pdf.js to draw a page into, its pictures always
+/// smoothed. pdf.js turns smoothing off for a picture it enlarges (sharp
+/// pixel art), but a manual's pages are scans: a 100 dpi scan shown at
+/// the width of the window came out blocky, its letters jagged.
+export function smooth(canvas) {
+  const ctx = canvas.getContext("2d");
+  Object.defineProperty(ctx, "imageSmoothingEnabled", { configurable: true, get: () => true, set() {} });
+  ctx.imageSmoothingQuality = "high";
+  return ctx;
+}
+
 /// Recognise pdf.js page `p` (drawn unrotated, about 2000 px wide): its
 /// words with boxes as fractions of the page.
 async function recognize(p, lang) {
@@ -49,7 +60,7 @@ async function recognize(p, lang) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.floor(view.width);
   canvas.height = Math.floor(view.height);
-  await p.render({ canvas, viewport: view }).promise;
+  await p.render({ canvasContext: smooth(canvas), viewport: view }).promise;
   const { data } = await (await worker(lang)).recognize(canvas, {}, { blocks: true });
   const [W, H] = [canvas.width, canvas.height];
   const words = [];

@@ -7,11 +7,11 @@ fn hashes_become_bytes_and_matches_stay() {
     let conn = Connection::open_in_memory().unwrap();
     conn.pragma_update(None, "foreign_keys", true).unwrap();
     conn.execute_batch(SCHEMA).unwrap();
-    for sql in &MIGRATIONS[..MIGRATIONS.len() - 2] {
+    // Migration n is MIGRATIONS[n - 2]: every one before 54.
+    for sql in &MIGRATIONS[..54 - 2] {
         conn.execute_batch(sql).unwrap();
     }
-    conn.pragma_update(None, "user_version", SCHEMA_VERSION - 2)
-        .unwrap();
+    conn.pragma_update(None, "user_version", 53).unwrap();
     conn.execute_batch(
         "INSERT INTO dats (name, source_path, source_sha256, imported_at) VALUES ('d', 's', 'x', 'now');
          INSERT INTO games (dat_id, name) VALUES (1, 'G');
