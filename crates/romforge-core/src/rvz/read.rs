@@ -1,10 +1,13 @@
-//! Reading an RVZ: its tables, then (for a GameCube disc) the ISO it holds,
-//! group by group, as a stream. A group that can't be read, or decodes to
-//! the wrong size, is an error, never a short image.
+//! Reading an RVZ: its tables, then the ISO it holds, group by group, as a
+//! stream (a Wii partition's data 2 MiB at a time: [`wii`]). A group that
+//! can't be read, or decodes to the wrong size, is an error, never a short
+//! image.
+
+mod wii;
 
 use std::io::{self, Read, Seek, SeekFrom};
 
-use super::{DISC_LEN, Disc, GAMECUBE, Group, HEAD_LEN, MAGIC, Raw, ZSTD, be32, be64};
+use super::{DISC_LEN, Disc, GAMECUBE, Group, HEAD_LEN, MAGIC, Raw, WII, ZSTD, be32, be64};
 
 fn bad(what: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, format!("RVZ: {what}"))
@@ -18,7 +21,12 @@ pub struct Rvz<R> {
     disc: Disc,
     raws: Vec<Raw>,
     groups: Vec<Group>,
+    parts: Vec<wii::Part>,
 }
+
+/// A group's exceptions, as (hash offset from the group's first sector,
+/// the 20 bytes), and its data.
+type Decoded = (wii::Exceptions, Vec<u8>);
 
 /// The largest chunk read (Dolphin writes 32 KiB to 2 MiB): sizes in the
 /// file are untrusted, so nothing bigger is ever held at once.
@@ -116,6 +124,11 @@ impl<R: Read + Seek> Rvz<R> {
                 packed: be32(r, 8),
             })
             .collect();
+        let parts = if disc.disc_type == WII {
+            wii::parts(&mut file, &disc)?
+        } else {
+            Vec::new()
+        };
         Ok(Some(Rvz {
             file,
             iso_size,
@@ -123,11 +136,14 @@ impl<R: Read + Seek> Rvz<R> {
             disc,
             raws,
             groups,
+            parts,
         }))
     }
 
-    /// Group `index`'s bytes on the disc: `len` of them from `disc_off`.
-    fn group(&mut self, index: u32, disc_off: u64, len: u64) -> io::Result<Vec<u8>> {
+    /// Group `index`: its `lists` exception lists (a Wii partition's
+    /// group has one per 2 MiB, at least one) and `len` bytes of data from
+    /// `junk_off` (where its padding counts from).
+    fn decode(&mut self, index: u32, junk_off: u64, len: u64, lists: usize) -> io::Result<Decoded> {
         let g = *self
             .groups
             .get(index as usize)
@@ -137,36 +153,45 @@ impl<R: Read + Seek> Rvz<R> {
             return Err(bad("a group larger than its chunk"));
         }
         if size == 0 {
-            return Ok(vec![0u8; len as usize]);
+            return Ok((Vec::new(), vec![0u8; len as usize]));
         }
         let stored = read_at(&mut self.file, u64::from(g.off4) * 4, size as usize)?;
-        let plain = if g.size & Group::COMPRESSED != 0 {
+        let compressed = g.size & Group::COMPRESSED != 0;
+        let plain = if compressed {
             let limit = if g.packed != 0 { u64::from(g.packed) } else { len };
-            unzstd(&stored, limit)?
+            unzstd(&stored, limit + (lists * wii::MAX_LIST) as u64)?
         } else {
             stored
         };
+        let (ex, used) = wii::lists(&plain, lists).ok_or_else(|| bad("exception lists cut short"))?;
+        // Stored plain, the data starts at the next 4 bytes.
+        let used = if compressed || lists == 0 {
+            used
+        } else {
+            used.next_multiple_of(4)
+        };
+        let plain = plain.get(used..).ok_or_else(|| bad("a group cut short"))?;
         let mut out = Vec::with_capacity(len as usize);
         if g.packed != 0 {
             let packed = plain
                 .get(..g.packed as usize)
                 .ok_or_else(|| bad("packed data cut short"))?;
-            super::unpack(packed, disc_off, &mut out, self.disc.chunk as usize)
+            super::unpack(packed, junk_off, &mut out, self.disc.chunk as usize)
                 .ok_or_else(|| bad("bad packed data"))?;
         } else {
-            out = plain;
+            out = plain.to_vec();
         }
         if (out.len() as u64) < len {
             return Err(bad("a group decodes short"));
         }
         out.truncate(len as usize);
-        Ok(out)
+        Ok((ex, out))
     }
 
-    /// A GameCube disc's ISO, as a stream of exactly `iso_size` bytes.
+    /// The disc's ISO, as a stream of exactly `iso_size` bytes.
     pub fn iso(self) -> io::Result<Iso<R>> {
-        if self.disc_type != GAMECUBE {
-            return Err(bad("only GameCube discs are read as an image"));
+        if self.disc_type != GAMECUBE && self.disc_type != WII {
+            return Err(bad("neither a GameCube nor a Wii disc"));
         }
         // Each raw-data range starts at a multiple of 0x8000 (the first one
         // says 0x80, holding the disc's start too); its groups follow on.
@@ -199,11 +224,17 @@ impl<R: Read + Seek> Rvz<R> {
                 if plan.len() as u64 >= most {
                     return Err(bad("more groups than the image holds"));
                 }
-                plan.push((r.first_group + i, from, (end - from).min(self.disc.chunk)));
+                plan.push((
+                    from,
+                    Step::Raw(r.first_group + i, (end - from).min(self.disc.chunk)),
+                ));
             }
         }
+        wii::blocks(&self.parts, self.iso_size, &mut plan)?;
+        plan.sort_by_key(|(from, _)| *from);
         Ok(Iso {
             rvz: self,
+            cache: std::collections::HashMap::new(),
             plan: plan.into_iter(),
             pos: 0,
             buf: Vec::new(),
@@ -212,10 +243,20 @@ impl<R: Read + Seek> Rvz<R> {
     }
 }
 
+/// A piece of the image: a raw-data group (its index and length), or a
+/// Wii partition's 64 sectors or fewer (its index, the sectors).
+#[derive(Clone, Copy)]
+enum Step {
+    Raw(u32, u64),
+    Block(usize, usize),
+}
+
 /// The ISO an RVZ holds; ranges no group covers read as zeros.
 pub struct Iso<R> {
     rvz: Rvz<R>,
-    plan: std::vec::IntoIter<(u32, u64, u64)>,
+    /// Groups decoded for a Wii partition's 2 MiB that later ones need too.
+    cache: std::collections::HashMap<u32, Decoded>,
+    plan: std::vec::IntoIter<(u64, Step)>,
     pos: u64,
     buf: Vec<u8>,
     at: usize,
@@ -229,12 +270,16 @@ impl<R: Read + Seek> Read for Iso<R> {
                 return Ok(0);
             }
             let (data, from) = match self.plan.as_slice().first().copied() {
-                Some((g, from, len)) if from <= self.pos => {
+                Some((from, step)) if from <= self.pos => {
                     self.plan.next();
-                    (self.rvz.group(g, from, len)?, from)
+                    let data = match step {
+                        Step::Raw(g, len) => self.rvz.decode(g, from, len, 0)?.1,
+                        Step::Block(part, sectors) => self.rvz.block(&mut self.cache, part, from, sectors)?,
+                    };
+                    (data, from)
                 }
                 next => {
-                    let until = next.map_or(size, |(_, f, _)| f).min(size).min(self.pos + ZEROS);
+                    let until = next.map_or(size, |(f, _)| f).min(size).min(self.pos + ZEROS);
                     (vec![0u8; (until - self.pos) as usize], self.pos)
                 }
             };
