@@ -63,7 +63,12 @@ pub fn ctr(path: &Path) -> Option<TitleMeta> {
     let exefs = ncch + le32(&h, 0x1A0)? * UNIT;
     if plain && exefs > ncch {
         let smdh = at(&mut f, exefs, 0x200).and_then(|ex| {
-            let entry = ex.chunks_exact(16).take(10).find(|e| e.starts_with(b"icon\0"))?;
+            let entry = ex
+                .as_chunks::<16>()
+                .0
+                .iter()
+                .take(10)
+                .find(|e| e.starts_with(b"icon\0"))?;
             let (off, len) = (le32(entry, 8)?, le32(entry, 12)? as usize);
             at(&mut f, exefs + 0x200 + off, len.min(0x36C0))
         });
@@ -80,8 +85,10 @@ fn smdh_name(s: &[u8]) -> Option<String> {
     [1usize, 0].iter().find_map(|&lang| {
         let raw = s.get(0x08 + lang * 0x200..0x08 + lang * 0x200 + 0x80)?;
         let units: Vec<u16> = raw
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| u16::from_le_bytes(c))
             .take_while(|&u| u != 0)
             .collect();
         let name = String::from_utf16_lossy(&units).trim().replace('\n', " ");

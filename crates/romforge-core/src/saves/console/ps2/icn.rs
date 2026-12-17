@@ -43,7 +43,13 @@ fn texture(b: &[u8], kind: u32) -> Option<Vec<u16>> {
     }
     if kind & 8 == 0 {
         let raw = b.get(..TEX * TEX * 2)?;
-        return Some(raw.chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect());
+        return Some(
+            raw.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&c| u16::from_le_bytes(c))
+                .collect(),
+        );
     }
     let len = u32_at(b, 0)? as usize;
     let data = b.get(4..4 + len)?;
@@ -143,7 +149,7 @@ pub fn render(b: &[u8], size: u32) -> Option<Rgba> {
 
     let mut img = Rgba::new(big, big);
     let mut depth = vec![f32::MIN; (big * big) as usize];
-    for tri in verts.chunks_exact(3) {
+    for tri in verts.as_chunks::<3>().0 {
         let p = [screen(&tri[0]), screen(&tri[1]), screen(&tri[2])];
         let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
         if area.abs() < 1e-6 {
