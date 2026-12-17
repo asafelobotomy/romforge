@@ -107,6 +107,15 @@ fn main() {
         let lib = db.read.lock().unwrap_or_else(|e| e.into_inner());
         themes::set_dir(&lib);
         music::set_dir(lib.settings().ok().and_then(|s| s.music_dir));
+        // The unpack cache's copies Settings says go (its own thread).
+        if let Ok(keep) = lib.settings().map(|s| s.unpack_cache_keep()) {
+            std::thread::spawn(move || {
+                let root = romforge_core::cleanup::cache_root();
+                if let Err(e) = romforge_core::cleanup::sweep_cache_in(&root, keep) {
+                    eprintln!("romforge: [ROMFORGE-009] unpack cache: {e}");
+                }
+            });
+        }
         ArtRoots(Arc::new(RwLock::new(ArtRoots::of(&lib))))
     };
     tauri::Builder::default()
@@ -235,6 +244,8 @@ fn main() {
             cleanup::cleanup_batches,
             cleanup::trash_contents,
             cleanup::empty_trash,
+            cleanup::scummvm_cached,
+            cleanup::scummvm_unpack,
             patch::patch_plan,
             patch::patch_apply,
             patch::patches_beside,

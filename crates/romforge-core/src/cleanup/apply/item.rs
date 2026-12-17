@@ -25,6 +25,8 @@ pub(super) fn on_worker(item: &Item) -> bool {
 /// What a worker needs, read beforehand.
 pub(super) struct Prepared {
     staging: PathBuf,
+    /// The RomForge folder's `Bios/`, where a Wii disc's key is looked for.
+    bios: Option<PathBuf>,
     dir: PathBuf,
     name: String,
     part: PathBuf,
@@ -46,6 +48,7 @@ pub(super) fn prepare(
     view: &LibraryView,
     item: &Item,
     staging: PathBuf,
+    bios: Option<PathBuf>,
 ) -> Result<Prepared, Error> {
     if item.target.exists() {
         return Err(Error::Cleanup(format!(
@@ -64,6 +67,7 @@ pub(super) fn prepare(
     let part = dir.join(layout::part(&name));
     Ok(Prepared {
         staging,
+        bios,
         extras: extras(conn, view, &item.row_id)?,
         dir,
         name,
@@ -76,6 +80,7 @@ pub(super) fn prepare(
 pub(super) fn write(item: &Item, p: &Prepared) -> Result<Written, Error> {
     let Prepared {
         staging,
+        bios,
         dir,
         name,
         part,
@@ -99,7 +104,7 @@ pub(super) fn write(item: &Item, p: &Prepared) -> Result<Written, Error> {
         Format::Zip => write_zip(item, extras, staging, part).map(|()| false),
         Format::Folder => write_folder_zip(item, extras, staging, part).map(|()| false),
         Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci => {
-            super::super::compress::write_compressed(item, staging, part).map(|c| {
+            super::super::compress::write_compressed(item, staging, part, bios.as_deref()).map(|c| {
                 carried = c;
                 false
             })
@@ -339,6 +344,7 @@ mod tests {
         };
         let p = Prepared {
             staging: dir.path().join("staging"),
+            bios: None,
             dir: out.clone(),
             name: "Game.chd".into(),
             part: out.join(layout::part("Game.chd")),

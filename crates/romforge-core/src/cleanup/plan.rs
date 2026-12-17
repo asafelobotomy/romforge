@@ -19,7 +19,7 @@ mod native;
 mod originals;
 mod places;
 
-pub(crate) use native::TITLE_FOLDER_STAYS;
+pub(crate) use native::{TITLE_FOLDER_STAYS, WII_KEY};
 
 pub(super) fn plan_as(
     conn: &Connection,
@@ -29,9 +29,9 @@ pub(super) fn plan_as(
     how: How,
 ) -> Result<CleanupPlan, Error> {
     let s = settings::load(conn)?;
-    let convert = how == How::Convert;
-    let in_place = convert || s.in_place;
-    let (source, dest) = places::source_and_dest(&s, home, from, convert)?;
+    let (convert, unpack) = (how == How::Convert, how == How::Unpack);
+    let in_place = convert || unpack || s.in_place;
+    let (source, dest) = places::source_and_dest(&s, home, from, convert || unpack)?;
     let mut plan = CleanupPlan {
         dest: dest.clone(),
         keep_originals: s.keep_originals,
@@ -40,6 +40,8 @@ pub(super) fn plan_as(
     };
     let in_source = |p: &Path| source.contains(p);
     let games = home.map(Home::games);
+    // Whether the user has the Wii common key (never the key), read once.
+    let wii_key = std::cell::OnceCell::new();
     let mut path_of = conn.prepare("SELECT path FROM files WHERE file_id = ?1")?;
     let mut held_at = conn.prepare("SELECT path FROM files WHERE sha1 = ?1 AND size = ?2")?;
 
@@ -86,6 +88,9 @@ pub(super) fn plan_as(
         // Convert is for discs; in place, arcade sets and folder games stay
         // put (laid out by their sets), but a packed ScummVM game unpacks.
         if convert && (!system.is_disc_based || system.arcade || row.folder.is_some()) {
+            continue;
+        }
+        if unpack && !row.packed {
             continue;
         }
         if in_place && (system.arcade || (row.folder.is_some() && !row.packed)) {
@@ -137,6 +142,9 @@ pub(super) fn plan_as(
             )? {
                 Ok(None) => {}
                 Ok(Some(mut it)) => {
+                    if unpack {
+                        it.target = places::beside_archive(Path::new(place));
+                    }
                     if it.target.exists() {
                         plan.skipped.push((
                             row.title.clone(),
@@ -247,7 +255,11 @@ pub(super) fn plan_as(
         // A CHD only for a platform whose emulators read one (the systems
         // table lists `chd` then); else the format they do read, if any.
         let native = if disc {
-            match native::native(system, &parts) {
+            match native::native(
+                system,
+                &parts,
+                *wii_key.get_or_init(|| crate::keys::wii(home).common.is_some()),
+            ) {
                 Ok(n) => n,
                 Err(why) => {
                     plan.skipped.push((row.title.clone(), why));
@@ -319,25 +331,15 @@ pub(super) fn plan_as(
             _ => None,
         };
         let format = if set.is_some() { Format::Loose } else { format };
-        let (target, sidecar) = match (format, &set) {
-            (Format::Loose, Some(base)) => {
-                let ext = parts[0]
-                    .name
-                    .rsplit_once('.')
-                    .map_or(String::new(), |(_, e)| format!(".{}", e.to_ascii_lowercase()));
-                (dir.join(sanitize(base)).join(format!("{name}{ext}")), None)
-            }
-            (Format::Zip, _) => (dir.join(format!("{name}.zip")), None),
-            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci, _) if convert => {
-                (dir.join(format!("{name}.{native_ext}")), None)
-            }
-            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci, _) => {
-                (dir.join(format!("{name}.{native_ext}")), Some(dir.join(&name)))
-            }
-            // Convert writes the disc alone, no folder of art beside it.
-            _ if convert => (dir.join(format!("{name}.chd")), None),
-            _ => (dir.join(format!("{name}.chd")), Some(dir.join(&name))),
-        };
+        let (target, sidecar) = places::target(
+            format,
+            set.as_deref(),
+            parts.first().map_or("", |p| p.name.as_str()),
+            &dir,
+            &name,
+            &native_ext,
+            convert,
+        );
         if target.exists() || sidecar.as_ref().is_some_and(|d| d.exists()) {
             plan.skipped
                 .push((row.title.clone(), format!("{} already exists", target.display())));

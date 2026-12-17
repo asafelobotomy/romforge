@@ -104,7 +104,7 @@ pub enum Command {
     /// Repack identified games from the Source folder as one file each,
     /// named by the DAT, with art and details inside
     ///
-    /// Cartridges become zips, discs CHDs (GameCube RVZ, 3DS Z3DS, Wii U
+    /// Cartridges become zips, discs CHDs (GameCube and Wii RVZ, 3DS Z3DS, Wii U
     /// WUA, Switch NSZ/XCZ unpacked) with a sidecar folder, in the
     /// Library folder (else Source). Without "keep originals" the old files
     /// go to .romforge-trash next to them, for `cleanup undo`.
@@ -112,8 +112,8 @@ pub enum Command {
     Cleanup(CleanupCommand),
     /// Compress identified disc images where they are, under their own
     /// names: CHD, or the format the platform's emulators read (GameCube
-    /// RVZ, decrypted 3DS Z3DS, Wii U title folder WUA; a Switch NSZ/XCZ,
-    /// which no emulator reads, unpacked to NSP/XCI); the originals as
+    /// and Wii RVZ, decrypted 3DS Z3DS, Wii U title folder WUA; a Switch
+    /// NSZ/XCZ, which no emulator reads, unpacked to NSP/XCI); the originals as
     /// the cleanup setting says. Shows what it would do unless --apply
     Convert {
         /// Write it

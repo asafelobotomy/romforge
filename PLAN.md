@@ -2409,9 +2409,19 @@ through the BIOS page (milestone 20).
   folder with updates and DLC is left to the fork (each installs them
   into its NAND).
 
-## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24)
+## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24, Wii RVZ 2026-12-16)
 
 **Built:**
+- **RVZ for Wii** (part 1, 2026-12-16): `rvz/wii/` (layout, hashes,
+  writer), `rvz/read/wii.rs`, `keys.rs`. Partitions decrypted with the
+  user's Wii common key (`common-key.bin` or BootMii's `keys.bin` in
+  `Bios/`, or Dolphin's `Wii/keys.bin`), stored without hashes; the hash
+  tree is made again per 2 MiB and what differs on the disc kept as
+  exceptions. Reading back needs no key (`part_key`), so the scan now
+  verifies Wii RVZs too. Convert and Cleanup offer Wii `.iso` images,
+  also inside a zip or 7z (the gap that kept such a game from playing);
+  without the key they list it as waiting for one. Checked both ways
+  against nod 2.0.0-alpha.9 (MIT), not yet Dolphin or a real disc.
 - **Z3DS** (part 3): `z3ds/write.rs`, Azahar 2126.2's layout (header,
   metadata items, seekable zstd at level 3 in 256 KiB frames, 32 MiB for
   a CIA). Decrypted files only (`ident::z3ds_form`: NCCH NoCrypto, a CIA's
@@ -2460,9 +2470,12 @@ through the BIOS page (milestone 20).
   (the tests make their NSZs with it). Tested on made-up NCAs
   (`tests/cleanup_switch.rs`); not yet run on a real game.
 
-**Open:** Wii RVZ (the common key, decrypted partitions, hash
-exceptions); WUD / WUX → WUA (the disc key and
-common key).
+**Open:** WUD / WUX → WUA, *parked*
+(owner's choice 2026-12-16) until a WUD or WUX and Cemu keys exist to test
+with: no published spec covers a Wii U disc's partition table or content
+encryption (wiiubrew documents only the FST), and the tools that read
+them (wudecrypt, JWUDTool, wux-rs, Cemu) are AGPL, GPL or MPL; the Korean common key for Wii (no file name for it
+is read yet); checking a Wii RVZ with Dolphin and a real disc.
 
 **As decided:**
 
@@ -2579,8 +2592,8 @@ writing (CHD covers PSP and PS2).
 - GameTDB 3DS: cover, full cover, cartridge, by the product code's
   game code.
 
-**Open:** "Install into Azahar" (`-i`) for a CIA; Z3DS writing
-(milestone 23); a decrypted-dump DAT if one turns up.
+**Open:** "Install into Azahar" (`-i`) for a CIA; a decrypted-dump DAT
+if one turns up. (Z3DS writing was built with milestone 23.)
 
 **As decided:**
 
@@ -3082,7 +3095,10 @@ Saturn's cores don't share a name (Beetle's `.bkr`/`.bcr`, Yabause's
 and DeSmuME both write `<game>.srm` and neither reads the other's.
 Decided: DeSmuME (the second core) gets its own folder,
 `Saves/Nintendo DS/desmume/`, set at its start; melonDS keeps the system
-folder. To build, with a gather for DeSmuME saves already there. RTC
+folder. *(Built 2026-12-17: `launch/owned/saves/core_folder.rs`.)* While
+the system folder holds the game's save in DeSmuME's format (its
+`|-DESMUME SAVE-|` footer) and `desmume/` has none, DeSmuME keeps using
+it, so nothing is lost. RTC
 games on Game Boy (Pokémon Gold) add the clock differently per core: to
 see on real saves.
 
@@ -3192,10 +3208,23 @@ blocks with animated icons and Shift-JIS titles. GameCube: GCI folders
 and raw cards (read-only), banner, icon frames at their own speeds,
 comment. PSP and PS3: `PARAM.SFO` and `ICON0.PNG` (PS3 from RPCS3's tree,
 read-only). Wii: `banner.bin` in Dolphin's NAND (read-only). Each linked
-to its game by serial or game code only. **Not yet:** 4 to 8 and 10 to
-11 (Dreamcast VMUs, N64 and Saturn, the cartridge shelf, 3DS and Wii U,
-ScummVM, PS2, Xbox); PSP and PS3's `PIC1.PNG` background is read but not
-drawn (a path outside the art roots for PS3).
+to its game by serial or game code only. **Not yet:** 7, 8 and 11 (3DS
+and Wii U, ScummVM, Xbox); PSP and PS3's `PIC1.PNG` background is read
+but not drawn (a path outside the art roots for PS3).
+
+**Built 2026-12-17 (4, 5, 6 and 10):** Dreamcast (`saves/console/vmu.rs`):
+each 128 KiB VMU in `Saves/Dreamcast/`, its files with their animated
+icons (ARGB4444) and both descriptions. N64 (`n64.rs`): the notes of each
+`.mpk` and of the four Controller Paks in Mupen64Plus' packed `.srm`, in
+the N64's own characters (katakana shown as `·`), matched by game code.
+Saturn (`saturn.rs`): Beetle's `.bkr`/`.bcr` and the doubled-byte layout,
+each save's name, comment, language and date. PS2 (`ps2.rs`): our own
+reader of PCSX2's card files (with or without ECC, the indirect FAT), each
+save's `icon.sys` title and the Browser's background colours, exported as
+`.psu`; the rotating `.icn` models aren't drawn yet, and copying or
+deleting on a PS2 card isn't built. The cartridge systems' shelf (6) is the
+tab's **By game** view, which already shows each game's box art with its
+saves' sizes and dates. All read-only but the PS2 export.
 
 ### Stage 4: copy, delete, back up
 
@@ -3713,8 +3742,9 @@ found about 65 items; they are fixed one area per PR, worst first.
   archive is named by ScummVM's `--detect` on its engine's index and
   resource files alone, copied out to a scratch folder under staging and
   deleted after, asked once per archive (`scummvm/probe.rs`,
-  `list:scummvm-probed`). Open: a Wii game in an archive is
-  identified but Dolphin still can't play it from there (no Wii RVZ yet).
+  `list:scummvm-probed`). *(Fixed 2026-12-16:)* a Wii game in an archive,
+  identified but not playable from there, is now offered by Convert and
+  Cleanup as an RVZ (with the user's Wii common key, milestone 23).
 
 - *(Fixed 2026-12-16.)* **Fullscreen review: every theme, layout and
   Play.** Each built-in theme was tried in every layout and colour scheme
@@ -3728,8 +3758,15 @@ found about 65 items; they are fixed one area per PR, worst first.
   "Always run" box is "Don't ask again" in both modes. New built-in
   themes: High Contrast, Paperback and Arcade Night; Famicom, Mega Drive
   and Game Boy colour the bookshelf, and Game Boy's green tint reaches
-  the fanart and the shelves. Open: a ScummVM game still in its zip
-  can't play until Rename & Cleanup unpacks it, from the desktop only.
+  the fanart and the shelves.
+- Play on a ScummVM game still in its zip (2026-12-16, built): both modes
+  ask Unpack here (`cleanup::unpack_plan`, `How::Unpack`: in place, the
+  folder named as the archive), Unpack to cache (`cleanup/cached.rs`: a
+  copy marked with the archive's size and time, launched while it
+  matches) or Rename & Cleanup on that row (`app/src/unpack.js`).
+  Settings' `unpack_cache` (auto, keep, days + `unpack_cache_days`):
+  `cleanup::sweep_cache_in` at start and before each copy; launch touches
+  the copy's mark for "days".
 
 ## Later ideas (parked, do not build yet)
 
