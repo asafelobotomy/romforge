@@ -12,6 +12,7 @@
 mod art;
 mod cleanup;
 mod companion;
+mod dashboard;
 mod dats;
 mod db;
 mod emulators;
@@ -107,6 +108,15 @@ fn main() {
         let lib = db.read.lock().unwrap_or_else(|e| e.into_inner());
         themes::set_dir(&lib);
         music::set_dir(lib.settings().ok().and_then(|s| s.music_dir));
+        // The unpack cache's copies Settings says go (its own thread).
+        if let Ok(keep) = lib.settings().map(|s| s.unpack_cache_keep()) {
+            std::thread::spawn(move || {
+                let root = romforge_core::cleanup::cache_root();
+                if let Err(e) = romforge_core::cleanup::sweep_cache_in(&root, keep) {
+                    eprintln!("romforge: [ROMFORGE-009] unpack cache: {e}");
+                }
+            });
+        }
         ArtRoots(Arc::new(RwLock::new(ArtRoots::of(&lib))))
     };
     tauri::Builder::default()
@@ -234,7 +244,15 @@ fn main() {
             cleanup::cleanup_undo,
             cleanup::cleanup_batches,
             cleanup::trash_contents,
+            dashboard::dashboard,
+            dashboard::news_feeds,
+            dashboard::set_news_feeds,
+            dashboard::news,
+            dashboard::dashboard_layout,
+            dashboard::set_dashboard_layout,
             cleanup::empty_trash,
+            cleanup::scummvm_cached,
+            cleanup::scummvm_unpack,
             patch::patch_plan,
             patch::patch_apply,
             patch::patches_beside,
@@ -284,6 +302,7 @@ fn main() {
             firmware::firmware_import,
             firmware::firmware_undo,
             firmware::install_ps3_firmware,
+            emulators::install_cia,
             emulators::save_emulator_settings,
             emulators::user_emulators,
             emulators::add_emulator,
@@ -310,6 +329,11 @@ fn main() {
             saves::merge_states_plan,
             saves::merge_states,
             saves::undo_merge_states,
+            saves::console_saves,
+            saves::save_edit_plan,
+            saves::save_edit,
+            saves::undo_save_edit,
+            saves::export_save,
             emulators::restore_save,
             emulators::undo_restore_save,
             emulators::emulator_cores,

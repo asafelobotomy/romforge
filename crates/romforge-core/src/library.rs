@@ -2,7 +2,9 @@
 
 mod always_run;
 mod art;
+mod cia;
 mod contents;
+mod dashboard;
 mod dat_import;
 mod dat_lists;
 mod dat_prune;
@@ -21,6 +23,7 @@ mod overview;
 mod oysterav;
 mod patching;
 mod reset;
+mod save_console;
 mod save_list;
 mod save_page;
 mod saves;

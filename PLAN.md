@@ -151,10 +151,12 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
    links). Requests are 2 s apart; 429/503 answers are retried after
    Retry-After up to 30 s, beyond that the run stops asking and reports the
    wait. Platform items are in the `wikidata` column of
-   `systems/table.rs`, each checked against Wikidata; still missing: Lynx,
-   TurboGrafx-CD, Neo Geo Pocket, 3DO, Neo Geo CD, PC-FX, CD-i, CD32,
-   ColecoVision, Intellivision, Vectrex, PC-98, X68000, Atari 5200, MSX2,
-   Amstrad CPC. Keyed art sources *(built, not yet tried with real keys)*:
+   `systems/table.rs`, each checked against Wikidata (labels and game
+   counts, 2026-12-16): every system has one but the three arcade ones,
+   Pocket Challenge V2 and Amiga CD. Where Wikidata files games under a
+   model of its own, that item is listed too: Neo Geo Pocket Color,
+   WonderSwan Color, Apple II and IIGS, DSi, New 3DS, Famicom, Neo Geo
+   MVS and AES, Amiga 1200. Keyed art sources *(built, not yet tried with real keys)*:
    ScreenScraper (by ROM hashes: 2D/3D box, wheel logo, fanart, title,
    screenshot), then SteamGridDB (exact title: grid, hero, logo, icon), then
    IGDB (exact title + platform: cover, artwork, screenshot), each filling
@@ -900,8 +902,10 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     arguments; `romforge-cli dat mame` and "Read MAME's list". The real
     MAME 0.289 list imports in 10 s (43,050 games, 370,102 ROMs, 1,402
     disks; 70 MB of database); MAME 2003-Plus 4,874 games, FBNeo 8,451.
-    **Open:** RetroArch can't start a clone of a merged set (it has no
-    zip of its own; MAME can).
+    *(Fixed 2026-12-16:)* RetroArch couldn't start a clone of a merged
+    set (it has no zip of its own; MAME can): the core now gets
+    `<clone>.zip` beside the parent's, a path that need not exist
+    (`launch/merged.rs`). Not yet tried with the real cores.
     *(Fixed 2026-12-07:)* a set two arcade systems' DATs verify was
     imported into both systems' folders; now once, into the system
     Settings `arcade_first` names (else the table's order), the other
@@ -2176,12 +2180,16 @@ with and once without hashes) showed it as many lines, one accepted and
 the rest wrong: repeats are now one file; (3) where two dropped files were
 both accepted at one place, the first read won (`CM32LN_CONTROL.ROM` over
 the real `CM32L_CONTROL.ROM`): a file of the place's own name now does.
-Still open: a file whose name fits a hashless place and whose contents
-RetroBIOS knows only under another name (melonDS's `bios7.bin`, Flycast's
-`dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus GX's
-`bios_CD_U.bin`) stays name-only, since nothing in the list says the two
-names are one file; and the label "hash unknown" also covers a file whose
-hash is listed but differs.
+*(Fixed 2026-12-16.)* A file whose name fits a hashless place and whose
+contents RetroBIOS knows only under another name (melonDS's `bios7.bin`,
+Flycast's `dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus
+GX's `bios_CD_U.bin`) was name-only. Known hashes now also follow
+`aliases`, and a hashless file with a size takes, for a dump of its own
+name only, the hashes of other names at that size on its system, except
+names some profile lists beside it as another file and other regions'
+(`firmware/known.rs`). Not tried on the real list or pack yet: the cloud
+can't reach RetroBIOS. Still open: the label "hash unknown" also covers a
+file whose hash is listed but differs.
 
 *Second audit (2026-11-24, after 0.22.0).* The three fixes hold on the
 same pack (1172 accepted, MT32 one line, `CM32L_CONTROL.ROM` wins). Two
@@ -2334,7 +2342,36 @@ romforge, is never touched. Milestone 20 uses this to set BIOS paths.
   found on `PATH`, stay its only source. Every other emulator has an
   official Linux build.
 
-## Nintendo Switch (milestone 22; decided 2026-10-19, not built)
+## Nintendo Switch (milestone 22; decided 2026-10-19, built 2026-12-17)
+
+**Built** (read in each emulator's source on 2026-12-17; GUIDE has the
+detail):
+- Title IDs from an NSP's or XCI's ticket names (`ident/nx.rs`).
+- Play with **Eden**, **Citron**, **Ryujinx** (Ryubing 1.4.0's command
+  line, which Ryujinx's last build also takes) and **yuzu** (discontinued),
+  each in its RomForge data folder: the yuzu line by `XDG_*` (it has no
+  data-folder flag) and a written `qt-config.ini`, Ryujinx by `-r`. Your
+  own NAND is used where it is; Import setup copies your config and keys.
+  No emulator reads NSZ or XCZ, so Play refuses them and says so.
+- Keys and firmware on the BIOS page, told by their format (no hashes
+  exist for them): `prod.keys`/`title.keys` by their lines, whatever the
+  file is called; firmware as a folder or zip of 20 or more NCAs named by
+  content ID with a `.cnmt.nca`. Placed where each emulator's launch
+  links them in (yuzu line `keys/` and `nand/system/Contents/registered/`;
+  Ryujinx `system/` and `bis/system/Contents/registered/<id>.nca/00`,
+  checked in source), whatever RetroBIOS's list says; one firmware version
+  per folder, never mixed. RetroBIOS's `<firmware>.zip` entries (install
+  media) are not files and are left out.
+
+**Not possible:** GameTDB's Switch list has 5-character IDs (no title
+IDs) and no licence, so there is no Switch art or serial lookup by title
+ID. No free Switch DAT was found.
+
+**Open:** the firmware version on the BIOS page (title
+0100000000000809, encrypted: needs the user's keys); Ryujinx's own saves
+are numbered folders, so the Saves page doesn't show them yet.
+
+**Plan as decided:**
 
 Switch is a system already (`nsp`, `xci`, no DATs, no emulator). It gets
 launch, emulator settings (milestone 21) and its keys and firmware
@@ -2403,9 +2440,19 @@ through the BIOS page (milestone 20).
   folder with updates and DLC is left to the fork (each installs them
   into its NAND).
 
-## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24)
+## Native compression (milestone 23; decided 2026-10-19, parts built 2026-10-24, Wii RVZ 2026-12-16)
 
 **Built:**
+- **RVZ for Wii** (part 1, 2026-12-16): `rvz/wii/` (layout, hashes,
+  writer), `rvz/read/wii.rs`, `keys.rs`. Partitions decrypted with the
+  user's Wii common key (`common-key.bin` or BootMii's `keys.bin` in
+  `Bios/`, or Dolphin's `Wii/keys.bin`), stored without hashes; the hash
+  tree is made again per 2 MiB and what differs on the disc kept as
+  exceptions. Reading back needs no key (`part_key`), so the scan now
+  verifies Wii RVZs too. Convert and Cleanup offer Wii `.iso` images,
+  also inside a zip or 7z (the gap that kept such a game from playing);
+  without the key they list it as waiting for one. Checked both ways
+  against nod 2.0.0-alpha.9 (MIT), not yet Dolphin or a real disc.
 - **Z3DS** (part 3): `z3ds/write.rs`, Azahar 2126.2's layout (header,
   metadata items, seekable zstd at level 3 in 256 KiB frames, 32 MiB for
   a CIA). Decrypted files only (`ident::z3ds_form`: NCCH NoCrypto, a CIA's
@@ -2432,9 +2479,34 @@ through the BIOS page (milestone 20).
   advisories fail only on Tauri's unmaintained GTK 3 and zbus crates, as
   before (CI skips them).
 
-**Open:** Wii RVZ (the common key, decrypted partitions, hash
-exceptions); NSZ / XCZ (after milestone 22); WUD / WUX → WUA (the disc
-key and common key).
+- **NSZ / XCZ** (part 2, built 2026-12-16): `nx/` reads PFS0 and HFS0
+  (`pfs.rs`), the user's key files by their shape (`keys.rs`), an NCA's
+  header with `header_key` (`nca.rs`: AES-XTS with Nintendo's big-endian
+  tweak, `aes` 0.8 from RustCrypto, already in the tree through
+  `rarchive`; checked against IEEE 1619's first vector), and writes
+  nsz's NCZ (`ncz.rs`: the first 0x4000 bytes as they are, `NCZSECTN`
+  and its 0x40-byte sections with plain gaps filled in, then 1 MiB zstd
+  blocks in `NCZBLOCK` form, so a reader can seek). An NSP's program and
+  public-data NCAs become NCZs, the rest stays (`nsz.rs`); an XCI keeps
+  everything before its root HFS0, its partitions in order, `secure`
+  rebuilt the same way and the root's length and hash set in the card
+  header (`xcz.rs`). Every NCA a game would compress is checked first,
+  so a game is never half done; the read-back encrypts each NCZ again and
+  compares SHA-256 with the original NCA. **Then not offered** (owner's
+  choice, 2026-12-17): no Switch emulator opens NSZ, XCZ or NCZ (Eden
+  v0.2.1, Citron, yuzu, Ryujinx, Ryubing 1.4.0, read in their source), so
+  Convert never makes them and instead unpacks an NSZ or XCZ it finds
+  back to an NSP or XCI, which needs no keys (the NCZ holds its sections'
+  keys); each NCA must hash to its content ID. The writer stays in `nx/`
+  (the tests make their NSZs with it). Tested on made-up NCAs
+  (`tests/cleanup_switch.rs`); not yet run on a real game.
+
+**Open:** WUD / WUX → WUA, *parked*
+(owner's choice 2026-12-16) until a WUD or WUX and Cemu keys exist to test
+with: no published spec covers a Wii U disc's partition table or content
+encryption (wiiubrew documents only the FST), and the tools that read
+them (wudecrypt, JWUDTool, wux-rs, Cemu) are AGPL, GPL or MPL; the Korean common key for Wii (no file name for it
+is read yet); checking a Wii RVZ with Dolphin and a real disc.
 
 **As decided:**
 
@@ -2531,7 +2603,15 @@ writing (CHD covers PSP and PS2).
   romforge's config, `Bios/azahar/sysdata/` linked in, `[Data Storage]`
   custom NAND and SD card on the user's own Azahar/Citra/Lime3DS data,
   else `Saves/Nintendo 3DS/`; first start and update check off.
-- A CIA is refused by Play (Azahar has no CIA loader; it installs one).
+- A CIA is refused by Play until installed (Azahar has no CIA loader; it
+  installs one). *(Built 2026-12-16.)* **Install into Azahar** (`-i`,
+  `launch/cia.rs`, checked against Azahar 2126.2's `citra_qt.cpp` and
+  `am.cpp`): Azahar's installer run with romforge's config, so the title
+  lands on the SD card that config names; its exit code (`InstallStatus`
+  + 2) said in words; then Play on the CIA starts the installed content 0
+  (the TMD's title ID and content ID, `ident::cia_title`). In the CIA's
+  details and `emulator install-cia`. Tried with a stand-in Azahar only:
+  a real install is open (owner).
 - Encrypted games (added 2026-10-24): Azahar removed them (dc1ebb63,
   2025-02-27), so its discontinued predecessors come in under the
   exception above: Lime3DS 2119.1 (`lime3ds`, Flatpak
@@ -2551,8 +2631,9 @@ writing (CHD covers PSP and PS2).
 - GameTDB 3DS: cover, full cover, cartridge, by the product code's
   game code.
 
-**Open:** "Install into Azahar" (`-i`) for a CIA; Z3DS writing
-(milestone 23); a decrypted-dump DAT if one turns up.
+**Open:** a real Install into Azahar with a real CIA (owner); a
+decrypted-dump DAT if one turns up. (Z3DS writing was built with
+milestone 23.)
 
 **As decided:**
 
@@ -2784,6 +2865,23 @@ app `manual.rs`, `ManualTab`, `ManualReader`, `PageStrip`:
   Castlevania - Bloodlines (USA) found nothing. retrokit files it under
   its European parent, and libretro's No-Intro DATs carry no parent
   names (0 of the library's 1,087,131 games).
+- **Audit** (owner's request, 2026-12-16; tried in a dev preview with a
+  text PDF and a 75 dpi scan, the details pane at 1280x800 and 1920x1080,
+  light and dark): text could not be selected at all (the text layer's
+  spans lacked pdf.js's `z-index: 1`, so the selecting cover sat over
+  them); pages zoomed past the view were cut off on the left and top
+  (centred by flex, now by auto margins); scans were drawn blocky, since
+  pdf.js turns smoothing off for enlarged pictures (`smooth()` in
+  `ocr.js` keeps it on, high quality, for the page and for OCR); the
+  canvas is capped at 2^25 pixels, as pdf.js's viewer. A new page opens
+  at its top, and a redraw (the panel opened, a zoom) keeps the place.
+  The bar is grouped and its either-or choices segmented as the
+  library's views. Notes: the selection shows while its note is written,
+  the box takes focus (Escape, Ctrl+Enter), stays in view, and clips its
+  boxes to the page; a pin can be clicked in Area mode; deleting a mark
+  with a note asks; the collection keeps a note being edited when it
+  reloads and fits a narrow pane. The empty tab is centred as the other
+  tabs.
 - **Not yet:** the pop-out window, ScreenScraper manuals, reading ES-DE's
   and LaunchBox's manual folders in "Import my existing setup", Cleanup
   putting the manual in the archive's `romforge/` folder, pad control of
@@ -2888,8 +2986,11 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Wii U and Switch serials once they have header readers
-  (milestones 22 and 25); 3DS's came with milestone 24.
+- Switch serials: not possible (GameTDB's Switch list has no title IDs
+  and no licence, milestone 22); 3DS's came with milestone 24.
+  *(Wii U, 2026-12-16:)* a disc's header has no maker code and GameTDB
+  needs it: the serial list's one ID for the title fills it
+  (`artsources::wiiu_id`).
 
 **Maybe:**
 - RetroAchievements (free account and key, by hash);
@@ -2904,7 +3005,7 @@ sources (licences and keys checked against house rule 10).
 - The Cover Project, GameFAQs (no API, bots blocked);
 - GiantBomb (API unclear since its 2025 sale).
 
-## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu's backups 2026-12-16), stages 3 and 4 not built)
+## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu's backups 2026-12-16); stages 3 and 4 built for PS1, GameCube, PSP, PS3 and Wii 2026-12-17, the other views open)
 
 A **Saves** page in the sidebar, above DATs, with one tab per system
 that has saves. Each tab shows that system's in-game saves (SRAM, memory
@@ -3026,6 +3127,25 @@ check per system (still open; stage 2's list matches by file name, so it
 doesn't depend on it) and, where needed, a per-core folder for those
 systems only.
 
+*(Checked 2026-12-17, from the libretro forum's save-compatibility tests
+and the cores' save names.)* They agree, as one `.srm`, for NES (Mesen,
+FCEUmm, Nestopia), SNES (Snes9x, bsnes), Game Boy and Color (Gambatte,
+SameBoy; mGBA untested there), GBA (mGBA, VBA-M), Genesis and Master
+System (Genesis Plus GX, PicoDrive), N64 (Mupen64Plus-Next, ParaLLEl:
+the same packed file of EEPROM, four Controller Paks, SRAM and Flash) and
+PS1 (Beetle, SwanStation, PCSX ReARMed: card 1 as a raw 128 KiB `.srm`).
+Saturn's cores don't share a name (Beetle's `.bkr`/`.bcr`, Yabause's
+`.srm`), so they don't clash. **The Nintendo DS is the one clash:** melonDS
+and DeSmuME both write `<game>.srm` and neither reads the other's.
+Decided: DeSmuME (the second core) gets its own folder,
+`Saves/Nintendo DS/desmume/`, set at its start; melonDS keeps the system
+folder. *(Built 2026-12-17: `launch/owned/saves/core_folder.rs`.)* While
+the system folder holds the game's save in DeSmuME's format (its
+`|-DESMUME SAVE-|` footer) and `desmume/` has none, DeSmuME keeps using
+it, so nothing is lost. RTC
+games on Game Boy (Pokémon Gold) add the clock differently per core: to
+see on real saves.
+
 ### Stage 2: the index and a plain list
 
 **Built 2026-11-06 (41d5e0e):** `saves::index` and `Library::list_saves`
@@ -3124,6 +3244,33 @@ first:
 Each format is its own core module (rule 11), and each view its own
 small component.
 
+**Built 2026-12-17 (1 to 3 and 9):** `saves::console` (`ps1`, `gc` and
+`gc/raw`, `sfo`, `wii`, `pixels`, `text`), `Library::console_saves`, the
+tab's **Console view** (`ConsoleSaves.svelte`, `ConsoleCard.svelte`,
+`SaveIcon.svelte`) and `saves cards <system>`. PS1: our own parser, every
+card in `Saves/PlayStation/` (raw, and DexDrive/VGS read-only), 3 × 5
+blocks with animated icons and Shift-JIS titles. GameCube: GCI folders
+and raw cards (read-only), banner, icon frames at their own speeds,
+comment. PSP and PS3: `PARAM.SFO` and `ICON0.PNG` (PS3 from RPCS3's tree,
+read-only). Wii: `banner.bin` in Dolphin's NAND (read-only). Each linked
+to its game by serial or game code only. **Not yet:** 7, 8 and 11 (3DS
+and Wii U, ScummVM, Xbox); PSP and PS3's `PIC1.PNG` background is read
+but not drawn (a path outside the art roots for PS3).
+
+**Built 2026-12-17 (4, 5, 6 and 10):** Dreamcast (`saves/console/vmu.rs`):
+each 128 KiB VMU in `Saves/Dreamcast/`, its files with their animated
+icons (ARGB4444) and both descriptions. N64 (`n64.rs`): the notes of each
+`.mpk` and of the four Controller Paks in Mupen64Plus' packed `.srm`, in
+the N64's own characters (katakana shown as `·`), matched by game code.
+Saturn (`saturn.rs`): Beetle's `.bkr`/`.bcr` and the doubled-byte layout,
+each save's name, comment, language and date. PS2 (`ps2.rs`): our own
+reader of PCSX2's card files (with or without ECC, the indirect FAT), each
+save's `icon.sys` title and the Browser's background colours, exported as
+`.psu`; the rotating `.icn` models aren't drawn yet, and copying or
+deleting on a PS2 card isn't built. The cartridge systems' shelf (6) is the
+tab's **By game** view, which already shows each game's box art with its
+saves' sizes and dates. All read-only but the PS2 export.
+
 ### Stage 4: copy, delete, back up
 
 The PS1 screen's Copy, Copy All and Delete, and the same for the other
@@ -3134,13 +3281,32 @@ trash, a card rewritten only after the new one reads back right, and
 never while its emulator is running. Save sync (Launcher stage 4)
 builds on the same index.
 
+**Built 2026-12-17:** `saves::edit` (plan, `prepare`, `export`) and
+`saves::edit::journal` (`save_edits`, migration 56; its paths heal with
+the folder), the console view's Copy to, Delete, Export, Import and Undo,
+and `saves copy|delete|import|export|undo-edit`. PS1: copy between raw
+cards (refused, as the BIOS refuses, when the name is on the target),
+delete (blocks marked deleted, 0xA1 to 0xA3, as the BIOS does), `.mcs`
+out and in. GameCube: a GCI between region folders or out of a raw
+card, delete to the trash, `.gci` out and in (refused when the folder has
+that game's save of that name). PSP: delete a folder, export as a zip.
+PS3 and Wii: export only (their trees are the emulators'). Refused while
+any emulator of the system runs (RetroArch when a core plays it). **Not
+yet:** writing into a raw GameCube card, importing a zip into PSP.
+
 **Open:**
 - Whether Dolphin's whole NAND or only its `title/` folder goes in
   `Saves/Wii/` (the NAND also holds the Wii Menu).
-- Per-game memory cards: DuckStation's per-title cards are its default;
-  PCSX2's folder cards would make PS2 saves browsable one game at a
-  time, but change how existing cards load.
-- Which of `psxmem` and `ps2mc` to use or to write ourselves.
+- *(Decided 2026-12-17.)* Per-game memory cards: DuckStation keeps its
+  per-title cards (its default); the PS1 view shows every card in
+  `Saves/PlayStation/`, shared or per game. PCSX2 keeps its file cards
+  (`Mcd001.ps2`): folder cards would change how existing cards load, and
+  the PS2 view will read the card files itself.
+- *(Decided 2026-12-17.)* Our own parsers: PS1 is built
+  (`saves/console/ps1.rs`; the directory is a few fixed frames, and
+  `psxmem` adds nothing). `ps2mc` is too new and little used (one
+  release, no repository): the PS2 card's file system and `icon.sys`
+  get our own module too, from the ps2mc and ps2icon descriptions.
 - *(Decided 2026-11-03.)* Dolphin's NAND stays where it is, and only its
   `title/<high>/<low>/data/` save folders are backed up (already so, in
   `launch/owned/save_trees.rs`); the Wii Menu's own files are never copied.
@@ -3198,10 +3364,18 @@ Still open:
 - *(Done 2026-11-19.)* **`uqctl integrations check uq/` in CI** now
   builds uqctl from the uQ tag v0.3.14 (it ran from a bare commit until
   the tag existed) and the check is clean.
-- **The AppImage** has no provider: a launcher provider needs an installed
-  service file, which an AppImage can't add.
-- **Games the provider starts** run in the bus's own cgroup rather than a
-  scope of their own (romforge runs no `systemd-run`, house rule 7).
+- *(Built 2026-12-16.)* **The AppImage** carries the provider as a kit
+  (the binary, its libraries and loader) that Settings → uQ search copies
+  into the user's data folder with a service file of the user's own;
+  started by the bus through the kit's loader, so it runs on an older
+  glibc, with `--app=` the AppImage for the ring. CI starts the copy on
+  Ubuntu through the bus. Not yet tried on a real uQ desktop.
+- *(Built 2026-12-16.)* **Games the provider starts** get a scope of their
+  own, `app-romforge-<app id>-<pid>.scope` in `app.slice`, asked of
+  systemd over D-Bus (`StartTransientUnit`, no `systemd-run`), named so
+  uqd reads the app id; uQ's provider guide now says so (uQ PR). Tested
+  against a stand-in systemd only; to check with `systemd-cgls` on a real
+  session.
   *(Built 2026-11-19.)* They have the hotkeys and the radial menu too: the
   provider reads the pad and does the chords with the core's `Watcher`
   (the app uses the same one), and draws the ring by running the app as
@@ -3335,9 +3509,11 @@ format), checked against the DAT before the RAR goes to the trash.
 Fixtures in `fixtures/rar/` were made once with RARLAB's `rar` 7.23
 (RAR 5) and 6.24 (RAR 4, which 7.x no longer writes).
 
-**Open:** a volume set is stamped by its first volume only, so a changed
-later volume alone isn't read again until `--rehash`. BIOS import
-(`firmware/walk.rs`) doesn't open RARs yet.
+*(Fixed 2026-12-16.)* A volume set is stamped by all its volumes, so a
+changed later volume reads the set again (sets scanned before are read
+once more after the update). BIOS import (`firmware/walk.rs`) opens RARs
+and volume sets on disk, zips and 7z in them too; a RAR inside a zip is
+still a plain file.
 
 ## Code review follow-ups (2026-10-18)
 
@@ -3617,8 +3793,9 @@ found about 65 items; they are fixed one area per PR, worst first.
   archive is named by ScummVM's `--detect` on its engine's index and
   resource files alone, copied out to a scratch folder under staging and
   deleted after, asked once per archive (`scummvm/probe.rs`,
-  `list:scummvm-probed`). Open: a Wii game in an archive is
-  identified but Dolphin still can't play it from there (no Wii RVZ yet).
+  `list:scummvm-probed`). *(Fixed 2026-12-16:)* a Wii game in an archive,
+  identified but not playable from there, is now offered by Convert and
+  Cleanup as an RVZ (with the user's Wii common key, milestone 23).
 
 - *(Fixed 2026-12-16.)* **Fullscreen review: every theme, layout and
   Play.** Each built-in theme was tried in every layout and colour scheme
@@ -3632,8 +3809,26 @@ found about 65 items; they are fixed one area per PR, worst first.
   "Always run" box is "Don't ask again" in both modes. New built-in
   themes: High Contrast, Paperback and Arcade Night; Famicom, Mega Drive
   and Game Boy colour the bookshelf, and Game Boy's green tint reaches
-  the fanart and the shelves. Open: a ScummVM game still in its zip
-  can't play until Rename & Cleanup unpacks it, from the desktop only.
+  the fanart and the shelves.
+- Play on a ScummVM game still in its zip (2026-12-16, built): both modes
+  ask Unpack here (`cleanup::unpack_plan`, `How::Unpack`: in place, the
+  folder named as the archive), Unpack to cache (`cleanup/cached.rs`: a
+  copy marked with the archive's size and time, launched while it
+  matches) or Rename & Cleanup on that row (`app/src/unpack.js`).
+  Settings' `unpack_cache` (auto, keep, days + `unpack_cache_days`):
+  `cleanup::sweep_cache_in` at start and before each copy; launch touches
+  the copy's mark for "days".
+
+## Dashboard (2026-12-17, built)
+
+Asked for by the owner: a visual breakdown of the library (games,
+platforms with and without their BIOS, saves, storage, games left to
+convert) and a card of trusted, popular retro gaming news by RSS. Built
+as the app's Dashboard screen and `dashboard` / `news` in the CLI; detail
+in GUIDE.md ("Dashboard"). Still open: not yet run against the owner's
+own library or the live feeds from their machine (the cloud container
+can't reach the sites); feeds of the owner's own choosing (only the
+checked list for now).
 
 ## Later ideas (parked, do not build yet)
 

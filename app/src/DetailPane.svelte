@@ -17,6 +17,22 @@
     if (paths.length) ui.biosPaths = paths;
   }
 
+  // A 3DS CIA: Azahar's own installer, then Play starts the installed game.
+  let installing = $state(false);
+  async function installCia(row) {
+    installing = true;
+    note = `Installing ${displayTitle(row)} into Azahar…`;
+    try {
+      const done = await invoke("install_cia", { rowId: row.id });
+      note = done.app ? `Installed ${displayTitle(row)} into Azahar: Play now starts it.` : `Installed ${displayTitle(row)} into Azahar.`;
+    } catch (e) {
+      note = "";
+      error = String(e);
+    } finally {
+      installing = false;
+    }
+  }
+
   // Details of the picked game: its name, status and what can be done
   // with it, over its tabs.
   let { row, detail, lib, busy, listSort, showEmpty, regionFlags = true, open, forget, applyPatchRow, patcher, artPicker, note = $bindable(""), error = $bindable() } = $props();
@@ -52,7 +68,10 @@
           <span class="hint">{row.bios} for {row.system_name}, by its hash in RetroBIOS's list</span>
           <button class="link" onclick={() => toBios(row)} disabled={!!busy} title="Put it where this platform's emulators find it (a plan first; your file isn't moved unless Settings says so)">Import to BIOS…</button>
         {/if}
-        {#if row.packed}<span class="hint" title="ScummVM can't play a game from an archive">Still zipped: Rename &amp; Cleanup unpacks it into a folder to play</span>{/if}
+        {#if detail.cia}
+          <button class="link" onclick={() => installCia(row)} disabled={!!busy || installing} title="Runs Azahar's own installer on this CIA, with romforge's Azahar setup (your own SD card when romforge points at it); Play then starts the installed game">Install into Azahar</button>
+        {/if}
+        {#if row.packed}<span class="hint" title="ScummVM can't play a game from an archive">Still in its archive: Play offers to unpack it</span>{/if}
         {#if row.likely_system}<span class="hint" title="By its file extension only: Search can name it">Looks like {row.likely_system}</span>{/if}
         {#if row.status === "missing"}<span class="hint">You have only versions of it{detail.patches?.length ? ` (${detail.patches.length} patch${detail.patches.length > 1 ? "es" : ""} found for it)` : ""}</span>{/if}
         {#if detail.patched}<span class="badge" title="romforge made it from {detail.patched.patch} ({detail.patched.kind}) on {detail.patched.created_at}">patched from {detail.patched.patch}</span>{/if}

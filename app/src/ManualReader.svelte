@@ -194,6 +194,34 @@
     return left + 1 <= pages ? [left, left + 1] : [left];
   });
 
+  // A new page starts at its top; the same page drawn at a new size (the
+  // panel opened, a zoom) keeps the part being read in view.
+  let viewEl = $state(null);
+  let sheetsEl = $state(null);
+  let at = [0.5, 0];
+  const first = $derived(shown[0]);
+  $effect(() => {
+    first;
+    if (!viewEl) return;
+    viewEl.scrollTop = 0;
+    at = [0.5, 0];
+  });
+  function scrolled() {
+    const v = viewEl;
+    at = [v.scrollWidth > v.clientWidth ? (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth : 0.5, v.scrollHeight > v.clientHeight ? v.scrollTop / v.scrollHeight : 0];
+  }
+  $effect(() => {
+    if (!sheetsEl) return;
+    const keep = new ResizeObserver(() => {
+      const v = viewEl;
+      const [x, y] = at;
+      v.scrollLeft = x * v.scrollWidth - v.clientWidth / 2;
+      v.scrollTop = y * v.scrollHeight;
+    });
+    keep.observe(sheetsEl);
+    return () => keep.disconnect();
+  });
+
   function go(n) {
     page = Math.min(Math.max(1, Math.round(Number(n)) || 1), pages);
     onpage?.(page);
@@ -202,7 +230,7 @@
   const prev = () => go(spread ? (shown[0] === 2 ? 1 : shown[0] - 2) : page - 1);
 
   function keys(e) {
-    if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+    if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(e.target.tagName)) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") next();
     else if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
     else if (e.key === "Home") go(1);
@@ -218,46 +246,58 @@
 
 <div class="reader">
   <div class="rbar">
-    <button onclick={prev} disabled={!doc || page <= 1} title="Previous page (←, Page Up)">◀</button>
-    <input class="pageno" type="number" min="1" max={pages || 1} bind:value={typed} onchange={() => go(typed)} aria-label="Page" title="Go to a page" />
-    <span class="of">/ {pages || "…"}</span>
-    <button onclick={next} disabled={!doc || Math.max(...shown) >= pages} title="Next page (→, Page Down)">▶</button>
-    <span class="sep"></span>
-    <button class:on={!spread} onclick={() => (spread = false)} title="One page at a time">Page</button>
-    <button class:on={spread} onclick={() => (spread = true)} title="Two pages side by side, as the printed manual">Spread</button>
-    <button class:on={fit === "width"} onclick={() => ((fit = "width"), (zoom = 1))} title="Fit to the width">Width</button>
-    <button class:on={fit === "page"} onclick={() => ((fit = "page"), (zoom = 1))} title="Fit the whole page">Whole</button>
-    <button onclick={() => (zoom = Math.max(0.5, zoom - 0.25))} title="Zoom out">−</button>
-    <span class="of">{Math.round(zoom * 100)}%</span>
-    <button onclick={() => (zoom = Math.min(4, zoom + 0.25))} title="Zoom in">+</button>
-    <span class="sep"></span>
-    <input class="find" type="search" bind:value={query} placeholder="Search the manual" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the manual" />
-    {#if search?.hits?.length}
-      <button onclick={() => nextHit(-1)} title="Previous page with a match">↑</button>
-      <button onclick={() => nextHit(1)} title="Next page with a match">↓</button>
-    {/if}
-    <span class="sep"></span>
+    <span class="grp">
+      <button onclick={prev} disabled={!doc || page <= 1} title="Previous page (←, Page Up)" aria-label="Previous page">◀</button>
+      <input class="pageno" type="number" min="1" max={pages || 1} bind:value={typed} onchange={() => go(typed)} aria-label="Page" title="Go to a page" />
+      <span class="of">/ {pages || "…"}</span>
+      <button onclick={next} disabled={!doc || Math.max(...shown) >= pages} title="Next page (→, Page Down)" aria-label="Next page">▶</button>
+    </span>
+    <span class="seg" role="group" aria-label="Pages shown">
+      <button class:active={!spread} aria-pressed={!spread} onclick={() => (spread = false)} title="One page at a time">Page</button>
+      <button class:active={spread} aria-pressed={spread} onclick={() => (spread = true)} title="Two pages side by side, as the printed manual">Spread</button>
+    </span>
+    <span class="seg" role="group" aria-label="Fit">
+      <button class:active={fit === "width"} aria-pressed={fit === "width"} onclick={() => ((fit = "width"), (zoom = 1))} title="Fit to the width">Width</button>
+      <button class:active={fit === "page"} aria-pressed={fit === "page"} onclick={() => ((fit = "page"), (zoom = 1))} title="Fit the whole page">Whole</button>
+    </span>
+    <span class="seg" role="group" aria-label="Zoom">
+      <button onclick={() => (zoom = Math.max(0.5, zoom - 0.25))} disabled={zoom <= 0.5} title="Zoom out" aria-label="Zoom out">−</button>
+      <span class="pct">{Math.round(zoom * 100)}%</span>
+      <button onclick={() => (zoom = Math.min(4, zoom + 0.25))} disabled={zoom >= 4} title="Zoom in" aria-label="Zoom in">+</button>
+    </span>
+    <span class="grp find">
+      <input type="search" bind:value={query} placeholder="Search the manual" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the manual" />
+      {#if search?.hits?.length}
+        <button onclick={() => nextHit(-1)} title="Previous page with a match" aria-label="Previous page with a match">↑</button>
+        <button onclick={() => nextHit(1)} title="Next page with a match" aria-label="Next page with a match">↓</button>
+      {/if}
+    </span>
     {#if rowId}
-      <button class:on={mode === "select"} onclick={() => (mode = "select")} title="Select text to highlight it">Text</button>
-      <button class:on={mode === "area"} onclick={() => (mode = "area")} title="Drag a box over a picture or part of a page to add a note">Area</button>
-      <button class:on={side} onclick={() => (side = !side)} title="Your highlights and notes, and search results">Collection</button>
+      <span class="seg" role="group" aria-label="What a drag on the page does">
+        <button class:active={mode === "select"} aria-pressed={mode === "select"} onclick={() => (mode = "select")} title="Select text to highlight it">Text</button>
+        <button class:active={mode === "area"} aria-pressed={mode === "area"} onclick={() => (mode = "area")} title="Drag a box over a picture or part of a page to add a note">Area</button>
+      </span>
       {#if scanShown || ocrLang}
-        <span class="sep"></span>
-        <select bind:value={ocrPick} disabled={!!ocrLang} aria-label="OCR language" title="The language the scan is in">
-          {#each langs.length ? langs : [{ code: ocrPick, name: ocrPick }] as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
-        </select>
-        <button class:on={!!ocrLang} onclick={toggleOcr} title="This page is a scan: read its text (OCR) so it can be selected, highlighted and searched">OCR</button>
+        <span class="grp">
+          <select bind:value={ocrPick} disabled={!!ocrLang} aria-label="OCR language" title="The language the scan is in">
+            {#each langs.length ? langs : [{ code: ocrPick, name: ocrPick }] as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+          </select>
+          <button class:on={!!ocrLang} aria-pressed={!!ocrLang} onclick={toggleOcr} title="This page is a scan: read its text (OCR) so it can be selected, highlighted and searched">OCR</button>
+        </span>
       {/if}
     {/if}
-    <button class:on={strip} onclick={() => (strip = !strip)} title="Show or hide the page thumbnails">Pages</button>
+    <span class="grp">
+      {#if rowId}<button class:on={side} aria-pressed={side} onclick={() => (side = !side)} title="Your highlights and notes, and search results">Collection{marks.length ? ` (${marks.length})` : ""}</button>{/if}
+      <button class:on={strip} aria-pressed={strip} onclick={() => (strip = !strip)} title="Show or hide the page thumbnails">Pages</button>
+    </span>
   </div>
   {#if problem}
     <p class="hint">{problem}</p>
   {:else}
     <div class="body">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="view" bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label="Manual" onkeydown={keys}>
-        <div class="sheets" class:fitpage={fit === "page"}>
+      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label="Manual" onkeydown={keys}>
+        <div class="sheets" bind:this={sheetsEl} class:fitpage={fit === "page"}>
           {#if doc && width}
             {#each shown as n (n)}
               <PageView {doc} {n} {roomW} roomH={height} {fit} {zoom} {mode} {color} {query} {rowId} {ocrLang} onscan={(k, s) => (scans[k] = s)} onerror={fail} marks={marks.filter((m) => m.page === n)} onmark={addMark} onopen={openMark} />
@@ -275,18 +315,32 @@
 
 <style>
   .reader { display: flex; flex-direction: column; min-height: 0; height: 100%; }
-  .rbar { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; padding: 0.3rem 0; }
+  /* The bar wraps between groups, never inside one. Choices of one are
+     segmented, as the library's views (ViewSwitch); toggles light up. */
+  .rbar { display: flex; align-items: center; gap: 0.35rem 0.6rem; flex-wrap: wrap; padding: 0.3rem 0; text-align: left; }
+  .grp { display: inline-flex; align-items: center; gap: 0.3rem; }
   .rbar button { padding: 0.15rem 0.55rem; }
   .rbar button.on { background: var(--accent-bg); border-color: var(--accent); }
+  .seg { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
+  .seg button { border: none; border-radius: 0; background: none; color: var(--muted); font-size: 0.85rem; }
+  .seg > * + * { border-left: 1px solid var(--line); }
+  .seg button:hover:not(:disabled) { color: var(--text); }
+  .seg button.active { background: var(--accent); color: var(--accent-text, #fff); }
+  .pct { display: inline-flex; align-items: center; justify-content: center; min-width: 3.2rem; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pageno { width: 3.6rem; text-align: center; }
-  .find { width: 11rem; }
-  .of { font-size: 0.85rem; color: var(--muted); }
-  .sep { width: 0.5rem; }
+  .find { flex: 1 1 9rem; min-width: 9rem; max-width: 16rem; }
+  .find input { flex: 1; min-width: 0; }
+  .of { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
   .body { flex: 1; display: flex; gap: 0.6rem; min-height: 16rem; }
   /* The vertical scrollbar's room kept, so the measured width doesn't change
      once a page is taller than the view (no sideways scrollbar then). */
   .view { flex: 1; min-width: 0; overflow: auto; scrollbar-gutter: stable; background: #0002; border-radius: var(--radius-control); outline: none; }
   .view:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-  .sheets { display: flex; justify-content: center; align-items: flex-start; gap: 12px; }
-  .sheets.fitpage { align-items: center; min-height: 100%; }
+  /* Centred by auto margins, not justify-content / align-items: those push
+     a page wider or taller than the view past its left or top edge, where
+     it can't be scrolled to. */
+  .sheets { display: flex; align-items: flex-start; gap: 12px; min-height: 100%; }
+  .sheets > :global(:first-child) { margin-left: auto; }
+  .sheets > :global(:last-child) { margin-right: auto; }
+  .sheets.fitpage > :global(*) { margin-block: auto; }
 </style>

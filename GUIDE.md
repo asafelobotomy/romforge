@@ -182,7 +182,9 @@ for romforge runs them.
   each wanted member handed over through a small channel (`rar.rs`); a
   solid archive's other members are decoded and dropped. A volume set
   (`Game.part1.rar`, or `Game.rar` with `.r00`) is read from its first
-  volume, the others passed over. An encrypted RAR, or a member the
+  volume, the others passed over; it is stamped by every volume (sizes
+  added, the latest time: `Stamp::of_set`), so a change to any of them
+  reads the set again on the next scan. An encrypted RAR, or a member the
   reader can't decode, is that file's error with the reason; a member
   that fails its checksum is an error, never a short member. Patches,
   ScummVM games and Cleanup's sources can be in a RAR too. Play on a
@@ -298,9 +300,11 @@ what the ones before it left; `enrich::fields` keeps the order):
    request at a time, which romforge keeps to. For GameCube, Wii, Wii U,
    DS and 3DS games, [GameTDB](https://www.gametdb.com), by the ID in the game's
    header: covers larger than libretro's, the whole cover, the 3D box and
-   the disc or cartridge label (3DS: no 3D box; Wii U: only from a WUA or
-   title folder, whose `meta.xml` gives the maker code GameTDB names files
-   by). Both are free, without a key, and come
+   the disc or cartridge label (3DS: no 3D box; Wii U: GameTDB names files by game code and
+   maker, `ARPE01`, which a WUA's or title folder's `meta.xml` gives; for a
+   disc, whose header has no maker, or a game with no header read, the
+   title's one ID in libretro's Wii U serial list, when it agrees with the
+   header's code). Both are free, without a key, and come
    before libretro's thumbnails.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
@@ -332,8 +336,8 @@ romforge-cli emulator add bsnes --system SNES --program bsnes --args "--fullscre
 
 RetroArch (on `PATH`, the Flatpak, or Steam's; below) with the system's first installed core,
 else a known standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP,
-Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, DOSBox Staging,
-DOSBox-X, ScummVM, MAME; `PATH` or Flatpak). A Flatpak emulator is given
+Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, Eden, Citron,
+Ryujinx, yuzu, DOSBox Staging, DOSBox-X, ScummVM, MAME; `PATH`, Flatpak or AppImage). A Flatpak emulator is given
 the game's folder for that run (`--filesystem`), since it may see only
 your home folder, and the RomForge folder too when romforge sets the
 emulator up from it (its config there) or passes it its BIOS folder
@@ -373,11 +377,25 @@ Emulators you add come first. A ROM in a zip/7z goes to RetroArch as the
 archive; standalone emulators only get archives if they read them
 (`--archives`), since romforge never extracts. A disc starts from its sheet.
 A 3DS CIA (`.cia`, `.zcia`) is an installer: the 3DS emulators install it
-into their NAND (File → Install CIA) rather than starting it, so Play
-refuses one and says so; cartridge dumps (`.3ds`, `.cci`, `.cxi`,
-`.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
+onto their SD card rather than starting it. **Install into Azahar** (in a
+CIA's details, or `romforge-cli emulator install-cia <game or file>
+--apply`) runs Azahar's own installer (`-i <file>`) with romforge's Azahar
+setup, so the game goes onto the SD card romforge's Azahar uses (yours,
+when romforge points at your Azahar, Lime3DS or Citra data; else
+`Saves/Nintendo 3DS/sdmc/`). Azahar installs decrypted CIAs only; its
+exit code says why one failed (encrypted, invalid, unreadable). Play on
+the CIA then starts the installed program, found from the CIA's TMD (its
+title ID and content 0) at Azahar's own place for it
+(`sdmc/Nintendo 3DS/<0…>/<0…>/title/<high>/<low>/content/<id>.app`).
+Until then Play refuses the CIA and says to install it; an update or DLC
+CIA is installed but never started. A CIA inside an archive must be
+unpacked first. Cartridge dumps (`.3ds`, `.cci`, `.cxi`, `.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
 game folder, so Play says to install it from RPCS3's File menu. Azahar (current) plays decrypted games only, and is the
-only one that reads Z3DS (`.zcci`…). Encrypted dumps, the ones No-Intro's
+only one that reads Z3DS (`.zcci`…). No Switch emulator reads NSZ or XCZ
+(checked in Eden's, Citron's, yuzu's, Ryujinx's and Ryubing's source), so
+Play refuses them; an NSP or XCI starts with `-g <file>` in Eden, Citron
+and yuzu, and with `-r <its folder> --hide-updates <file>` in Ryujinx
+(Ryubing 1.4.0; Ryujinx's last build takes the same). Encrypted dumps, the ones No-Intro's
 DATs match, play in its discontinued predecessors, Lime3DS 2119.1 and
 Citra's last build, and in RetroArch's Citra core (libretro's, still
 built), with `aes_keys.txt` (and `boot9.bin`, `seeddb.bin` for some
@@ -417,6 +435,7 @@ romforge-cli emulator get-core snes9x                  # into RomForge/Emulators
 romforge-cli emulator remove-core snes9x --yes
 romforge-cli emulator install duckstation [--apply]    # from Flathub
 romforge-cli emulator install rpcs3 --appimage --apply  # its official AppImage
+romforge-cli emulator install-cia "Game (USA)" [--apply] # a 3DS CIA into Azahar
 romforge-cli emulator import-setup pcsx2 [--apply | --undo]
 romforge-cli emulator move-data rpcs3 [--apply | --undo]
 romforge-cli emulator set global renderer vulkan        # every emulator, in its own words
@@ -621,6 +640,11 @@ romforge-cli saves gather duckstation --apply   # moves them
 romforge-cli saves gather duckstation --undo    # puts them back
 ```
 
+On the Nintendo DS, melonDS and DeSmuME both name a save `<game>.srm` and
+can't read each other's, so DeSmuME saves in `Saves/Nintendo DS/desmume/`
+(melonDS keeps the system folder). A game whose DeSmuME save is already in
+the system folder keeps using it there.
+
 A DOS game in a folder starts with `Saves/DOS/<game>/` mounted over its
 folder as a DOSBox overlay: what the game writes lands there, and its own
 folder is never written.
@@ -678,6 +702,58 @@ matched) and a **States** tab (each slot, with the screenshot the
 emulator wrote beside it when there is one). A game's Details shows a
 **Saves** line ("1 save, 2 states, last 3 days ago") that opens its card.
 Copies in `backup/` aren't listed.
+
+Several systems also have their console's own view, the tab's **Console
+view** (the cards of games are **By game**), drawn from the save files
+themselves (titles, icons and banners are your data; the frame is
+romforge's, never the console maker's art):
+
+- **PlayStation:** every memory card in `Saves/PlayStation/` (raw
+  128 KiB `.mcd`, `.mcr`, `.srm`; DexDrive `.gme` and VGS `.vgs`/`.mem`
+  read-only), as the Memory Card screen's 15 blocks in a 3 × 5 grid, each
+  save's icon animated (1 to 3 frames, 16 colours) and its Shift-JIS
+  title (`saves/console/ps1.rs`, our own parser, not `psxmem`).
+- **GameCube:** each region folder of GCIs (`Saves/GameCube/USA/`) and
+  each raw card (`MemoryCardA.USA.raw`, read-only): banner, animated
+  icon, the two-line comment, blocks (`saves/console/gc.rs`, `gc/raw.rs`;
+  RGB5A3 and CI8 in `pixels.rs`).
+- **PSP and PS3:** the XMB's Saved Data list from each folder's
+  `PARAM.SFO` and `ICON0.PNG` (`saves/console/sfo.rs`); PSP's are
+  `Saves/PSP/`, PS3's are RPCS3's `savedata/` (read-only here).
+- **Wii:** Data Management's banners, from `banner.bin` in Dolphin's NAND
+  (`saves/console/wii.rs`; read-only here).
+- **PlayStation 2:** each PCSX2 card file (`Mcd001.ps2`, with or without
+  ECC), each save's `icon.sys` title on the Browser's background colours
+  (`saves/console/ps2.rs`); read-only, exported as `.psu`. The 3D icons
+  aren't drawn yet.
+- **Dreamcast:** each VMU (`vmu_save_A1.bin`), its files with their
+  animated icons and descriptions (`saves/console/vmu.rs`).
+- **N64 and Saturn:** text lists, as their managers were: the notes of
+  each Controller Pak (`.mpk`, and the four inside Mupen64Plus' `.srm`;
+  `n64.rs`), and each save in Saturn backup memory (`.bkr`, `.bcr`;
+  `saturn.rs`).
+
+A save is linked to its game only by its serial or game code, when one
+DAT title on the system has it (rule 8). There, **Copy to** another card
+(GCI folder), **Delete…**, **Export…** (`.mcs`, `.gci`, a zip of the
+folder), **Import into…** (`.mcs` onto a PS1 card, `.gci` into a folder)
+and **Undo** (`saves/edit.rs`): a plan first; only cards and folders in
+`Saves/` change, never while an emulator of the system runs; a PS1
+delete marks the save's blocks deleted, as the BIOS does; a card is
+written beside itself, read back and compared before it replaces the
+old one, which goes to the trash with anything deleted; each change is
+journaled (`save_edits`) for undo. A PS1 copy is refused, as the BIOS
+refuses it, when a save of the same name is on the target card; a GCI
+when the folder has the same game's save of that name.
+
+```bash
+romforge-cli saves cards PlayStation
+romforge-cli saves copy PlayStation ~/RomForge/Saves/PlayStation/a.mcd 0 ~/RomForge/Saves/PlayStation/b.mcd   # the plan; --apply
+romforge-cli saves delete GameCube ~/RomForge/Saves/GameCube/USA 01-GALE-SuperSmashBros.gci --apply
+romforge-cli saves export ~/RomForge/Saves/PlayStation/a.mcd 0 ~/ff7.mcs
+romforge-cli saves import PlayStation ~/ff7.mcs ~/RomForge/Saves/PlayStation/b.mcd --apply
+romforge-cli saves undo-edit PlayStation
+```
 
 ```bash
 romforge-cli home create ~        # creates ~/RomForge; an existing library moves in
@@ -779,8 +855,14 @@ list (MIT; only the list is fetched, never a BIOS file), against what is in
 for the others. A file is *accepted* when its size and SHA1 or MD5 are
 ones the emulator's code accepts; that says the emulator takes it, not
 that it is a verified dump. A file the emulator's profile lists with no
-hash borrows the hashes other profiles give a file of its name for the
-same system: a dump matching one is *accepted*, any other only *present*.
+hash borrows the hashes other profiles give a file of its name (or an
+alias of either) for the same system: a dump matching one is *accepted*,
+any other only *present*. With a size, it also borrows, for a dump of its
+own name only, the hashes other profiles give files of another name at
+that size for the same system (melonDS's `bios7.bin`, which DeSmuME knows
+as `biosnds7.rom`), except files some profile lists beside it as another
+file (a GBA BIOS, where an emulator loads both) and, for a regional file,
+those of other regions (`firmware/known.rs`, `FileReq::accepts_named`).
 A file a profile lists more than once (one entry per accepted version) is
 one line. Each system is a card with its platform icon: how many BIOS
 files its emulators load and in how many places, how many of those places
@@ -788,8 +870,8 @@ hold a file now, how many an import plan on screen would fill with a file
 matched by its hash, and how many emulators are ready. A card opens a
 dialog of every file: where it is now (at its place, or where the plan has
 it), where it goes, and how it matched (hash, or name only; `biosCards.js`).
-Drop folders, files, zips or 7z on the page (or `firmware
-import`): each file is matched by its contents and copied where every
+Drop folders, files, zips, 7z or RARs on the page (or `firmware
+import`; a RAR volume set is read from its first volume): each file is matched by its contents and copied where every
 emulator that wants it looks (where two dropped files are accepted at one
 place, the one of that place's name goes there); a file whose name fits but whose hash isn't
 known is placed only when you tick it (`--also NAME`; the page's **Select all**, overall
@@ -799,7 +881,20 @@ by you* on the page, never "accepted". Such a file is offered only where
 its own folders point when they name an emulator (`Cemu/keys.txt` for
 Cemu, not Azahar) or one of sibling folders (`GC/JAP/IPL.bin` for the
 `JAP` places, not `EUR` or `USA`; `firmware/fit.rs`), and never for a
-place a dropped file matched by its contents fills. A BIOS zip (MAME-style, `neogeo.zip`)
+place a dropped file matched by its contents fills. The Switch's keys and firmware have no hash to match (romforge keeps no
+key values or hashes), so they are told by their format (`firmware/switch.rs`)
+and shown as recognised: a `prod.keys` or `title.keys` by its lines (key
+names the emulators read; `<rights ID> = <key>`), whatever the file is
+called, and a firmware as a folder or zip of 20 or more NCAs named by
+their content ID, one a `.cnmt.nca`. They go where each emulator's launch
+links them in, whatever path RetroBIOS's list gives: the yuzu line's
+`keys/` and `nand/system/Contents/registered/`, Ryujinx's `system/` and
+`bis/system/Contents/registered/<id>.nca/00`. A firmware never goes into a
+folder holding another version, and a second version in one drop is
+skipped. The firmware folder (RetroBIOS's `type: directory` entry) counts
+as present when it holds files; RetroBIOS's `<firmware>.zip` entries, what
+you install from, are not files and are left out.
+A BIOS zip (MAME-style, `neogeo.zip`)
 is checked by its members, as RetroBIOS lists them by size and SHA1/MD5:
 *accepted* when it holds them all, *incomplete* (with what it lacks) when
 some; a dropped zip that holds them all is placed whole, whatever its name.
@@ -838,7 +933,16 @@ Lime3DS Citra's; XDG or Flatpak) so installed titles and saves stay where
 they are, else to `Saves/Nintendo 3DS/` (with `Bios/<emulator>/nand/…`
 linked in, never into yours); the Azahar and Citra cores' files
 (`Bios/RetroArch/Azahar/`, `Citra/`) linked into `Saves/Nintendo 3DS/`,
-where those cores keep their system folder; MAME's machines by `-rompath` (FM-7 and FM Towns need their
+where those cores keep their system folder; Eden, Citron and yuzu, which
+have no data-folder flag, by `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and
+`XDG_CACHE_HOME` set to their RomForge folder, with `Bios/<emulator>/keys/`
+linked in as their `keys/` and a `qt-config.ini` (asks nothing on start)
+whose NAND and SD card are your own of that emulator or an older one of
+its line (Eden reads Citron's and yuzu's) where they are, else
+`Saves/Nintendo Switch/` (with `Bios/<emulator>/nand/…`, the firmware,
+linked in, never into yours); Ryujinx by `-r`, its folder holding
+`Bios/ryujinx/` (`system/` keys, `bis/` firmware) linked in and its
+saves (`bis/user`) in `Saves/Nintendo Switch/Ryujinx/`; MAME's machines by `-rompath` (FM-7 and FM Towns need their
 machine's set, `fm7.zip`, `fmtowns.zip`, in `Bios/mame/`); ScummVM by
 `--extrapath`; DOSBox Staging's MT-32, Sound Canvas and SoundFont folders,
 and DOSBox-X's MT-32 folder, by their settings on the command line. An
@@ -937,9 +1041,19 @@ DOS and ScummVM games are folders of many files, so a folder is one game:
   A game still in the zip or 7z it came in is found by the list too (only
   the archive's index and the few bytes the MD5s cover are read, nothing is
   unpacked) and shows as one game, its files no longer listed as unknown.
-  ScummVM can't play from an archive, so it isn't playable until Rename &
-  Cleanup unpacks it into its folder (each file read back and checked, the
-  archive to the trash for undo; in place, beside the archive). ScummVM's
+  ScummVM can't play from an archive, so Play (desktop or fullscreen)
+  first asks how to unpack it: **Unpack here** (a folder beside the
+  archive, named as it is; journaled, the archive kept or trashed as
+  Rename & Cleanup's setting says, so Undo puts it back), **Unpack to
+  cache** (a copy under the cache's `scummvm/` folder, marked with the
+  archive's size and time; the archive stays, and Play starts the copy
+  until the archive changes) or **Rename & Cleanup** on that game alone
+  (into its folder, as the whole job does; each file read back and
+  checked, the archive to the trash for undo; in place, beside the
+  archive). Settings' **Unpack cache** says which copies go, checked when
+  romforge starts and before each new copy: automatically (the default)
+  a copy whose archive is gone or changed; never; or those, and any copy
+  not played for a number of days. ScummVM's
   own `--detect` only looks at folders, so a game of the engines its list
   leaves out is recognised by its engine's files, in a zip or 7z or a
   folder `--detect` hasn't named: SCUMM by its index file (`<id>.000`,
@@ -1020,7 +1134,11 @@ systems" names (`settings --arcade-first "MAME 2003-Plus"`, key
 2003-Plus, FBNeo): its rows are planned in that order, and once one has
 taken the set's own zip the other's row is covered by it
 (`cleanup/plan/arcade.rs`). Picking the other row in Import puts it there
-instead. Box art comes from libretro's MAME and FBNeo thumbnails, by
+instead. Play starts a set by its name: MAME with `-rompath` and the set,
+a RetroArch core with the set's zip. A clone in a merged set has no zip of
+its own, so the core is given `<set>.zip` beside its parent's, a file that
+need not exist: the MAME and FBNeo cores take the set's name from the path
+and find its ROMs in the parent's zip (`launch/merged.rs`). Box art comes from libretro's MAME and FBNeo thumbnails, by
 description; genre, year, players, manufacturer and the history from the
 Arcade Database at Enrich (see "Metadata and art").
 
@@ -1102,15 +1220,25 @@ a `romforge/` folder with the art and `<name>.romforge.md`; a CHD for discs
 same name next to it (a PSP `.iso` too, one sector per hunk, as PPSSPP
 1.17 and later read it). Disc platforms whose emulators don't read CHD get
 the compressed format they do read, written by romforge itself (no
-DolphinTool or Azahar needed): an **RVZ** for a GameCube image (zstd 5,
-128 KiB chunks, padding packed as its PRNG seeds, as Dolphin makes it),
+DolphinTool or Azahar needed): an **RVZ** for a GameCube or Wii image
+(zstd 5, 128 KiB chunks, padding packed as its PRNG seeds, as Dolphin
+makes it; a Wii image, also one inside a zip or 7z, only with your own
+Wii common key, see below),
 a **Z3DS** for a decrypted 3DS game (`.zcci`, `.zcxi`, `.zcia`,
 `.z3dsx`: zstd's seekable format, as Azahar makes it; an encrypted game
 stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which), an
+**NSP** for a Switch NSZ and an **XCI** for an XCZ: no Switch emulator
+reads nsz's formats (checked in Eden's, Citron's, yuzu's, Ryujinx's and
+Ryubing's source), so they are unpacked, never made. Each NCZ becomes its
+NCA again (`nx/ncz.rs`: decompressed and encrypted again with the
+section keys the NCZ itself holds, so no keys of yours are needed) and
+must hash to the content ID it is named by; the other files are copied,
+and an XCI keeps its card header and other partitions. An NSP or XCI
+stays as it is. Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1164,6 +1292,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
+| The library at a glance, retro news | `dashboard [--json]`, `news [--list \| --feeds IDS \| --refresh]` | Dashboard (its layout only in the app) |
 
 The app's Refresh rescans the folders Settings names; the CLI's `refresh`
 every folder ever scanned, which the app has as Advanced → "Every folder
@@ -1224,15 +1353,40 @@ The toolbar:
   (zip, or CHD for discs) and moved into RomForge (or the Library), or
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
-  their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS) or WUA
-  (Wii U title folders), never Wii or Xbox. It shows what it would do
+  their own names: CHD, or RVZ (GameCube, and Wii with your Wii common
+  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), and unpacks
+  Switch NSZ/XCZ to NSP/XCI, never Xbox. It
+  shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of
   Redump track files is named after the game, without its `(Track 1)`; a
   disc the DAT lists under two names gets one CHD and loses its original
   as usual.
-  `romforge-cli convert [--apply]`. A GameCube RVZ is also scanned as the
-  image it holds, so it verifies against Redump.
+  `romforge-cli convert [--apply]`. A GameCube or Wii RVZ is also
+  scanned as the image it holds, so it verifies against Redump (a Wii
+  one needs no key for that: the RVZ keeps each partition's title key).
+
+**Wii discs in RVZ.** A Wii partition only shrinks decrypted, so RVZ
+keeps it decrypted and without its hashes (Dolphin's
+`docs/WiaAndRvz.md`). To write one, romforge needs the Wii common key,
+and only from your own files: `common-key.bin` (16 bytes) or BootMii's
+`keys.bin` (its OTP's common key at 0x114) anywhere in `Bios/`, or the
+`Wii/keys.bin` Dolphin keeps from a NAND backup (`rvz/wii.rs`,
+`keys.rs`). romforge ships, downloads, links and derives no key and keeps
+no key or hash of one. A key is right only when the partition's first
+sector passes its own hash check; otherwise the game is reported and
+nothing is written. Decrypted bytes only exist in memory and inside the
+new RVZ. Each 64 sectors (2 MiB) are decrypted, their hash tree (H0, H1,
+H2) made again, and any 20 bytes on the disc that differ (a bad hash, a
+padding byte) kept as an exception, so the disc comes back byte for byte;
+reading back re-encrypts with the title key each `wia_part_t` holds. The
+layout follows Dolphin's and nod's: raw ranges around the partitions, each
+partition's header its own range, its data split at the FST's end rounded
+up to 2 MiB. Without the key, Convert lists the game as waiting for it. A
+Korean-key disc waits for that key (no file for it is read yet). Checked
+against nod (MIT), an independent RVZ reader and writer: nod reads
+romforge's Wii and GameCube RVZs back to the same image, and romforge
+reads nod's; not yet against Dolphin itself or a real disc.
 - **Search**, **Enrich**, **Settings** (in tabs: Folders, Rename &
   Cleanup, Display, Sources, Steam, Credits), **Emulator Settings** (see
   [Emulators](#emulator-settings-cores-and-installs)), **Play**. Play shows a splash
@@ -1536,6 +1690,67 @@ cd app && npm install && npm run tauri dev
 ```
 
 `npm run tauri build -- --no-bundle` builds `target/release/romforge-app`.
+
+### Dashboard
+
+**Dashboard**, at the top of the sidebar, is the library at a glance
+(`dashboard::Dashboard`, from `Library::dashboard`; `romforge-cli
+dashboard [--json]`), drawn like an old game's status screen in the
+colours of the theme picked for romforge (Settings → Display → Themes:
+the scheme's `--fs-*` variables become the desktop's, and the scoreboard
+takes the theme's darkest colour with the first of its colours that reads
+on it; the default theme following the system keeps the desktop's and
+uQ's colours). It only reads, and is counted again each time it opens.
+
+On top, the scoreboard (centred): games, platforms, unidentified files,
+saves and states, platforms missing a BIOS file, and the scanned files'
+size; a score opens its screen. Under it, **Retro news** as a ticker (see
+below). Then a grid of cards:
+
+- **Platforms**: games per platform, verified and the rest, or the space
+  each takes (all versions), as block bars in each maker's colour; a row
+  opens that platform.
+- **BIOS check** (`dashboard::bios_split`), a tile per platform: for the
+  emulator Play would use (the first installed), ✕ missing (the sidebar's
+  badge), ✓ in place (it needs files and has every required one), – none
+  needed, ? no emulator yet or can't tell (RetroBIOS has no profile).
+  Without a RomForge folder or RetroBIOS's list it says it isn't checked.
+- **Disk space**: the RomForge folder's folders and the cache, largest
+  first (`du::files_under`), and its drive as a 20-block meter.
+- **Save files**: the Saves page's tabs added up.
+- **Left to convert** (`dashboard::conversions`): Convert's own plan
+  counted by format (CD/DVD → CHD, RVZ, Z3DS, WUA) with the size of the
+  files now, and how many it would skip; "Plan Convert" opens that plan.
+- **New arrivals**: the newest games with their platform's badge.
+
+**Edit layout** adds and removes cards (and the news banner), moves them
+by dragging their title bar (the card follows the pointer, the others
+slide aside, a dashed outline shows where it will land, and the page
+scrolls near its edges), with ◀ ▶, or with the arrow keys on the ⠿
+handle, and resizes them from their
+corner or with their buttons, in whole columns and rows of a four-column
+grid (fewer columns in a narrow window). Each card has a least and most
+size (`dashboard::layout::CARDS`); the default layout fills the grid with
+no holes, and the grid packs densely so moved cards fill gaps where they
+fit. The layout is the setting `dashboard_layout` (JSON); Reset layout
+goes back to the default.
+
+Retro news (`news`): the newest headlines of a few retro gaming sites,
+from their own RSS or Atom feeds (`news::FEEDS`: Time Extension, Retro
+Dodo, RetroRGB, Retronauts and the Video Game History Foundation on by
+default; Retro Game Corps off, as it posts rarely). Each was checked to
+be posting in December 2026. The feeds are read only while the Dashboard
+is open, at most once an hour (↻ reads them sooner), and kept in
+the cache folder's `news/` with the pictures of the newest twelve; a feed
+that fails keeps its last headlines. Links and pictures off the site's
+own domain are dropped (pictures may also come from WordPress's
+`wp.com`), http links become https, and a headline opens in the browser.
+The banner scrolls the headlines past like a ticker, stops while the
+pointer or focus is on it, and stands still (scrolled by hand) for
+reduced motion.
+**Feeds** turns sites on and off (setting `news_feeds`; `romforge-cli
+news --list`, `--feeds ID,…`, `--refresh`); with none on, nothing is
+fetched.
 
 ## Fullscreen themes
 
@@ -1857,6 +2072,29 @@ characters or more.
   match get no rows; an id that isn't `g:`/`m:`/`f:`, is over 512 bytes,
   holds a control character or isn't an offered row is `InvalidArgs`, as
   is any other action. Nothing from the bus reaches a shell or a path.
+- Scope: the bus started the provider, so a game it starts would run in
+  the bus's cgroup (`dbus.service`). Right after the start it asks
+  systemd's user manager, on the same bus, for a scope of the game's own
+  (`StartTransientUnit` with its pid, `scope.rs`; no `systemd-run`):
+  `app-romforge-<app id>-<pid>.scope` in `app.slice`, the app id the
+  emulator's Flatpak id, else its name (`romforge_core::uq::scope`), the
+  name uQ reads an app from. A failed call is ROMFORGE-008 on stderr and
+  the game plays on where it was.
+
+**Without a package (the AppImage).** Settings → uQ search (and
+`romforge-cli uq-search add`) writes the provider as the user's own files
+(`romforge_core::uq::user_provider`): a copy in
+`~/.local/share/romforge/provider/`, `uq/launcher/romforge.provider` and
+`dbus-1/services/org.romforge.Provider.service` under the data folder,
+both marked as romforge's, never next to a package's. The AppImage carries
+the provider as a kit, `$APPDIR/romforge-provider/` (`app.conf`): the
+binary and `lib/`, every library it loads with the loader, from the build,
+so the copy runs on a glibc older than Arch's after the AppImage is gone.
+The service file starts the copy as `lib/ld-linux-x86-64.so.2
+--library-path lib romforge-provider --app=$APPIMAGE`; the library path
+is the provider's only, not its games'. The app brings the copy up to date
+when it starts if the AppImage's provider changed or the AppImage moved.
+The AppImage workflow starts the copy that way on Ubuntu, through the bus.
 
 **Hotkeys and the radial menu for those games.** The chords' logic is the
 core's `hotkeys::Watcher` (`hotkeys/watch.rs`): fed the pad's events and the
@@ -1870,7 +2108,8 @@ provider as `romforge-app --overlay=EMULATOR` (`app/src-tauri/src/companion.rs`)
 no main window, no library, only the overlay window and the commands it may
 call. It is sent the ring's events as one JSON `HotkeyEvent` per line on its
 standard input and quits when that closes, which the provider does when the
-game ends. The app is found as `$ROMFORGE_APP`, else `romforge-app` or
+game ends. The app is found as `--app=PATH` (the AppImage's service file
+names the AppImage), else `$ROMFORGE_APP`, else `romforge-app` or
 `romforge` beside the provider, else on `PATH`; without it the game and its
 chords work and only the ring is missing (said on stderr). Where there is
 no layer-shell the ring is a small (600 px) window in the middle of the

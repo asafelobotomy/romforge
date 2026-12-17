@@ -2,6 +2,7 @@
 
 pub mod always_run;
 pub mod cleanup;
+pub mod dashboard;
 pub mod dat;
 pub mod emulator_config;
 pub mod enrich;
@@ -14,6 +15,7 @@ pub mod organize;
 pub mod oysterav;
 pub mod patch;
 pub mod reset;
+pub mod save_cards;
 pub mod saves;
 pub mod scan;
 pub mod search;

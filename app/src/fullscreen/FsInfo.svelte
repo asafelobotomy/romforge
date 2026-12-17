@@ -68,7 +68,7 @@
       <p class="overview" data-fs-detail="overview">{f.description}</p>
       {#if mine?.field_sources?.description === "wikipedia"}<p class="credit" data-fs-detail="credit">From Wikipedia ({f.description_licence ?? "CC BY-SA 4.0"})</p>{/if}
     {/if}
-    {#if !game.can_play}<p class="note">{game.packed ? "Still zipped: Rename & Cleanup on the desktop unpacks it into a folder to play." : "Not playable yet."}</p>{/if}
+    {#if game.packed}<p class="note">Still in its archive: Play offers to unpack it.</p>{:else if !game.can_play}<p class="note">Not playable yet.</p>{/if}
   {/if}
 </aside>
 

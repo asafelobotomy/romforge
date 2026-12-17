@@ -61,4 +61,49 @@ pub enum SavesCommand {
         #[arg(long)]
         undo: bool,
     },
+    /// A system's saves as its console showed them: PS1 cards, GameCube
+    /// cards and GCI folders, PSP and PS3 Saved Data, Wii saves (read-only)
+    Cards { system: String },
+    /// Copy a save between a system's cards (shows the plan unless
+    /// --apply; the card it changes is rewritten, the old one kept in the
+    /// trash)
+    Copy {
+        system: String,
+        /// The card or GCI folder it is on (a raw GameCube card too)
+        from: std::path::PathBuf,
+        /// The save, as `saves cards` lists it (a PS1 save's first block,
+        /// a GCI's file name)
+        id: String,
+        /// The card or GCI folder it goes to (in Saves/)
+        to: std::path::PathBuf,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Delete a save from a card or folder in Saves/ (shows the plan unless
+    /// --apply; journaled, `saves undo-edit` takes it back)
+    Delete {
+        system: String,
+        card: std::path::PathBuf,
+        id: String,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Put a save file (`.mcs`, `.gci`) onto a card or into a GCI folder in
+    /// Saves/ (shows the plan unless --apply)
+    Import {
+        system: String,
+        file: std::path::PathBuf,
+        card: std::path::PathBuf,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Write one save to a file of its own: `.mcs` (PS1), `.gci`
+    /// (GameCube), a zip of its folder (PSP, PS3, Wii)
+    Export {
+        card: std::path::PathBuf,
+        id: String,
+        to: std::path::PathBuf,
+    },
+    /// Take back the last copy, delete or import on a system's saves
+    UndoEdit { system: String },
 }

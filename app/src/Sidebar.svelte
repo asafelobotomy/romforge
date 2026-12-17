@@ -4,9 +4,9 @@
   import { accents, loadAccents } from "./accents.svelte.js";
   import UiIcon from "./UiIcon.svelte";
 
-  // The platforms down the left (all games, each platform, the
-  // unidentified files), and the Saves, DATs, BIOS and Organize screens at
-  // the foot.
+  // The Dashboard on top, the platforms down the left (all games, each
+  // platform, the unidentified files), and the Saves, DATs, BIOS and
+  // Organize screens at the foot.
   // `icons`: system key -> file of its picture; one that fails to load
   // keeps its badge, also after the next load (no retry, no flicker).
   // `needs`: systems whose emulator lacks a required BIOS file.
@@ -17,6 +17,7 @@
 </script>
 
 <nav class="platforms" aria-label="Platforms">
+  <button class="plat small" class:active={view === "dashboard"} onclick={() => show("dashboard")}><UiIcon name="dashboard" size={22} /><span class="pname">Dashboard</span></button>
   <button class="plat" class:active={view === "library" && platform === "*"} onclick={() => { show("library"); platform = "*"; }}>
     <span class="icon all">{@html iconSvg("library")}</span><span class="pname">All games</span><span class="count">{games}</span>
   </button>

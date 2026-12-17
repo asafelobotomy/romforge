@@ -269,3 +269,12 @@ pub async fn set_game_settings(
 ) -> Res<romforge_core::emusettings::Values> {
     edit(&db, move |lib| lib.set_game_settings(&system, &title, &values)).await
 }
+
+/// Install a library row's 3DS CIA into Azahar.
+#[tauri::command]
+pub async fn install_cia(
+    db: tauri::State<'_, Db>,
+    row_id: String,
+) -> Res<romforge_core::launch::CiaInstalled> {
+    read_net(&db, move |lib| lib.install_cia_row(&row_id)).await
+}

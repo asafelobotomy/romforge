@@ -1,7 +1,9 @@
 //! Milestone 23: the compressed format a disc platform's emulators read
-//! when it isn't CHD: RVZ (GameCube, Dolphin), Z3DS (3DS, Azahar, decrypted
-//! games only), WUA (a Wii U title folder, Cemu). Decided from the files
-//! and their plain headers only.
+//! when it isn't CHD: RVZ (GameCube and Wii, Dolphin; a Wii disc only with
+//! the user's Wii common key, [`crate::keys`]), Z3DS (3DS, Azahar, decrypted
+//! games only), WUA (a Wii U title folder, Cemu). A Switch NSZ or XCZ,
+//! which no emulator reads, goes back to an NSP or XCI. Decided from the
+//! files and their plain headers only.
 
 use std::path::{Path, PathBuf};
 
@@ -28,6 +30,9 @@ pub(super) enum Native {
     Z3ds(String),
     /// A WUA of this title folder.
     Wua(PathBuf),
+    /// An NSZ or XCZ unpacked to an NSP or XCI.
+    Nsp,
+    Xci,
 }
 
 impl Native {
@@ -38,6 +43,8 @@ impl Native {
             Native::Rvz => (Some(Format::Rvz), "rvz".to_owned(), None),
             Native::Z3ds(e) => (Some(Format::Z3ds), e, None),
             Native::Wua(dir) => (Some(Format::Wua), "wua".to_owned(), Some(dir)),
+            Native::Nsp => (Some(Format::Nsp), "nsp".to_owned(), None),
+            Native::Xci => (Some(Format::Xci), "xci".to_owned(), None),
             Native::Chd => (None, String::new(), None),
         }
     }
@@ -48,8 +55,16 @@ fn ext(name: &str) -> String {
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase())
 }
 
+/// Why a Wii disc waits.
+pub(crate) const WII_KEY: &str = "waiting for the Wii common key: put common-key.bin or BootMii's keys.bin in the RomForge folder's Bios/ (Dolphin's Wii/keys.bin from a NAND backup is found too)";
+
 /// The format for `system`'s game made of `parts`, or why it stays.
-pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<Native, String> {
+/// `wii_key`: the user has the Wii common key.
+pub(super) fn native(
+    system: &crate::systems::System,
+    parts: &[Part],
+    wii_key: bool,
+) -> Result<Native, String> {
     if system.extensions.contains(&"chd") {
         return Ok(Native::Chd);
     }
@@ -61,9 +76,14 @@ pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<
     const GAMECUBE: &str = key!("GameCube");
     const N3DS: &str = key!("Nintendo 3DS");
     const WII_U: &str = key!("Wii U");
+    const WII: &str = key!("Wii");
+    const SWITCH: &str = key!("Nintendo Switch");
     match system.key {
         GAMECUBE if matches!(e.as_str(), "iso" | "gcm") => Ok(Native::Rvz),
-        GAMECUBE if e == "rvz" => Err("it is an RVZ already".into()),
+        // Its partitions only shrink decrypted (PLAN, milestone 23).
+        WII if e == "iso" && wii_key => Ok(Native::Rvz),
+        WII if e == "iso" => Err(WII_KEY.into()),
+        GAMECUBE | WII if e == "rvz" => Err("it is an RVZ already".into()),
         N3DS if matches!(e.as_str(), "3ds" | "cci" | "cxi" | "cia" | "3dsx") => {
             // Inside a 7z the header can't be read without unpacking.
             let zip = part
@@ -124,6 +144,14 @@ pub(super) fn native(system: &crate::systems::System, parts: &[Part]) -> Result<
             }
             Ok(Native::Wua(dir))
         }
+        // No Switch emulator reads NSZ or XCZ (their source, 2026-12-17):
+        // one is unpacked, which needs no keys; an NSP or XCI stays.
+        SWITCH if !part.member.is_empty() => {
+            Err("a Switch game inside an archive stays: unpack it first".into())
+        }
+        SWITCH if e == "nsz" => Ok(Native::Nsp),
+        SWITCH if e == "xcz" => Ok(Native::Xci),
+        SWITCH => Err("no Switch emulator reads NSZ or XCZ; it stays as it is".into()),
         _ => Err(stays()),
     }
 }

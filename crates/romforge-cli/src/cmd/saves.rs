@@ -12,6 +12,9 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
     let Command::Saves(c) = command else {
         return Ok(());
     };
+    if super::save_cards::run(lib, &c)? {
+        return Ok(());
+    }
     match c {
         SavesCommand::Of { game } => {
             let row = lib.find_row(&game)?;
@@ -120,6 +123,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 println!("run again with --apply to restore it (--undo takes it back)");
             }
         }
+        _ => {}
     }
     Ok(())
 }

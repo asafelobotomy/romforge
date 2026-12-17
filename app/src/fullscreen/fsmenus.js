@@ -9,6 +9,7 @@ import { themeChoices, themeList, withTheme } from "./theme.svelte.js";
 import { detailsMenu } from "./fsdetails.js";
 import { versionKind, versionName } from "../versions.js";
 import { bookshelfMenu } from "./fsshelf.js";
+import { canStart, UNPACK_CHOICES } from "../unpack.js";
 
 export function mainMenu(act, { sort, art }) {
   return {
@@ -40,7 +41,7 @@ export function contextMenu(act, game, versions) {
 // North on a game: play it, play another version, see it on the desktop.
 export function optionsMenu(act, game, versions) {
   const items = [];
-  if (game.can_play) items.push({ label: "Play", run: () => act.play(game) });
+  if (canStart(game)) items.push({ label: "Play", run: () => act.play(game) });
   if (versions.length) items.push({ label: `Play another version (${versions.length})`, run: () => versionsMenu(act, game, versions) });
   if (versions.length && game.can_play) items.push({ label: "Version to play…", run: () => act.alwaysRun(game) });
   if (game.can_play) items.push({ label: "Emulator…", run: () => act.emulator(game) });
@@ -80,6 +81,16 @@ export function alwaysRunMenu(act, game, kept) {
     ? [{ label: `Ask which version each time (now ${versionName(kept)})`, run: () => act.forgetAlwaysRun(game) }]
     : [{ label: "Play asks which version: tick Don't ask again there to keep one", run: () => undefined }];
   return { title: `${displayTitle(game)}: version to play`, index: 0, items };
+}
+
+// Play on a ScummVM game still in its archive: how to unpack it first
+// (unpack.js' choices, the same as the desktop's).
+export function unpackMenu(act, game) {
+  return {
+    title: `${displayTitle(game)} is still in its archive: unpack it to play`,
+    index: 0,
+    items: UNPACK_CHOICES.map((c) => ({ label: `${c.label} (${c.short})`, run: () => act.unpack(game, c.how) })),
+  };
 }
 
 export function ask(title, yes) {

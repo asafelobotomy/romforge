@@ -48,6 +48,13 @@ pub struct FileReq {
     /// accepted; another is still present, not wrong.
     pub known_sha1: Vec<String>,
     pub known_md5: Vec<String>,
+    /// For a file listed with a size and no hash: the hashes other
+    /// emulators list for its system under another name, at its size, where
+    /// no emulator lists the two names as two files (`known.rs`). A dump
+    /// matching one is accepted only under this file's name (melonDS's
+    /// `bios7.bin`, which DeSmuME knows as `biosnds7.rom`).
+    pub alike_sha1: Vec<String>,
+    pub alike_md5: Vec<String>,
     /// The RetroBIOS system it is for, when the profile covers several.
     pub system: Option<String>,
     /// An archive of several files (MAME-style BIOS zips).
@@ -66,6 +73,9 @@ pub struct FileReq {
     pub romdir: bool,
     pub min_size: Option<u64>,
     pub max_size: Option<u64>,
+    /// A folder the emulator needs files in (`type: directory`: the
+    /// Switch firmware's `registered/`), present when it holds any.
+    pub directory: bool,
 }
 
 impl FileReq {
@@ -90,6 +100,14 @@ impl FileReq {
                 || self.md5.contains(&d.md5)
                 || self.known_sha1.contains(&d.sha1)
                 || self.known_md5.contains(&d.md5))
+    }
+
+    /// `d`, a file of this one's name, is accepted: [`Self::accepts`], or a
+    /// dump other emulators know under another name (`alike_*`).
+    pub fn accepts_named(&self, d: &crate::hash::Digest) -> bool {
+        self.accepts(d)
+            || (self.size == Some(d.size)
+                && (self.alike_sha1.contains(&d.sha1) || self.alike_md5.contains(&d.md5)))
     }
 }
 
@@ -143,7 +161,9 @@ pub fn parse(bytes: &[u8]) -> Result<(Vec<Profile>, String), Error> {
 
 /// A file entry; `None` when it has no name, or when a name or path could
 /// leave the BIOS folder (absolute, `..`, a drive): the list is downloaded,
-/// and its paths are joined under the user's folders.
+/// and its paths are joined under the user's folders. A name in angle
+/// brackets (`<firmware>.zip`: what you install from, not a file the
+/// emulator loads) is no file either.
 fn file(v: &Value) -> Option<FileReq> {
     let name = v.get("name").and_then(Value::as_str)?.to_owned();
     let path = v.get("path").and_then(Value::as_str).map(str::to_owned);
@@ -152,6 +172,7 @@ fn file(v: &Value) -> Option<FileReq> {
         .and_then(Value::as_str)
         .map(str::to_owned);
     if name.is_empty()
+        || name.contains('<')
         || !relative(&name)
         || [&path, &standalone_path]
             .into_iter()
@@ -205,6 +226,7 @@ fn file(v: &Value) -> Option<FileReq> {
             && strings(v.get("validation")).iter().any(|k| k == "romdir"),
         min_size: v.get("min_size").and_then(Value::as_u64),
         max_size: v.get("max_size").and_then(Value::as_u64),
+        directory: v.get("type").and_then(Value::as_str) == Some("directory"),
         ..FileReq::default()
     })
 }

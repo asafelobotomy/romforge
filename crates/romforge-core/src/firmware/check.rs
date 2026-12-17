@@ -56,6 +56,13 @@ impl Checker {
 
     fn file(&mut self, f: &FileReq, place: PathBuf) -> FileState {
         let mut missing = Vec::new();
+        if f.directory {
+            let state = match super::switch::filled(&place) {
+                true => State::Present,
+                false => State::Missing,
+            };
+            return self.state_of(f, place, state, missing);
+        }
         if !f.contents.is_empty() {
             let members = self
                 .zips
@@ -106,7 +113,7 @@ impl Checker {
             None => State::Missing,
             Some(d) => {
                 let size_ok = f.size.is_none_or(|s| s == d.size);
-                if f.accepts(&d) {
+                if f.accepts_named(&d) {
                     State::Accepted
                 } else if size_ok && !f.hashed() {
                     State::Present

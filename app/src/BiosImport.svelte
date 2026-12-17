@@ -6,7 +6,7 @@
   import { ui } from "./ui.svelte.js";
 
   // Dropping BIOS files on the BIOS page (milestone 20, step 3): a folder,
-  // files, zips or 7z. The core matches each file by its contents and says
+  // files, zips, 7z or RARs. The core matches each file by its contents and says
   // where it goes; nothing is written until "Import". `done` reloads the
   // page's report. `order`: the systems' names as the page lists them, so
   // the plan's groups follow the same order.
@@ -113,7 +113,10 @@
     working = false;
   }
 
-  const accepted = $derived(plan?.files.filter((f) => f.matched === "accepted") ?? []);
+  // A Switch key file or firmware NCA, told by its format, is placed as a
+  // file recognised by its hash is.
+  const placed = (f) => f.matched === "accepted" || f.matched === "format";
+  const accepted = $derived(plan?.files.filter(placed) ?? []);
   const nameOnly = $derived(plan?.files.filter((f) => f.matched === "name_only") ?? []);
   const unknown = $derived(plan?.files.filter((f) => f.matched === "unknown") ?? []);
   // Each place once: two ticked name-only files for one place fill it once
@@ -126,7 +129,7 @@
     for (const f of [...accepted, ...nameOnly]) {
       const name = f.systems.join(" / ") || "Other";
       if (!m.has(name)) m.set(name, { name, rank: rank(f.systems[0]), accepted: [], nameOnly: [] });
-      m.get(name)[f.matched === "accepted" ? "accepted" : "nameOnly"].push(f);
+      m.get(name)[placed(f) ? "accepted" : "nameOnly"].push(f);
     }
     return [...m.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   });
@@ -151,7 +154,7 @@
 
 <section class="drop" class:over>
   <p>
-    <strong>Drop BIOS files here</strong> — a folder, files, or zip / 7z archives. Each file is recognised by its contents, so
+    <strong>Drop BIOS files here</strong> — a folder, files, or zip / 7z / RAR archives. Each file is recognised by its contents, so
     names don't matter. Your files are copied; the originals stay where they are unless Settings says otherwise.
   </p>
   <div class="pick">

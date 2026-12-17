@@ -9,6 +9,7 @@
   import SearchDialog from "./SearchDialog.svelte";
   import NameDialog from "./NameDialog.svelte";
   import PlayPicker from "./PlayPicker.svelte";
+  import UnpackPicker from "./UnpackPicker.svelte";
   import PatchDialog from "./PatchDialog.svelte";
   import ArtPicker from "./ArtPicker.svelte";
   import ScanPreview from "./ScanPreview.svelte";
@@ -18,6 +19,7 @@
   import BiosView from "./BiosView.svelte";
   import SavesView from "./SavesView.svelte";
   import OrganizeView from "./OrganizeView.svelte";
+  import DashboardView from "./DashboardView.svelte";
   import HomeDialog from "./HomeDialog.svelte";
   import Toolbar from "./Toolbar.svelte";
   import Sidebar from "./Sidebar.svelte";
@@ -31,6 +33,7 @@
   import { fs, enter as enterFs, leave as leaveFs, toggle as toggleFs } from "./fullscreen/fs.svelte.js";
   import { desktopPad } from "./desktopKeys.js";
   import { playChoice, startGame } from "./play.js";
+  import { readyToPlay, unpacker } from "./unpack.js";
   import { edit, run as queue, reportTo } from "./jobs.svelte.js";
   import { remembered, remember } from "./sort.js";
   import { statusLabel } from "./labels.js";
@@ -43,7 +46,7 @@
   import { click, key as selectKey, targets } from "./selection.js";
   import { started } from "./starting.js";
 
-  // Which screen: the library (default), DATs, BIOS, or organize.
+  // Which screen: the library (default), the Dashboard, Saves, DATs, BIOS, or organize.
   let view = $state("library");
   let error = $state("");
   // A quick action a dialog is waiting on (long jobs are in the queue).
@@ -116,6 +119,7 @@
   let biosNeeds = $state([]);
   let naming = $state(null);
   let playPicker = $state(null);
+  let unpackPicker = $state(null);
   let confirmUndo = $state(false);
 
   // `quiet`: a reload after an action, which keeps the action's error on
@@ -189,10 +193,7 @@
   $effect(() => void (platform, untrack(() => selected && !onPlatform(sortedLib, platform, selected) && (selected = null)))); // another platform: Details empties unless its game is there too
 
   function show(v) {
-    view = v;
-    error = "";
-    note = "";
-    confirmUndo = false;
+    [view, error, note, confirmUndo] = [v, "", "", false];
     if (v === "dats") dats.loadDats();
     if (v === "bios") bios.loadBios();
     if (v === "saves") saves.loadSaves();
@@ -244,14 +245,12 @@
   async function forget() {
     error = "";
     const onWait = (why) => (note = `Forget ${why}`);
-    await edit("Forgetting the title…", "forget_identity", { rowId: selected }, { onWait }).then(
-      () => (note = "Forgotten: the files show as unknown again"),
-      (e) => (error = String(e)),
-    );
+    await edit("Forgetting the title…", "forget_identity", { rowId: selected }, { onWait }).then(() => (note = "Forgotten: the files show as unknown again"), (e) => (error = String(e)));
     await load();
   }
 
-  const playRow = (r, art) => startGame(r, art, { call, nowPlaying, setNote: (n) => (note = n) });
+  const { unpack, ask: askUnpack } = unpacker({ run, load, rows: () => lib.rows, say: (n) => (note = n) }, () => unpackPicker);
+  const playRow = async (r, art, ask = askUnpack) => startGame(await readyToPlay(r, call, ask), art, { call, nowPlaying, setNote: (n) => (note = n) });
   // Play: the selected game, or the version picked (PlayPicker).
   async function play() {
     const r = lib.rows.find((x) => x.id === selected);
@@ -276,9 +275,7 @@
   $effect(() => remember("games", listSort));
   // Headings start open; groups start closed.
   const isOpen = (key) => expanded[key] ?? key.includes("|");
-  function toggle(key) {
-    expanded[key] = !isOpen(key);
-  }
+  const toggle = (key) => (expanded[key] = !isOpen(key));
   let games = $derived(lib.rows.filter(isGame).length);
   // Sorted once per library or sort; the filter and the folds only cut
   // from it.
@@ -371,6 +368,7 @@
 
   <ImageViewer {detail} {row} />
   <PlayPicker bind:this={playPicker} bind:open={shown.play} {call} />
+  <UnpackPicker bind:this={unpackPicker} />
   <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => selected && open(selected, true)} />
 
   <div class="body">
@@ -384,6 +382,7 @@
     <DatsView bind:this={dats} active={view === "dats"} {busy} bind:note bind:error {call} {run} {load} />
     <SavesView bind:this={saves} active={view === "saves"} bind:note bind:error openGame={(id) => ((view = "library"), (platform = "*"), pick(id))} />
     <BiosView bind:this={bios} active={view === "bios"} {busy} bind:note bind:error {run} bind:needs={biosNeeds} {icons} {iconStyle} />
+    <DashboardView active={view === "dashboard"} {icons} {iconStyle} go={(v, p) => (show(v), p !== undefined && (platform = p))} convert={() => cleanup.openCleanup(null, "convert")} />
     <OrganizeView active={view === "organize"} {busy} bind:note bind:confirmUndo {homeRoot} openImport={() => cleanup.openCleanup()} {run} {load} />
   </div>
 
@@ -391,7 +390,7 @@
   <JobsDialog bind:open={shown.jobs} />
 </div>
 <!-- Outside .app: none of the desktop's shared styles reach it. -->
-{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}
+{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} {unpack} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; }

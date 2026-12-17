@@ -156,7 +156,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
 }
 
 /// Print `value` as JSON with `schema_version` 1 first.
-fn print_json<T: serde::Serialize>(value: &T) -> Result<()> {
+pub(crate) fn print_json<T: serde::Serialize>(value: &T) -> Result<()> {
     let mut v = serde_json::to_value(value)?;
     if let Some(o) = v.as_object_mut() {
         o.insert("schema_version".into(), 1.into());

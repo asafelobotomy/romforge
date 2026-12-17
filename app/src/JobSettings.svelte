@@ -2,8 +2,8 @@
   import SaveCopiesSetting from "./SaveCopiesSetting.svelte";
 
   // Settings → Display: what romforge does while a game plays, how often
-  // Refresh goes online, the save copies kept and the threads long jobs
-  // use. Part of the dialog's draft, saved with Save.
+  // Refresh goes online, the save copies kept, the unpack cache and the
+  // threads long jobs use. Part of the dialog's draft, saved with Save.
   let { draft = $bindable() } = $props();
 </script>
 
@@ -36,6 +36,20 @@
   </section>
 
   <SaveCopiesSetting bind:value={draft.save_copies} />
+
+  <section class="setting">
+    <label class="flabel" for="unpack-cache">Unpack cache</label>
+    <select id="unpack-cache" bind:value={draft.unpack_cache}>
+      <option value="auto">Clean up automatically</option>
+      <option value="keep">Don't clean up</option>
+      <option value="days">Clear after a number of days</option>
+    </select>
+    {#if draft.unpack_cache === "days"}
+      <label class="flabel" for="unpack-days">Days without playing</label>
+      <input id="unpack-days" type="number" min="1" max="3650" bind:value={draft.unpack_cache_days} />
+    {/if}
+    <p class="hint">Copies Play's "Unpack to cache" makes of ScummVM games still in their zip. Automatically: a copy goes once its archive is gone or changed (unpacked for good, replaced or deleted). After a number of days: those too, and any copy not played for that many days. Checked when romforge starts and before each new copy.</p>
+  </section>
 
   <section class="setting">
     <label class="flabel" for="threads">Threads for long jobs</label>

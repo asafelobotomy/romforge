@@ -36,6 +36,8 @@ pub(super) fn start(
         (None, Some(s)) => (s, false),
         (None, None) => (first.0.clone(), false),
     };
+    // A CIA Azahar has installed: its installed program.
+    let rom = cia::installed_rom(env, &rom).unwrap_or(rom);
     if let Some(why) = refuse::unstartable(&game, system, &rom) {
         return Err(Error::Launch(why));
     }
@@ -234,7 +236,7 @@ pub(super) fn start(
                     }
                 }
             } else {
-                rom.clone()
+                merged::content(system, &set, &rom)
             };
             match env.core_for(&ra, core) {
                 Some(_) if !lacks(&name, &mut why_not) => {}
@@ -242,6 +244,9 @@ pub(super) fn start(
                     let (config, mut prepare) = owned(&RETROARCH).unzip();
                     if let (Some(dir), Some(p)) = (&config, &mut prepare) {
                         owned::per_game::retroarch(conn, dir, core, &content, system, &game, p)?;
+                        if let Some(h) = &env.home {
+                            owned::saves::core_folder::apply(h, system, core, &content, p);
+                        }
                     }
                     let vars = Vars {
                         rom: &content,

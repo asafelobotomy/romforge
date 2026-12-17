@@ -1,4 +1,5 @@
 <script>
+  import { canStart } from "./unpack.js";
   import SplitButton from "./SplitButton.svelte";
   import Wordmark from "./Wordmark.svelte";
   import UiIcon from "./UiIcon.svelte";
@@ -56,7 +57,7 @@
     onclick={() => cleanup.openCleanup(null, "cleanup", chosen)}
     items={[{ label: "Rename & Cleanup [apply now]", title: "Do it straight away without showing the plan (Undo is in the dry-run dialog)", onclick: renameCleanup }]}
   />
-  <button class="tool" onclick={() => cleanup.openCleanup(null, "convert", chosen)} disabled={!!busy || !n} title={n ? `Compress the disc images of ${games} where they are: CHD, RVZ, Z3DS or WUA (shows what it would do first)` : pickFirst}>
+  <button class="tool" onclick={() => cleanup.openCleanup(null, "convert", chosen)} disabled={!!busy || !n} title={n ? `Compress the disc images of ${games} where they are: CHD, RVZ, Z3DS or WUA, and Switch NSZ/XCZ back to NSP/XCI (shows what it would do first)` : pickFirst}>
     <UiIcon name="convert" />Convert
   </button>
   <span class="spacer"></span>
@@ -69,7 +70,7 @@
   <button class="tool" onclick={() => emulators.openEmulatorSettings()} disabled={!!busy} title="Settings for every emulator at once, and for each installed one">
     <UiIcon name="emulators" />Emulator Settings
   </button>
-  <button class="tool" onclick={play} disabled={!row || !row.can_play || !!playing} title={playing ? "A game is running: stop it first" : "Start the selected game"}>
+  <button class="tool" onclick={play} disabled={!canStart(row) || !!playing} title={playing ? "A game is running: stop it first" : "Start the selected game"}>
     <UiIcon name="play" />Play
   </button>
 </header>

@@ -15,13 +15,15 @@
 //! Packed data is runs of a `u32` size: plain bytes, or (top bit set) a
 //! 68-byte seed whose padding fills the run ([`junk`]).
 //!
-//! romforge writes GameCube discs ([`write`]) and reads GameCube discs back
-//! as their ISO ([`read`]); a Wii RVZ keeps its partitions decrypted, and
-//! rebuilding its ISO would take the Wii common key, so it isn't read.
+//! romforge writes GameCube discs ([`write`]) and Wii discs ([`wii`], which
+//! takes the user's Wii common key), and reads both back as their ISO
+//! ([`read`]). Reading a Wii RVZ takes no key: each `wia_part_t` holds its
+//! partition's title key, decrypted, to encrypt the data again.
 
 pub mod gc;
 pub mod junk;
 pub mod read;
+pub mod wii;
 pub mod write;
 
 pub use read::Rvz;
@@ -37,6 +39,7 @@ const RAW_LEN: usize = 24;
 const GROUP_LEN: usize = 12;
 const ZSTD: u32 = 5;
 pub const GAMECUBE: u32 = 1;
+pub const WII: u32 = 2;
 
 fn be32(b: &[u8], at: usize) -> u32 {
     u32::from_be_bytes(b[at..at + 4].try_into().unwrap_or_default())
@@ -53,6 +56,9 @@ struct Disc {
     compression: u32,
     chunk: u64,
     dhead: [u8; 0x80],
+    n_part: u32,
+    part_size: u32,
+    part_off: u64,
     n_raw: u32,
     raw_off: u64,
     raw_size: u32,
@@ -69,6 +75,9 @@ impl Disc {
             compression: be32(d, 4),
             chunk: u64::from(be32(d, 12)),
             dhead: d[16..0x90].try_into().ok()?,
+            n_part: be32(d, 0x90),
+            part_size: be32(d, 0x94),
+            part_off: be64(d, 0x98),
             n_raw: be32(d, 0xB4),
             raw_off: be64(d, 0xB8),
             raw_size: be32(d, 0xC0),

@@ -104,15 +104,16 @@ pub enum Command {
     /// Repack identified games from the Source folder as one file each,
     /// named by the DAT, with art and details inside
     ///
-    /// Cartridges become zips, discs CHDs (GameCube RVZ, 3DS Z3DS, Wii U
-    /// WUA) with a sidecar folder, in the
+    /// Cartridges become zips, discs CHDs (GameCube and Wii RVZ, 3DS Z3DS, Wii U
+    /// WUA, Switch NSZ/XCZ unpacked) with a sidecar folder, in the
     /// Library folder (else Source). Without "keep originals" the old files
     /// go to .romforge-trash next to them, for `cleanup undo`.
     #[command(subcommand)]
     Cleanup(CleanupCommand),
     /// Compress identified disc images where they are, under their own
     /// names: CHD, or the format the platform's emulators read (GameCube
-    /// RVZ, decrypted 3DS Z3DS, Wii U title folder WUA); the originals as
+    /// and Wii RVZ, decrypted 3DS Z3DS, Wii U title folder WUA; a Switch
+    /// NSZ/XCZ, which no emulator reads, unpacked to NSP/XCI); the originals as
     /// the cleanup setting says. Shows what it would do unless --apply
     Convert {
         /// Write it
@@ -368,6 +369,11 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// The app's Dashboard: games, BIOS by platform, saves, storage and the
+    /// disc games Convert would still shrink. Reads only.
+    Dashboard(crate::cmd::dashboard::DashboardArgs),
+    /// Retro news from the Dashboard's feeds (read at most once an hour).
+    News(crate::cmd::dashboard::NewsArgs),
     /// Identify what hashes couldn't, and settle Wikidata matches
     #[command(subcommand)]
     Search(SearchCommand),

@@ -27,6 +27,10 @@ pub const EMULATOR_CONFIG_DIR: &str = "config";
 /// BIOS files, laid out per emulator (`Bios/RetroArch/` as RetroArch's
 /// system folder; milestone 20).
 pub const BIOS_DIR: &str = "Bios";
+/// The user's Switch `prod.keys` and `title.keys`, in `Bios/` (milestone 22).
+pub const SWITCH_KEYS_DIR: &str = "switch/keys";
+/// The Switch firmware's NCAs the user dropped, in `Bios/`.
+pub const SWITCH_FIRMWARE_DIR: &str = "switch/firmware";
 /// What games save, one folder per system: SRAM and memory cards, save
 /// states, screenshots.
 pub const SAVES_DIR: &str = "Saves";
@@ -40,6 +44,8 @@ pub const THEMES_DIR: &str = "Themes";
 pub const LOOSE_DATABASES_DIR: &str = "databases";
 pub const LOOSE_ART_DIR: &str = "art";
 pub const LOOSE_THEMES_DIR: &str = "themes";
+/// In romforge's cache folder: the Dashboard's news and its pictures.
+pub const NEWS_DIR: &str = "news";
 
 /// Scratch space for imports and cleanup (7z tracks are unpacked here).
 pub const STAGING_DIR: &str = ".romforge-staging";

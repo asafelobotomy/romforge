@@ -202,10 +202,14 @@
 <style>
   .manual { display: flex; flex-direction: column; min-height: 26rem; height: calc(100vh - 16rem); border: 2px dashed transparent; border-radius: var(--radius); }
   .manual.over { border-color: var(--accent); background: var(--accent-bg); }
-  .empty { padding: 1rem 0.5rem; display: grid; gap: 0.6rem; justify-items: start; }
-  .empty p { margin: 0; }
+  /* Centred, as every Details tab; the found manuals a list read left to
+     right: the button, the name, where from. */
+  .empty { padding: 1rem 0.5rem; display: grid; gap: 0.6rem; justify-items: center; }
+  .empty p { margin: 0; max-width: 34rem; }
+  .pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
   .foot { margin: 0.3rem 0 0; }
-  .offers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-  .offers li { display: flex; align-items: center; gap: 0.6rem; }
+  .offers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: center; width: 100%; max-width: 36rem; text-align: left; }
+  .offers li { display: contents; }
+  .offers .hint { margin: 0; white-space: nowrap; }
   .linkish { border: none; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
 </style>

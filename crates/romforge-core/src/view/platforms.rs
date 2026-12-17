@@ -85,7 +85,8 @@ pub fn short_name(key: &str) -> String {
 
 /// Each row's `can_play`: it is playable, or it is the main row of a
 /// group with a playable version (its own file may be Missing or
-/// Incomplete while another region plays).
+/// Incomplete while another region plays). A ScummVM game still in its
+/// archive (`packed`) isn't: Play offers to unpack it first.
 fn playable_groups(rows: &mut [GameRow]) {
     let groups: std::collections::HashSet<String> = rows
         .iter()
