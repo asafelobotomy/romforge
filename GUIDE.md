@@ -653,8 +653,16 @@ RPCS3, Cemu, the 3DS emulators (when they use your own SD card) and
 Dolphin's Wii NAND keep saves in their own data, so romforge copies each
 game's save folder into `Saves/<system>/backup/<emulator>/` after every
 game, when it changed, keeping the last five copies (Settings → Display
-→ Copies of each save changes how many). xemu's saves, inside its hard-disk
-image, aren't copied yet.
+→ Copies of each save changes how many). xemu's saves are inside its
+hard disk image (`xbox_hdd.qcow2`, or a raw image), so romforge reads each
+game's folder out of it, `E:\UDATA\<title ID>\` with its name from
+`TitleMeta.xbx`, into `Saves/Xbox/backup/xemu/UDATA/<title ID>/` the same
+way. The image is only read (`xboxhdd`: qcow2 with plain, zero and
+deflate- or zstd-compressed clusters, the Xbox's fixed partition offsets,
+FATX with 16- and 32-bit FATs), never while xemu runs; an image with a
+backing file, encryption or extended L2 entries is refused. Putting an
+Xbox copy back into the image isn't done yet: `saves backups xemu` and
+Emulator Settings show them as copies only.
 
 ```bash
 romforge-cli saves backup rpcs3                    # copy the changed ones now

@@ -3005,7 +3005,7 @@ sources (licences and keys checked against house rule 10).
 - The Cover Project, GameFAQs (no API, bots blocked);
 - GiantBomb (API unclear since its 2025 sale).
 
-## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu waits, below); stages 3 and 4 built for PS1, GameCube, PSP, PS3 and Wii 2026-12-17, the other views open)
+## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu's backups 2026-12-16); stages 3 and 4 built for PS1, GameCube, PSP, PS3 and Wii 2026-12-17, the other views open)
 
 A **Saves** page in the sidebar, above DATs, with one tab per system
 that has saves. Each tab shows that system's in-game saves (SRAM, memory
@@ -3112,10 +3112,13 @@ goes to the trash, the copy is written beside it and renamed into place,
 journaled (`save_restores`, migration 47); undo puts the replaced one
 back (the restored one to the trash). Refused while the emulator runs.
 
-**Exception: xemu.** Its saves are inside the HDD image
-(`xbox_hdd.qcow2`, up to 8 GiB), and copying the whole image is
-deferred. xemu saves get no backup until romforge can read single saves
-out of the image (to research, below).
+**xemu** *(built 2026-12-16)*: its saves are inside the HDD image
+(`xbox_hdd.qcow2`, up to 8 GiB), so `xboxhdd` reads single saves out of
+it (qcow2, the fixed partitions, FATX; see "Reading `xbox_hdd.qcow2`"
+below) and `saves/backup/xemu.rs` copies each game's `UDATA/<title ID>/`
+like the trees above, its name from `TitleMeta.xbx`. **Not yet:**
+restoring into the image (refused, "copies only"); tried only on images
+made by `pyfatx` and `qemu-img`, not yet on the owner's own xemu disk.
 
 **One `.srm` per core?** RetroArch's sort-by-core is off, so every core
 of a system shares one file per game. That is right when the cores'
@@ -3234,8 +3237,9 @@ first:
     texture, drawn with WebGL; a flat first frame until then. `ps2mc`
     (MIT, Rust) is new and little used: read it, or write our own from
     the ps2icon description.
-11. **Xbox** — later: saves sit inside the qcow2 HDD's FATX partition;
-    waits on reading `xbox_hdd.qcow2` (Open, below).
+11. **Xbox** — later: saves sit inside the qcow2 HDD's FATX partition,
+    now readable (`xboxhdd`); the view itself (each save's
+    `SaveMeta.xbx` name and `SaveImage.xbx` icon) is still to build.
 
 Each format is its own core module (rule 11), and each view its own
 small component.
@@ -3309,14 +3313,20 @@ yet:** writing into a raw GameCube card, importing a zip into PSP.
   Nothing of the NAND goes into `Saves/Wii/` itself.
 - *(Built 2026-11-03.)* The copies kept of each save is a setting
   (`save_copies`, 1 to 50, default 5): Settings, and `settings --save-copies`.
-- **To research: reading `xbox_hdd.qcow2`.** Read qcow2 as a stream
-  (header, L1/L2 tables, clusters; compressed clusters and backing files
-  if xemu writes them), then the Xbox partition layout and FATX, down to
-  `E:\UDATA\<title ID>\` (`TitleMeta.xbx`, `SaveImage.xbx`, each save's
-  folder). Read-only, while xemu is closed. Look for permissively
-  licensed Rust or C references (rule 9) and xemu's own image code;
-  writing back (restore into the image) is a separate, later question.
-  This unblocks xemu's backups (stage 1) and its view (stage 3).
+- **Reading `xbox_hdd.qcow2`** *(built 2026-12-16)*. `xboxhdd/qcow2.rs`
+  reads the image read-only (header, L1, one L2 entry per cluster;
+  unallocated and zero clusters as zeros; compressed clusters inflated,
+  raw deflate or zstd); a backing file, encryption, an external data file
+  or extended L2 entries are refused. A raw image is read as is. The data
+  partition `E:` is at 0xABE80000 (0x131F00000 bytes; xboxdevwiki), FATX
+  in `xboxhdd/fatx.rs`: 4 KiB superblock, FAT of (size / cluster + 1)
+  entries, 16-bit below 0xFFF0, rounded to 4 KiB, clusters from 1, 64-byte
+  entries. Checked against images made by `pyfatx` (the tool xemu's own
+  disk is made with) through `qemu-img convert` with and without `-c`;
+  the tests build their own (`xboxhdd/testdisk.rs`), which `pyfatx` reads.
+  Not read: the entries' times (the kernel's order and `pyfatx`'s differ).
+  **Open:** writing back (restore into the image), a separate, later
+  question; a run on the owner's own xemu disk.
 
 ## uQ desktop integration (uQ Phase 4 slice 9; 2026-11-11, built)
 

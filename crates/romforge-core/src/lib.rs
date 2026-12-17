@@ -80,6 +80,7 @@ mod vcdiff;
 pub mod view;
 pub mod wikidata;
 pub mod wua;
+pub mod xboxhdd;
 pub mod z3ds;
 
 use std::path::PathBuf;

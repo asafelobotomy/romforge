@@ -11,12 +11,13 @@
 //!   <low>/data/`; none while the SD card is romforge's, in `Saves/`.
 //! - Dolphin's Wii NAND: `Wii/title/<high>/<low>/data/`.
 //!
-//! Not here: xemu (its saves are inside the HDD image, deferred).
+//! xemu's saves are inside its hard disk image: [`xemu_hdd`] is where that
+//! image is (`saves::backup` reads it).
 
 use std::path::{Path, PathBuf};
 
 use super::existing::UserDirs;
-use super::theirs::{cemu_mlc, citra_storage, moved_in, rpcs3_devices};
+use super::theirs::{cemu_mlc, citra_storage, moved_in, rpcs3_devices, xemu_file};
 use crate::home::Home;
 use crate::systems::key;
 
@@ -72,6 +73,17 @@ pub fn save_tree(name: &str, home: &Home, user: Option<&UserDirs>) -> Option<Sav
         root,
         pattern,
     })
+}
+
+/// xemu's hard disk image, as romforge's config points xemu at it
+/// (`gamedata.rs`): yours where your `xemu.toml` says, else RomForge's in
+/// `Bios/xemu/` (`None`: neither is there).
+pub fn xemu_hdd(home: &Home, user: Option<&UserDirs>) -> Option<PathBuf> {
+    let dir = home.emulator_config("xemu");
+    user.filter(|_| !moved_in(&dir))
+        .and_then(|u| xemu_file(u, "hdd_path"))
+        .or_else(|| Some(home.bios().join("xemu").join(super::files::XEMU_HDD)))
+        .filter(|p| p.is_file())
 }
 
 impl SaveTree {

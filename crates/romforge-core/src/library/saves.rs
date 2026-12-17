@@ -67,7 +67,7 @@ impl Library {
     /// `emulator`'s save folders outside `Saves/` and their copies.
     pub fn save_backups(&self, emulator: &str) -> Result<Vec<backup::Backed>, Error> {
         let (home, e, _) = self.setup_target(emulator)?;
-        Ok(backup::list(home, e.settings_name(), self.env()?.user.as_ref()))
+        backup::list(home, e.settings_name(), self.env()?.user.as_ref())
     }
 
     /// What putting `save` back from `version` (else its newest copy)

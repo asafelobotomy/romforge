@@ -71,12 +71,16 @@
     <ul class="items">
       {#each saves as s}
         <li>
-          <bdi>{s.save}</bdi>{#if !s.source}{" "}<span class="hint">(gone from {label})</span>{/if}
+          {#if s.title}<bdi>{s.title}</bdi> <span class="hint">({s.save})</span>{:else}<bdi>{s.save}</bdi>{/if}{#if !s.source}{" "}<span class="hint">(gone from {label})</span>{/if}
           {#if s.versions.length}
             <select bind:value={picked[s.save]} disabled={working}>
               {#each s.versions as v}<option value={v}>{when(v)}</option>{/each}
             </select>
-            <button onclick={() => restore(s)} disabled={working}>Restore…</button>
+            {#if s.restorable}
+              <button onclick={() => restore(s)} disabled={working}>Restore…</button>
+            {:else}
+              <span class="hint"> copies only for now</span>
+            {/if}
           {:else}
             <span class="hint"> no copy yet</span>
           {/if}
