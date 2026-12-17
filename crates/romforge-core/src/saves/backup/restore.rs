@@ -10,7 +10,10 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, params};
 
+use super::source::Source;
 use super::{backup_dir, versions};
+
+mod xemu;
 use crate::Error;
 use crate::home::Home;
 use crate::launch::existing::UserDirs;
@@ -46,16 +49,25 @@ pub fn plan(
         save: save.to_path_buf(),
         ..RestorePlan::default()
     };
-    if name == "xemu" {
-        out.problem = Some(format!(
-            "putting a save back into xemu's hard disk image isn't done yet; its copies are in {}",
-            backup_dir(home, key!("Xbox"), name).display()
-        ));
-        return out;
-    }
-    let Some(tree) = save_tree(name, home, user) else {
-        out.problem = Some(format!("{name} keeps no backed-up saves"));
-        return out;
+    let (system, to, replaces) = if name == "xemu" {
+        match super::xemu::Disk::open(home, user) {
+            Ok(Some(d)) => (key!("Xbox"), d.image.join(save), d.place(save).is_some()),
+            Ok(None) => {
+                out.problem = Some("xemu has no hard disk image".into());
+                return out;
+            }
+            Err(e) => {
+                out.problem = Some(e.to_string());
+                return out;
+            }
+        }
+    } else {
+        let Some(tree) = save_tree(name, home, user) else {
+            out.problem = Some(format!("{name} keeps no backed-up saves"));
+            return out;
+        };
+        let to = tree.root.join(save);
+        (tree.system, to.clone(), to.exists())
     };
     if save.is_absolute()
         || save
@@ -65,7 +77,7 @@ pub fn plan(
         out.problem = Some("not a save folder of its tree".into());
         return out;
     }
-    let at = backup_dir(home, tree.system, name).join(save);
+    let at = backup_dir(home, system, name).join(save);
     let have = versions(&at);
     let Some(v) = version.map(str::to_owned).or_else(|| have.first().cloned()) else {
         out.problem = Some("it has no backup copy".into());
@@ -76,8 +88,8 @@ pub fn plan(
         return out;
     }
     out.from = at.join(&v);
-    out.to = tree.root.join(save);
-    out.replaces = out.to.exists();
+    out.to = to;
+    out.replaces = replaces;
     out.version = v;
     out
 }
@@ -113,6 +125,9 @@ pub fn apply(
     let plan = plan(home, name, user, save, version);
     if let Some(why) = plan.problem {
         return Err(Error::Launch(format!("can't restore {}: {why}", save.display())));
+    }
+    if name == "xemu" {
+        return xemu::apply(conn, home, user, &plan);
     }
     // The copy is written whole beside its place first; nothing is
     // journaled until it is, so a failed copy leaves nothing to undo.
@@ -185,7 +200,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), Error> {
 
 /// Take back the last restore of `name`'s: the restored folder goes to the
 /// trash, the one it replaced comes back. Returns where.
-pub fn undo(conn: &Connection, home: &Home, name: &str) -> Result<PathBuf, Error> {
+pub fn undo(conn: &Connection, home: &Home, name: &str, user: Option<&UserDirs>) -> Result<PathBuf, Error> {
     let (id, target, was): (i64, String, Option<String>) = conn
         .query_row(
             "SELECT restore_id, target, trashed FROM save_restores
@@ -194,6 +209,9 @@ pub fn undo(conn: &Connection, home: &Home, name: &str) -> Result<PathBuf, Error
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(|_| Error::Launch(format!("no restore of {name}'s saves to undo")))?;
+    if name == "xemu" {
+        return xemu::undo(conn, home, user, id, &target, was.as_deref());
+    }
     let target = PathBuf::from(target);
     if let Some(w) = &was
         && !Path::new(w).exists()

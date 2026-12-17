@@ -76,11 +76,7 @@
             <select bind:value={picked[s.save]} disabled={working}>
               {#each s.versions as v}<option value={v}>{when(v)}</option>{/each}
             </select>
-            {#if s.restorable}
-              <button onclick={() => restore(s)} disabled={working}>Restore…</button>
-            {:else}
-              <span class="hint"> copies only for now</span>
-            {/if}
+            <button onclick={() => restore(s)} disabled={working}>Restore…</button>
           {:else}
             <span class="hint"> no copy yet</span>
           {/if}
