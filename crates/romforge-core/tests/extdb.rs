@@ -126,6 +126,7 @@ fn download_then_fill_only_what_is_missing() {
         openvgdb: format!("{base}/openvgdb.zip"),
         launchbox: format!("{base}/Metadata.zip"),
         launchbox_images: format!("{base}/img"),
+        duckstation: format!("{base}/gamedb.yaml"),
     };
     let dir = tmp.path().join("databases");
     assert!(extdb::list(&dir).iter().all(|i| i.downloaded_at.is_none()));

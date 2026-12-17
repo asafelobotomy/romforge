@@ -52,10 +52,11 @@ pub fn download(
     mut progress: impl FnMut(&str),
 ) -> Result<ExtDbInfo, Error> {
     std::fs::create_dir_all(dir)?;
-    let zip = dir.join(format!("{}.zip", db.key()));
+    let zip = dir.join(format!("{}.download", db.key()));
     let url = match db {
         ExtDb::OpenVgdb => &bases.openvgdb,
         ExtDb::LaunchBox => &bases.launchbox,
+        ExtDb::DuckStation => &bases.duckstation,
     };
     let mut last = 0;
     // LaunchBox's Metadata.zip is about 110 MB; this only stops a runaway.
@@ -73,8 +74,8 @@ pub fn download(
     result
 }
 
-/// Build the local copy from a zip already on disk (a download, or one the
-/// user fetched by hand). `source` is noted as where it came from.
+/// Build the local copy from a download already on disk (a zip; DuckStation's
+/// YAML file), or one the user fetched by hand. `source` is noted as where it came from.
 pub fn import(
     db: ExtDb,
     zip: &Path,
@@ -88,6 +89,7 @@ pub fn import(
     let built = match db {
         ExtDb::OpenVgdb => build_openvgdb(zip, &part),
         ExtDb::LaunchBox => build_launchbox(zip, &part, &mut progress),
+        ExtDb::DuckStation => build_duckstation(zip, &part),
     };
     let entries = match built {
         Ok(n) => n,

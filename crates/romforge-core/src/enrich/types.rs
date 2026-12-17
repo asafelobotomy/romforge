@@ -132,6 +132,8 @@ pub struct EnrichOptions {
     pub softlist_base: String,
     /// Where blawar/titledb's regional files are (`<base>/US.en.json`).
     pub titledb_base: String,
+    /// PCSX2's GameIndex.yaml ([`crate::serialdb::PCSX2_URL`]).
+    pub pcsx2_url: String,
     /// libretro-database's own DATs ([`fetch::LIBRETRO_DAT_BASE`]): DOS,
     /// ScummVM and PC-98 metadata.
     pub dats_base: String,
@@ -175,6 +177,7 @@ impl EnrichOptions {
             metadata_base: fetch::LIBRETRO_BASE.to_owned(),
             softlist_base: fetch::SOFTLIST_BASE.to_owned(),
             titledb_base: crate::nx::titledb::BASE.to_owned(),
+            pcsx2_url: crate::serialdb::PCSX2_URL.to_owned(),
             dats_base: fetch::LIBRETRO_DAT_BASE.to_owned(),
             thumbnails_base: THUMBNAILS_BASE.to_owned(),
             wikidata: Some(crate::wikidata::ENDPOINT.to_owned()),
@@ -207,6 +210,9 @@ pub struct EnrichReport {
     /// Switch games given fields by titledb.
     #[serde(default)]
     pub titledb_games: usize,
+    /// PlayStation 2 games given fields by PCSX2's GameIndex.
+    #[serde(default)]
+    pub pcsx2_games: usize,
     pub errors: Vec<String>,
     /// Asked to stop: games not reached were left for the next run.
     #[serde(default)]

@@ -84,6 +84,7 @@
       {#each reviews(f) as r}<div class="fact"><dt>{r.name}</dt><dd title={r.note}>{r.score}</dd></div>{/each}
       {#if f.rumble || f.analog}<div class="fact"><dt>Controls</dt><dd>{[f.analog && "Analog", f.rumble && "Rumble"].filter(Boolean).join(" · ")}</dd></div>{/if}
       {#if f.serial}<div class="fact"><dt>Serial</dt><dd>{f.serial}</dd></div>{/if}
+      {#if f.emulation}<div class="fact"><dt>Emulation</dt><dd>{f.emulation}</dd></div>{/if}
       {#if f.community_rating}
         {@const st = stars(f.community_rating)}
         <div class="fact"><dt>Community</dt><dd>{#if st}<span class="stars" title="{st.value} out of {st.max}" aria-label="{st.value} out of {st.max} stars"><span class="on" style="width: {st.pct}%">★★★★★</span>★★★★★</span> <span class="score">{st.value}{st.votes ? ` · ${st.votes.toLocaleString()} votes` : ""}</span>{:else}{f.community_rating}{/if}</dd></div>

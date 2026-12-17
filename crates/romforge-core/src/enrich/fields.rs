@@ -1,10 +1,11 @@
 //! Which source's value a game's field keeps (house rule 10): every writer
 //! of `game_meta` goes through [`put_field`].
 //!
-//! Best first: libretro; Wikidata (and Wikipedia's descriptions) and the
+//! Best first: libretro; Wikidata (and Wikipedia's descriptions), the
 //! Arcade Database (for arcade sets, which Wikidata has no items for),
-//! sharing a place; ScreenScraper, IGDB, then the downloaded databases
-//! (OpenVGDB, then LaunchBox). A value replaces one that is missing or junk (`???`), one
+//! MAME's software lists, titledb and PCSX2's GameIndex, sharing a place;
+//! ScreenScraper, IGDB, then the downloaded databases (OpenVGDB, then
+//! LaunchBox and DuckStation's). A value replaces one that is missing or junk (`???`), one
 //! from a later source, or its own source's. A value stored before sources
 //! were recorded (`NULL`: libretro's or Wikidata's) gives way only to those
 //! two.
@@ -25,11 +26,16 @@ pub const ADB: &str = "adb";
 pub fn rank(source: &str) -> u8 {
     match source {
         LIBRETRO => 1,
-        WIKIDATA | WIKIPEDIA | ADB | super::softlist::SOURCE | crate::nx::titledb::SOURCE => 2,
+        WIKIDATA
+        | WIKIPEDIA
+        | ADB
+        | super::softlist::SOURCE
+        | crate::nx::titledb::SOURCE
+        | crate::serialdb::PCSX2 => 2,
         SCREENSCRAPER => 3,
         IGDB => 4,
         "openvgdb" => 5,
-        "launchbox" => 6,
+        "launchbox" | crate::serialdb::DUCKSTATION => 6,
         _ => 7,
     }
 }

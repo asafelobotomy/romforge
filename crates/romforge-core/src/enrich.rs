@@ -25,6 +25,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use crate::{Error, dat, fetch, systems};
 
 mod art;
+mod bydb;
 mod choices;
 mod chosen;
 mod fields;

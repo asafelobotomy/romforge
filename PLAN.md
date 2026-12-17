@@ -3910,8 +3910,14 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    Japanese name, and the eShop's icon, banner and a screenshot. *Open:*
    an XCI gives no title ID yet (its secure partition's ticket-less NCAs
    would need the header key), so XCIs are suggested by name only.
-5. PCSX2's GameIndex (GPL-3.0, fetched at run time) and DuckStation's
-   gamedb (CC BY-NC-ND 4.0: a user download, like LaunchBox), by serial.
+5. *(built 2026-12-17)* PCSX2's GameIndex (GPL-3.0, fetched at run time;
+   PS2 native titles and compatibility) and DuckStation's gamedb (CC
+   BY-NC-ND 4.0: a user download, `ExtDb::DuckStation`; PS1 developer,
+   publisher, date, genre, players, analog/rumble, native title,
+   compatibility), by serial (`serialdb.rs`). Details shows the
+   compatibility as Emulation. *Open:* DuckStation's `libcrypt` flag and
+   PCSX2's per-game fixes aren't used (romforge's own PCSX2/DuckStation
+   settings could follow them).
 6. Hasheous for metadata by hash (IGDB's, without a key).
 
 ## Later ideas (parked, do not build yet)

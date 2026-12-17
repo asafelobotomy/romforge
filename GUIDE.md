@@ -315,6 +315,16 @@ what the ones before it left; `enrich::fields` keeps the order):
    `$ROMFORGE_CACHE/softlists.sqlite`, rebuilt for a list when it changes.
    For a system with no other DAT (Microvision), `dat download` imports
    its list as the DAT, each software named by its title.
+   For PlayStation 2 games, PCSX2's
+   [GameIndex.yaml](https://github.com/PCSX2/pcsx2/blob/master/bin/resources/GameIndex.yaml)
+   (GPL-3.0; fetched from PCSX2's repository at run time, never shipped),
+   by the game's serial (its DAT's, its header's, or the one you named it
+   by): the native title of a Japanese game (`name` where it has a
+   `name-en`) and PCSX2's compatibility (`compat` 1-6, shown in Details as
+   Emulation). Indexed in `$ROMFORGE_CACHE/pcsx2.sqlite`, asked about at
+   most once a day and downloaded again only when it changed
+   (`serialdb.rs`; its YAML is read by a small reader of the block style
+   both emulators' files use, `serialdb/yaml.rs`).
    For Switch games, [blawar/titledb](https://github.com/blawar/titledb)
    (MIT): the eShop's listing by the title ID an NSP's ticket gives
    (`nx/titledb.rs`, `enrich/titledb.rs`): description, publisher,
@@ -337,7 +347,8 @@ what the ones before it left; `enrich::fields` keeps the order):
    that rate-limits or refuses its key isn't asked again in the run; nor
    is one down three times in a row (no connection, no answer in time, a
    server error), and the error says so (`enrich::Sources`).
-4. The databases you downloaded: OpenVGDB, then LaunchBox.
+4. The databases you downloaded: OpenVGDB, then LaunchBox, then
+   DuckStation's (PlayStation, by serial).
 
 With Settings → "Download video snaps" (off by default; 2–30 MB each),
 Enrich also fetches a short gameplay clip: the Arcade Database's for
@@ -629,7 +640,7 @@ RomForge/
   Games/<System>/<Title>.zip cartridges (art and details inside, in romforge/)
   Games/<System>/<Title>.chd discs, with a folder of the same name beside it
   Media/<System>/<kind>/     art (and manual/ for manuals)
-  Databases/                 OpenVGDB, LaunchBox, ScummVM's list (made or downloaded by you)
+  Databases/                 OpenVGDB, LaunchBox, DuckStation, ScummVM's list (made or downloaded by you)
   Emulators/                 AppImages you put there; cores/ (downloaded cores)
   Emulators/config/<emu>/    romforge's own copy of each emulator's config
   Bios/                      BIOS files (Bios/RetroArch/ is RetroArch's system folder)
@@ -1679,12 +1690,17 @@ makers onto your computer (LaunchBox is about 110 MB, updated daily), and
 Enrich then uses them only to fill what libretro and Wikidata leave empty:
 overviews, studios, genres, release dates, players, community ratings,
 Wikipedia and video links, and LaunchBox's 3D boxes, spines, backs, logos
-and fanart.
+and fanart. DuckStation's game database (`gamedb.yaml`, CC BY-NC-ND 4.0,
+which forbids passing it on; about 3 MB) is the third: by a PlayStation
+game's serial (its Redump DAT's, its header's, or the one you named it by),
+developer, publisher, release date, genre, players, analog and rumble, the
+native title, and DuckStation's compatibility rating (Details: Emulation).
+It is indexed by serial in `Databases/duckstation.sqlite` (`serialdb.rs`).
 Details shows where an overview came from.
 
 ```bash
 romforge-cli databases list                     # what is downloaded, and when
-romforge-cli databases download launchbox       # or openvgdb
+romforge-cli databases download launchbox       # or openvgdb, duckstation
 romforge-cli databases import openvgdb ~/Downloads/openvgdb.zip   # one you downloaded
 romforge-cli databases remove launchbox --yes
 ```

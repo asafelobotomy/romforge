@@ -58,6 +58,7 @@ pub mod saves;
 pub mod scan;
 pub mod scummvm;
 pub mod search;
+pub mod serialdb;
 pub mod settings;
 pub mod steam;
 pub mod suggest;
