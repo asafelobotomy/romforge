@@ -1716,7 +1716,10 @@ below). Then a grid of cards:
 - **New arrivals**: the newest games with their platform's badge.
 
 **Edit layout** adds and removes cards (and the news banner), moves them
-by dragging their ⠿ handle or with ◀ ▶, and resizes them from their
+by dragging their title bar (the card follows the pointer, the others
+slide aside, a dashed outline shows where it will land, and the page
+scrolls near its edges), with ◀ ▶, or with the arrow keys on the ⠿
+handle, and resizes them from their
 corner or with their buttons, in whole columns and rows of a four-column
 grid (fewer columns in a narrow window). Each card has a least and most
 size (`dashboard::layout::CARDS`); the default layout fills the grid with
