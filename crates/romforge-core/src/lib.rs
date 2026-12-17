@@ -39,6 +39,7 @@ pub mod manual;
 pub mod music;
 pub mod names;
 pub mod news;
+pub mod nx;
 pub mod obtain;
 pub mod organize;
 pub mod overview;

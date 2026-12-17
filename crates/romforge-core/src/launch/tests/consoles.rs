@@ -27,7 +27,7 @@ fn a_3ds_cia_is_refused_and_a_cartridge_starts() {
         )
     };
     let err = play("g/Game.cia").unwrap_err().to_string();
-    assert!(err.contains("install it from the emulator's File menu"), "{err}");
+    assert!(err.contains("Install into Azahar"), "{err}");
     assert!(play("g/Game.zcia").is_err());
     // No emulator reads RAR: Play says to repack it.
     let in_rar = start(
@@ -145,4 +145,46 @@ fn cemu_starts_every_wii_u_form() {
             spec.args
         );
     }
+}
+
+/// Eden starts a Switch game with `-g`, in romforge's own data folder, and
+/// passes over NSZ, which no Switch emulator reads.
+#[test]
+fn eden_starts_an_nsp_but_not_an_nsz() {
+    let t = tempfile::tempdir().unwrap();
+    let flatpak = t.path().join("flatpak");
+    flatpak::fake(&flatpak, "dev.eden_emu.eden", flatpak::FLATHUB_URL);
+    let home = crate::home::Home::create(&t.path().join("parent")).unwrap();
+    let env = Env {
+        flatpak_dirs: vec![flatpak],
+        home: Some(home),
+        ..Default::default()
+    };
+    let conn = crate::db::open_in_memory().unwrap();
+    let play = |f: &str| {
+        start(
+            &conn,
+            &env,
+            "Game",
+            "Nintendo Switch",
+            &[(t.path().join(f), String::new())],
+            None,
+        )
+    };
+    let spec = play("g/Game.nsp").unwrap();
+    assert_eq!(spec.emulator, "eden");
+    assert!(
+        spec.args
+            .windows(2)
+            .any(|w| w[0] == "-g" && w[1].ends_with("Game.nsp")),
+        "{:?}",
+        spec.args
+    );
+    assert!(
+        spec.args.iter().any(|a| a.starts_with("--env=XDG_DATA_HOME=")),
+        "{:?}",
+        spec.args
+    );
+    let err = play("g/Game.nsz").unwrap_err().to_string();
+    assert!(err.contains("eden can't open .nsz"), "{err}");
 }

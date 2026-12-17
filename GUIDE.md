@@ -336,8 +336,8 @@ romforge-cli emulator add bsnes --system SNES --program bsnes --args "--fullscre
 
 RetroArch (on `PATH`, the Flatpak, or Steam's; below) with the system's first installed core,
 else a known standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP,
-Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, DOSBox Staging,
-DOSBox-X, ScummVM, MAME; `PATH` or Flatpak). A Flatpak emulator is given
+Flycast, mGBA, melonDS, xemu, RPCS3, Mednafen, Cemu, Azahar, Lime3DS, Citra, Eden, Citron,
+Ryujinx, yuzu, DOSBox Staging, DOSBox-X, ScummVM, MAME; `PATH`, Flatpak or AppImage). A Flatpak emulator is given
 the game's folder for that run (`--filesystem`), since it may see only
 your home folder, and the RomForge folder too when romforge sets the
 emulator up from it (its config there) or passes it its BIOS folder
@@ -377,11 +377,25 @@ Emulators you add come first. A ROM in a zip/7z goes to RetroArch as the
 archive; standalone emulators only get archives if they read them
 (`--archives`), since romforge never extracts. A disc starts from its sheet.
 A 3DS CIA (`.cia`, `.zcia`) is an installer: the 3DS emulators install it
-into their NAND (File → Install CIA) rather than starting it, so Play
-refuses one and says so; cartridge dumps (`.3ds`, `.cci`, `.cxi`,
-`.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
+onto their SD card rather than starting it. **Install into Azahar** (in a
+CIA's details, or `romforge-cli emulator install-cia <game or file>
+--apply`) runs Azahar's own installer (`-i <file>`) with romforge's Azahar
+setup, so the game goes onto the SD card romforge's Azahar uses (yours,
+when romforge points at your Azahar, Lime3DS or Citra data; else
+`Saves/Nintendo 3DS/sdmc/`). Azahar installs decrypted CIAs only; its
+exit code says why one failed (encrypted, invalid, unreadable). Play on
+the CIA then starts the installed program, found from the CIA's TMD (its
+title ID and content 0) at Azahar's own place for it
+(`sdmc/Nintendo 3DS/<0…>/<0…>/title/<high>/<low>/content/<id>.app`).
+Until then Play refuses the CIA and says to install it; an update or DLC
+CIA is installed but never started. A CIA inside an archive must be
+unpacked first. Cartridge dumps (`.3ds`, `.cci`, `.cxi`, `.3dsx`) start. A PS3 `.pkg` is an installer too: RPCS3 boots a disc or a
 game folder, so Play says to install it from RPCS3's File menu. Azahar (current) plays decrypted games only, and is the
-only one that reads Z3DS (`.zcci`…). Encrypted dumps, the ones No-Intro's
+only one that reads Z3DS (`.zcci`…). No Switch emulator reads NSZ or XCZ
+(checked in Eden's, Citron's, yuzu's, Ryujinx's and Ryubing's source), so
+Play refuses them; an NSP or XCI starts with `-g <file>` in Eden, Citron
+and yuzu, and with `-r <its folder> --hide-updates <file>` in Ryujinx
+(Ryubing 1.4.0; Ryujinx's last build takes the same). Encrypted dumps, the ones No-Intro's
 DATs match, play in its discontinued predecessors, Lime3DS 2119.1 and
 Citra's last build, and in RetroArch's Citra core (libretro's, still
 built), with `aes_keys.txt` (and `boot9.bin`, `seeddb.bin` for some
@@ -421,6 +435,7 @@ romforge-cli emulator get-core snes9x                  # into RomForge/Emulators
 romforge-cli emulator remove-core snes9x --yes
 romforge-cli emulator install duckstation [--apply]    # from Flathub
 romforge-cli emulator install rpcs3 --appimage --apply  # its official AppImage
+romforge-cli emulator install-cia "Game (USA)" [--apply] # a 3DS CIA into Azahar
 romforge-cli emulator import-setup pcsx2 [--apply | --undo]
 romforge-cli emulator move-data rpcs3 [--apply | --undo]
 romforge-cli emulator set global renderer vulkan        # every emulator, in its own words
@@ -858,7 +873,20 @@ by you* on the page, never "accepted". Such a file is offered only where
 its own folders point when they name an emulator (`Cemu/keys.txt` for
 Cemu, not Azahar) or one of sibling folders (`GC/JAP/IPL.bin` for the
 `JAP` places, not `EUR` or `USA`; `firmware/fit.rs`), and never for a
-place a dropped file matched by its contents fills. A BIOS zip (MAME-style, `neogeo.zip`)
+place a dropped file matched by its contents fills. The Switch's keys and firmware have no hash to match (romforge keeps no
+key values or hashes), so they are told by their format (`firmware/switch.rs`)
+and shown as recognised: a `prod.keys` or `title.keys` by its lines (key
+names the emulators read; `<rights ID> = <key>`), whatever the file is
+called, and a firmware as a folder or zip of 20 or more NCAs named by
+their content ID, one a `.cnmt.nca`. They go where each emulator's launch
+links them in, whatever path RetroBIOS's list gives: the yuzu line's
+`keys/` and `nand/system/Contents/registered/`, Ryujinx's `system/` and
+`bis/system/Contents/registered/<id>.nca/00`. A firmware never goes into a
+folder holding another version, and a second version in one drop is
+skipped. The firmware folder (RetroBIOS's `type: directory` entry) counts
+as present when it holds files; RetroBIOS's `<firmware>.zip` entries, what
+you install from, are not files and are left out.
+A BIOS zip (MAME-style, `neogeo.zip`)
 is checked by its members, as RetroBIOS lists them by size and SHA1/MD5:
 *accepted* when it holds them all, *incomplete* (with what it lacks) when
 some; a dropped zip that holds them all is placed whole, whatever its name.
@@ -897,7 +925,16 @@ Lime3DS Citra's; XDG or Flatpak) so installed titles and saves stay where
 they are, else to `Saves/Nintendo 3DS/` (with `Bios/<emulator>/nand/…`
 linked in, never into yours); the Azahar and Citra cores' files
 (`Bios/RetroArch/Azahar/`, `Citra/`) linked into `Saves/Nintendo 3DS/`,
-where those cores keep their system folder; MAME's machines by `-rompath` (FM-7 and FM Towns need their
+where those cores keep their system folder; Eden, Citron and yuzu, which
+have no data-folder flag, by `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and
+`XDG_CACHE_HOME` set to their RomForge folder, with `Bios/<emulator>/keys/`
+linked in as their `keys/` and a `qt-config.ini` (asks nothing on start)
+whose NAND and SD card are your own of that emulator or an older one of
+its line (Eden reads Citron's and yuzu's) where they are, else
+`Saves/Nintendo Switch/` (with `Bios/<emulator>/nand/…`, the firmware,
+linked in, never into yours); Ryujinx by `-r`, its folder holding
+`Bios/ryujinx/` (`system/` keys, `bis/` firmware) linked in and its
+saves (`bis/user`) in `Saves/Nintendo Switch/Ryujinx/`; MAME's machines by `-rompath` (FM-7 and FM Towns need their
 machine's set, `fm7.zip`, `fmtowns.zip`, in `Bios/mame/`); ScummVM by
 `--extrapath`; DOSBox Staging's MT-32, Sound Canvas and SoundFont folders,
 and DOSBox-X's MT-32 folder, by their settings on the command line. An
@@ -1185,7 +1222,15 @@ stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which), an
+**NSP** for a Switch NSZ and an **XCI** for an XCZ: no Switch emulator
+reads nsz's formats (checked in Eden's, Citron's, yuzu's, Ryujinx's and
+Ryubing's source), so they are unpacked, never made. Each NCZ becomes its
+NCA again (`nx/ncz.rs`: decompressed and encrypted again with the
+section keys the NCZ itself holds, so no keys of yours are needed) and
+must hash to the content ID it is named by; the other files are copied,
+and an XCI keeps its card header and other partitions. An NSP or XCI
+stays as it is. Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1301,7 +1346,8 @@ The toolbar:
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
   their own names: CHD, or RVZ (GameCube, and Wii with your Wii common
-  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), never Xbox. It
+  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), and unpacks
+  Switch NSZ/XCZ to NSP/XCI, never Xbox. It
   shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of

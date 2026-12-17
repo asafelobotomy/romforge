@@ -2342,7 +2342,36 @@ romforge, is never touched. Milestone 20 uses this to set BIOS paths.
   found on `PATH`, stay its only source. Every other emulator has an
   official Linux build.
 
-## Nintendo Switch (milestone 22; decided 2026-10-19, not built)
+## Nintendo Switch (milestone 22; decided 2026-10-19, built 2026-12-17)
+
+**Built** (read in each emulator's source on 2026-12-17; GUIDE has the
+detail):
+- Title IDs from an NSP's or XCI's ticket names (`ident/nx.rs`).
+- Play with **Eden**, **Citron**, **Ryujinx** (Ryubing 1.4.0's command
+  line, which Ryujinx's last build also takes) and **yuzu** (discontinued),
+  each in its RomForge data folder: the yuzu line by `XDG_*` (it has no
+  data-folder flag) and a written `qt-config.ini`, Ryujinx by `-r`. Your
+  own NAND is used where it is; Import setup copies your config and keys.
+  No emulator reads NSZ or XCZ, so Play refuses them and says so.
+- Keys and firmware on the BIOS page, told by their format (no hashes
+  exist for them): `prod.keys`/`title.keys` by their lines, whatever the
+  file is called; firmware as a folder or zip of 20 or more NCAs named by
+  content ID with a `.cnmt.nca`. Placed where each emulator's launch
+  links them in (yuzu line `keys/` and `nand/system/Contents/registered/`;
+  Ryujinx `system/` and `bis/system/Contents/registered/<id>.nca/00`,
+  checked in source), whatever RetroBIOS's list says; one firmware version
+  per folder, never mixed. RetroBIOS's `<firmware>.zip` entries (install
+  media) are not files and are left out.
+
+**Not possible:** GameTDB's Switch list has 5-character IDs (no title
+IDs) and no licence, so there is no Switch art or serial lookup by title
+ID. No free Switch DAT was found.
+
+**Open:** the firmware version on the BIOS page (title
+0100000000000809, encrypted: needs the user's keys); Ryujinx's own saves
+are numbered folders, so the Saves page doesn't show them yet.
+
+**Plan as decided:**
 
 Switch is a system already (`nsp`, `xci`, no DATs, no emulator). It gets
 launch, emulator settings (milestone 21) and its keys and firmware
@@ -2450,7 +2479,29 @@ through the BIOS page (milestone 20).
   advisories fail only on Tauri's unmaintained GTK 3 and zbus crates, as
   before (CI skips them).
 
-**Open:** NSZ / XCZ (after milestone 22); WUD / WUX → WUA, *parked*
+- **NSZ / XCZ** (part 2, built 2026-12-16): `nx/` reads PFS0 and HFS0
+  (`pfs.rs`), the user's key files by their shape (`keys.rs`), an NCA's
+  header with `header_key` (`nca.rs`: AES-XTS with Nintendo's big-endian
+  tweak, `aes` 0.8 from RustCrypto, already in the tree through
+  `rarchive`; checked against IEEE 1619's first vector), and writes
+  nsz's NCZ (`ncz.rs`: the first 0x4000 bytes as they are, `NCZSECTN`
+  and its 0x40-byte sections with plain gaps filled in, then 1 MiB zstd
+  blocks in `NCZBLOCK` form, so a reader can seek). An NSP's program and
+  public-data NCAs become NCZs, the rest stays (`nsz.rs`); an XCI keeps
+  everything before its root HFS0, its partitions in order, `secure`
+  rebuilt the same way and the root's length and hash set in the card
+  header (`xcz.rs`). Every NCA a game would compress is checked first,
+  so a game is never half done; the read-back encrypts each NCZ again and
+  compares SHA-256 with the original NCA. **Then not offered** (owner's
+  choice, 2026-12-17): no Switch emulator opens NSZ, XCZ or NCZ (Eden
+  v0.2.1, Citron, yuzu, Ryujinx, Ryubing 1.4.0, read in their source), so
+  Convert never makes them and instead unpacks an NSZ or XCZ it finds
+  back to an NSP or XCI, which needs no keys (the NCZ holds its sections'
+  keys); each NCA must hash to its content ID. The writer stays in `nx/`
+  (the tests make their NSZs with it). Tested on made-up NCAs
+  (`tests/cleanup_switch.rs`); not yet run on a real game.
+
+**Open:** WUD / WUX → WUA, *parked*
 (owner's choice 2026-12-16) until a WUD or WUX and Cemu keys exist to test
 with: no published spec covers a Wii U disc's partition table or content
 encryption (wiiubrew documents only the FST), and the tools that read
@@ -2552,7 +2603,15 @@ writing (CHD covers PSP and PS2).
   romforge's config, `Bios/azahar/sysdata/` linked in, `[Data Storage]`
   custom NAND and SD card on the user's own Azahar/Citra/Lime3DS data,
   else `Saves/Nintendo 3DS/`; first start and update check off.
-- A CIA is refused by Play (Azahar has no CIA loader; it installs one).
+- A CIA is refused by Play until installed (Azahar has no CIA loader; it
+  installs one). *(Built 2026-12-16.)* **Install into Azahar** (`-i`,
+  `launch/cia.rs`, checked against Azahar 2126.2's `citra_qt.cpp` and
+  `am.cpp`): Azahar's installer run with romforge's config, so the title
+  lands on the SD card that config names; its exit code (`InstallStatus`
+  + 2) said in words; then Play on the CIA starts the installed content 0
+  (the TMD's title ID and content ID, `ident::cia_title`). In the CIA's
+  details and `emulator install-cia`. Tried with a stand-in Azahar only:
+  a real install is open (owner).
 - Encrypted games (added 2026-10-24): Azahar removed them (dc1ebb63,
   2025-02-27), so its discontinued predecessors come in under the
   exception above: Lime3DS 2119.1 (`lime3ds`, Flatpak
@@ -2572,8 +2631,9 @@ writing (CHD covers PSP and PS2).
 - GameTDB 3DS: cover, full cover, cartridge, by the product code's
   game code.
 
-**Open:** "Install into Azahar" (`-i`) for a CIA; a decrypted-dump DAT
-if one turns up. (Z3DS writing was built with milestone 23.)
+**Open:** a real Install into Azahar with a real CIA (owner); a
+decrypted-dump DAT if one turns up. (Z3DS writing was built with
+milestone 23.)
 
 **As decided:**
 
@@ -2926,10 +2986,11 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Switch serials once it has a header reader (milestone 22); 3DS's
-  came with milestone 24. *(Wii U, 2026-12-16:)* a disc's header has no
-  maker code and GameTDB needs it: the serial list's one ID for the title
-  fills it (`artsources::wiiu_id`).
+- Switch serials: not possible (GameTDB's Switch list has no title IDs
+  and no licence, milestone 22); 3DS's came with milestone 24.
+  *(Wii U, 2026-12-16:)* a disc's header has no maker code and GameTDB
+  needs it: the serial list's one ID for the title fills it
+  (`artsources::wiiu_id`).
 
 **Maybe:**
 - RetroAchievements (free account and key, by hash);

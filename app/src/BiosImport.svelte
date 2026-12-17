@@ -113,7 +113,10 @@
     working = false;
   }
 
-  const accepted = $derived(plan?.files.filter((f) => f.matched === "accepted") ?? []);
+  // A Switch key file or firmware NCA, told by its format, is placed as a
+  // file recognised by its hash is.
+  const placed = (f) => f.matched === "accepted" || f.matched === "format";
+  const accepted = $derived(plan?.files.filter(placed) ?? []);
   const nameOnly = $derived(plan?.files.filter((f) => f.matched === "name_only") ?? []);
   const unknown = $derived(plan?.files.filter((f) => f.matched === "unknown") ?? []);
   // Each place once: two ticked name-only files for one place fill it once
@@ -126,7 +129,7 @@
     for (const f of [...accepted, ...nameOnly]) {
       const name = f.systems.join(" / ") || "Other";
       if (!m.has(name)) m.set(name, { name, rank: rank(f.systems[0]), accepted: [], nameOnly: [] });
-      m.get(name)[f.matched === "accepted" ? "accepted" : "nameOnly"].push(f);
+      m.get(name)[placed(f) ? "accepted" : "nameOnly"].push(f);
     }
     return [...m.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   });

@@ -6,10 +6,14 @@ use std::path::PathBuf;
 
 use super::places::is_zip;
 use super::walk::{Progress, SourceId, walk};
+use crate::nx::keys::{KeyFile, MOST, recognise};
 
-/// Every file in `paths` and its hashes, and the parts that couldn't be
-/// read.
-type Read = (Vec<(SourceId, crate::hash::Digest)>, Vec<(String, String)>);
+/// Every file in `paths`, its hashes and what its format says it is (a
+/// Switch key file, `switch.rs`), and the parts that couldn't be read.
+type Read = (
+    Vec<(SourceId, crate::hash::Digest, Option<KeyFile>)>,
+    Vec<(String, String)>,
+);
 
 /// The last drop read: its paths and every file's size and modification
 /// time under them, and what [`read`] found. Importing a drop right after
@@ -45,8 +49,17 @@ pub(super) fn read(paths: &[PathBuf], progress: &mut Progress) -> Read {
         paths,
         &|name| is_zip(name),
         &mut |id, r, size| {
-            let d = crate::hash::hash_stream(r, size)?.raw;
-            found.push((id.clone(), d));
+            // A file small enough to be a key file is read whole, to tell
+            // one by its lines whatever its name.
+            if size <= MOST {
+                let mut bytes = Vec::with_capacity(size as usize);
+                r.read_to_end(&mut bytes)?;
+                let d = crate::hash::hash_stream(std::io::Cursor::new(&bytes), size)?.raw;
+                found.push((id.clone(), d, recognise(&bytes)));
+            } else {
+                let d = crate::hash::hash_stream(r, size)?.raw;
+                found.push((id.clone(), d, None));
+            }
             Ok(())
         },
         &mut skipped,

@@ -142,6 +142,7 @@ fn import(
     for f in &plan.files {
         let what = match f.matched {
             Match::Accepted => "accepted",
+            Match::Format => "recognized by its format",
             Match::NameOnly => "name fits, hash unknown",
             Match::Unknown => "unknown",
         };

@@ -15,9 +15,10 @@ mod discs;
 use discs::*;
 mod containers;
 mod ctr;
+pub mod nx;
 pub mod wup;
 pub use containers::*;
-pub use ctr::{Z3dsForm, z3ds_form};
+pub use ctr::{CiaTitle, Z3dsForm, cia_title, z3ds_form};
 
 /// Bytes of the data (in the DAT's form: header stripped, byte order fixed)
 /// the readers get. A PS1 disc's `SYSTEM.CNF` sits within the first few
@@ -28,11 +29,12 @@ pub const ID_PREFIX_LEN: usize = 1 << 20;
 pub struct GameId {
     /// Which reader answered: `snes`, `md`, `gba`, `gb`, `n64`, `nds`,
     /// `ps1`, `ps2`, `psp`, `saturn`, `segacd`, `dc`, `gc`, `wii`, `3ds`,
-    /// `wiiu`.
+    /// `wiiu`, `switch`.
     pub kind: &'static str,
     /// The product code as the game stores it: a 4-letter game code
     /// (`BPEE`, `NSME`), a Mega Drive serial (`T-95076-00`), a disc's boot
-    /// file (`SLUS_007.07`), a GameCube/Wii ID (`GALE01`).
+    /// file (`SLUS_007.07`), a GameCube/Wii ID (`GALE01`), a Switch title ID
+    /// (`01007EF00011E000`).
     pub serial: Option<String>,
     /// The internal title, as stored (often upper case, cut short).
     pub title: Option<String>,
@@ -73,17 +75,18 @@ impl GameId {
 /// Every `kind` a reader gives.
 const KINDS: &[&str] = &[
     "snes", "md", "gba", "gb", "n64", "nds", "ps1", "ps2", "psp", "saturn", "segacd", "dc", "gc", "wii",
-    "3ds", "wiiu",
+    "3ds", "wiiu", "switch",
 ];
 
 /// Cartridges before discs; the first reader that answers wins.
 type Reader = fn(&[u8]) -> Option<GameId>;
 
-/// The 3DS's and Wii U's first: their headers are told by magic numbers,
+/// The 3DS's, Wii U's and Switch's first: their headers are told by magic numbers,
 /// not guesses.
 const READERS: &[Reader] = &[
     ctr::ctr,
     wup::wud,
+    nx::nsp,
     gba,
     nds,
     gb,

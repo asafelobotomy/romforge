@@ -51,15 +51,27 @@ impl<'a> Iterator for Tokens<'a> {
             '(' | ')' => self.s.split_at(1),
             // A quoted string ends at a `"` followed by whitespace, `)` or
             // the end, so stray quotes inside survive
-            // (`developer ""Natsume", Vicarious Visions"`).
+            // (`developer ""Natsume", Vicarious Visions"`). Where the rest
+            // of the line then holds an odd number of `"`, that quote was a
+            // stray one too (`developer ""Natsume" / Vicarious Visions"`),
+            // so the string runs on to a later one.
             '"' => {
                 let body = &self.s[1..];
-                let end = body.match_indices('"').map(|(i, _)| i).find(|&i| {
+                let ends = |i: usize| {
                     body[i + 1..]
                         .chars()
                         .next()
                         .is_none_or(|c| c.is_whitespace() || c == ')')
-                });
+                };
+                let balanced = |i: usize| {
+                    let rest = &body[i + 1..];
+                    let line = rest.split('\n').next().unwrap_or(rest);
+                    line.matches('"').count().is_multiple_of(2)
+                };
+                let candidates = || body.match_indices('"').map(|(i, _)| i).filter(|&i| ends(i));
+                let end = candidates()
+                    .find(|&i| balanced(i))
+                    .or_else(|| candidates().next());
                 match end {
                     Some(end) => (&body[..end], &body[end + 1..]),
                     None => (body, ""),
@@ -200,13 +212,11 @@ pub struct Record {
 }
 
 /// libretro writes some lists as several quoted strings
-/// (`developer "Ape", "HAL Laboratory"`), which the tokenizer keeps as one
-/// atom with the inner quotes: make that a plain `Ape, HAL Laboratory`.
+/// (`developer "Ape", "HAL Laboratory"`, `""Natsume" / Vicarious Visions"`),
+/// which the tokenizer keeps as one atom with the inner quotes: drop them,
+/// for a plain `Ape, HAL Laboratory`.
 fn list_value(a: &str) -> String {
-    a.replace("\", \"", ", ")
-        .replace("\", ", ", ")
-        .trim_matches('"')
-        .to_owned()
+    a.replace('"', "")
 }
 
 /// Parse a clrmamepro metadata file into [`Record`]s.
