@@ -18,6 +18,7 @@ impl Library {
         }
         env.firmware_list = self.firmware_dirs().ok().map(|(_, dir)| dir);
         emusettings::apply(&emusettings::load(&self.conn)?, &mut env);
+        env.cheevos = crate::cheevos::signin(&self.conn)?;
         Ok(env)
     }
 

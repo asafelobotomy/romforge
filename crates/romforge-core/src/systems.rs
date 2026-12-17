@@ -82,6 +82,9 @@ pub struct System {
     pub screenscraper: Option<u32>,
     /// IGDB platform ids (unverified until checked with a key).
     pub igdb: &'static [u32],
+    /// RetroAchievements' console id (rcheevos' `rc_consoles.h`;
+    /// milestone 28).
+    pub retroachievements: Option<u32>,
     /// Platform names in the LaunchBox Games Database (checked against its
     /// Platforms.xml), for matching games by title there.
     pub launchbox: &'static [&'static str],
@@ -177,6 +180,7 @@ const fn s(
         manuals: &[],
         screenscraper: None,
         igdb: &[],
+        retroachievements: None,
         launchbox: &[],
         ident: &[],
         libretro: "",
@@ -272,6 +276,11 @@ impl System {
 
     const fn ss(mut self, id: u32) -> Self {
         self.screenscraper = Some(id);
+        self
+    }
+
+    const fn ra(mut self, id: u32) -> Self {
+        self.retroachievements = Some(id);
         self
     }
 

@@ -22,6 +22,8 @@ pub fn read(format: Format, text: &str) -> Vec<(String, String)> {
                 .collect()
         }
         Format::Xml => xml(text),
+        // Its value is a secret: never listed.
+        Format::Whole => Vec::new(),
         _ => text.lines().filter_map(|l| flat(format, l)).collect(),
     }
 }

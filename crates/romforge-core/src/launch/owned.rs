@@ -146,7 +146,7 @@ pub(super) fn owned(
                 control,
                 ..Prepare::default()
             };
-            let prepare = with_settings(prepare, &dir, options);
+            let prepare = with_settings(with_cheevos(prepare, "retroarch", &dir, options), &dir, options);
             Some((dir, prepare))
         }
         name => {
@@ -161,7 +161,7 @@ pub(super) fn owned(
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
                     super::controls::bind(name, options.hotkeys, &mut p.writes);
-                    let p = with_settings(p, &dir, options);
+                    let p = with_settings(with_cheevos(p, name, &dir, options), &dir, options);
                     (dir, p)
                 })
         }
@@ -199,6 +199,27 @@ fn file_only(e: &KnownEmulator, dir: &Path, user: Option<&existing::UserDirs>) -
         seeds: existing::seed(e, dir, user).into_iter().collect(),
         ..Prepare::default()
     })
+}
+
+/// `p` with the RetroAchievements sign-in (`options.cheevos`) for an
+/// emulator that tracks achievements (`crate::cheevos::emulators`).
+fn with_cheevos(mut p: Prepare, name: &str, dir: &Path, options: &LaunchOptions) -> Prepare {
+    let Some(s) = &options.cheevos else { return p };
+    let machine = if name == "duckstation" {
+        crate::cheevos::token::machine_id()
+    } else {
+        Vec::new()
+    };
+    for w in crate::cheevos::emulators::writes(name, dir, Some(s), &machine) {
+        match p.writes.iter_mut().find(|o| o.path == w.path) {
+            Some(o) => {
+                o.keys.extend(w.keys);
+                o.remove.extend(w.remove);
+            }
+            None => p.writes.push(w),
+        }
+    }
+    p
 }
 
 /// `p` with Emulator Settings' keys (`options.config`) merged into its
