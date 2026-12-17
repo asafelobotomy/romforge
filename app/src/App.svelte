@@ -44,7 +44,7 @@
   import { ui, justBack } from "./ui.svelte.js";
   import { listen } from "@tauri-apps/api/event";
   import { away, padAction } from "./padnav.js";
-  import { click, key as selectKey, targets } from "./selection.js";
+  import { click, key as selectKey, targets, enrichJob } from "./selection.js";
   import { started } from "./starting.js";
 
   // Which screen: the library (default), the Dashboard, Saves, Achievements, DATs, BIOS, or organize.
@@ -234,8 +234,9 @@
     await load();
   }
 
-  async function enrich() {
-    const r = await run(`Fetching metadata and art for ${chosen.length} games…`, "enrich", { system: null, only: chosen });
+  async function enrich(how = "chosen") {
+    const job = enrichJob(how, chosen, lib.rows); // the selection, "all" or "full"
+    const r = job.args ? await run(job.label, "enrich", job.args) : ((note = job.note), null);
     if (r) note = enrichNote(r);
     await load();
   }
@@ -351,7 +352,7 @@
 />
 
 <div class="app">
-  <Toolbar {busy} {playing} {canRefresh} {homeRoot} {row} {chosen} {settings} {emulators} {cleanup} {search} {naming} refresh={() => refresh(false)} refreshAdvanced={() => refresh(true)} scanFolder={() => scanWith("scan")} scanDryRun={() => scanWith("dry")} scanAdvanced={() => scanWith("advanced")} {enrich} {renameCleanup} {play} fullscreen={enterFs} />
+  <Toolbar {busy} {playing} {canRefresh} {homeRoot} {row} {chosen} {settings} {emulators} {cleanup} {search} {naming} refresh={() => refresh(false)} refreshAdvanced={() => refresh(true)} scanFolder={() => scanWith("scan")} scanDryRun={() => scanWith("dry")} scanAdvanced={() => scanWith("advanced")} enrich={() => enrich()} enrichAll={() => enrich("all")} enrichFull={() => enrich("full")} {renameCleanup} {play} fullscreen={enterFs} />
 
   <SettingsDialog bind:this={settings} bind:open={shown.settings} bind:note bind:showEmpty bind:regionFlags bind:homeRoot {call} {load} />
   <EmulatorSettingsDialog bind:this={emulators} bind:open={shown.emu} bind:note {call} />

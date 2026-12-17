@@ -44,11 +44,17 @@
   let searchSeq = 0;
 
   // `only`: the games selected in the list.
-  export async function openSearch(only) {
+  // `only`: these rows (the selection); `null` with `unidentified`: every
+  // row no hash or name identified (Search all unidentified), without the
+  // Wikidata matches left to settle.
+  export async function openSearch(only, unidentified = false) {
     qError = "";
     queue = (await call("search_queue", { only })) ?? [];
+    if (unidentified) queue = queue.filter((q) => q.need === "identify");
     if (!queue.length) {
-      note = "Nothing selected needs identifying: each is matched by hash or named by you, and Wikidata is settled.";
+      note = unidentified
+        ? "Nothing in the library needs identifying: every game is matched by hash or named by you."
+        : "Nothing selected needs identifying: each is matched by hash or named by you, and Wikidata is settled.";
       return;
     }
     if (!allSystems.length) allSystems = (await call("all_systems")) ?? [];

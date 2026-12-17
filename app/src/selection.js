@@ -77,3 +77,20 @@ export function targets(picked, rows, members, isOpen) {
   }
   return [...out];
 }
+
+// Enrich all: the identified games (by hash, by you, or by ScummVM's list,
+// as RowStatus::identified says) that have neither metadata nor art yet.
+// Unidentified files are left to Search; Enrich all (Full) fetches again for
+// every game.
+const identified = new Set(["verified", "by_you", "derivative", "detected"]);
+export const unenriched = (rows) =>
+  rows.filter((r) => r.system && identified.has(r.status) && !r.metadata && !r.art?.length).map((r) => r.id);
+
+// Enrich's job: "chosen" (the selection), "all" ([`unenriched`]) or
+// "full" (every game you have, fetching again what is there).
+export function enrichJob(how, chosen, rows) {
+  if (how === "full") return { label: "Fetching metadata and art again for every game…", args: { system: null, only: null, overwrite: true } };
+  const only = how === "all" ? unenriched(rows) : chosen;
+  if (!only.length) return { note: "Every identified game already has metadata or art: Enrich all (Full) fetches them again." };
+  return { label: `Fetching metadata and art for ${only.length} games…`, args: { system: null, only } };
+}
