@@ -8,6 +8,31 @@ use crate::view::RowStatus;
 
 use super::super::Item;
 use super::super::items::archive_names;
+use crate::view::GameRow;
+
+/// File id -> the rows (id, title, status) it belongs to.
+pub(super) type RowsOf = HashMap<i64, Vec<(String, String, RowStatus)>>;
+
+/// Which library rows each file belongs to: an original another game
+/// still needs is never trashed (a disc track identical in two regions
+/// belongs to both). And each row's files: a disc the DAT lists under two
+/// names is two rows with the same files, and one CHD serves both.
+pub(super) fn index(rows: &[GameRow]) -> (RowsOf, HashMap<String, Vec<i64>>) {
+    let mut rows_of = RowsOf::new();
+    let mut files_of: HashMap<String, Vec<i64>> = HashMap::new();
+    for row in rows {
+        let mut ids = row.file_ids().to_vec();
+        ids.sort_unstable();
+        files_of.insert(row.id.clone(), ids);
+        for f in row.file_ids() {
+            rows_of
+                .entry(*f)
+                .or_default()
+                .push((row.id.clone(), row.title.clone(), row.status));
+        }
+    }
+    (rows_of, files_of)
+}
 
 /// Originals: trashed only when everything in them is taken by the batch
 /// (an archive's own member list decides, not just what was scanned) and
