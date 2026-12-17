@@ -119,7 +119,10 @@ pub fn raw(g: &Guest, path: &Path) {
 pub fn qcow2(g: &Guest, path: &Path) {
     let per_l2 = BLOCK / 8;
     let l1_size = DISK.div_ceil(BLOCK * per_l2);
-    let mut img = vec![0u8; 2 * BLOCK as usize]; // header, L1
+    // Header, L1, refcount table, refcount block.
+    let mut img = vec![0u8; 4 * BLOCK as usize];
+    // References per host cluster.
+    let mut refs: BTreeMap<u64, u16> = (0..4).map(|c| (c, 1)).collect();
     let mut l1 = vec![0u64; l1_size as usize];
     let mut l2s: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
     for (i, (b, data)) in g.0.iter().enumerate() {
@@ -132,10 +135,14 @@ pub fn qcow2(g: &Guest, path: &Path) {
             let host = img.len() as u64;
             img.extend(&packed);
             let sectors = (host + packed.len() as u64 - 1) / 512 - host / 512;
+            for c in host / BLOCK..=(host + packed.len() as u64 - 1) / BLOCK {
+                *refs.entry(c).or_default() += 1;
+            }
             (1 << 62) | (sectors << 54) | host
         } else {
             img.resize(img.len().next_multiple_of(BLOCK as usize), 0);
             let host = img.len() as u64;
+            refs.insert(host / BLOCK, 1);
             img.extend(data);
             (1 << 63) | host
         };
@@ -144,6 +151,7 @@ pub fn qcow2(g: &Guest, path: &Path) {
     for (i, l2) in l2s {
         img.resize(img.len().next_multiple_of(BLOCK as usize), 0);
         l1[i as usize] = (1 << 63) | img.len() as u64;
+        refs.insert(img.len() as u64 / BLOCK, 1);
         img.extend(l2.iter().flat_map(|e| e.to_be_bytes()));
     }
     let mut h = Vec::new();
@@ -156,12 +164,22 @@ pub fn qcow2(g: &Guest, path: &Path) {
     h.extend(0u32.to_be_bytes()); // not encrypted
     h.extend((l1_size as u32).to_be_bytes());
     h.extend(BLOCK.to_be_bytes()); // L1 at cluster 1
-    h.extend([0u8; 12 + 4 + 8]); // refcounts, snapshots
+    h.extend((2 * BLOCK).to_be_bytes()); // refcount table at cluster 2
+    h.extend(1u32.to_be_bytes());
+    h.extend([0u8; 4 + 8]); // no snapshots
     h.extend([0u8; 24]); // features
     h.extend(4u32.to_be_bytes()); // refcount order
     h.extend(104u32.to_be_bytes()); // header length
     img[..h.len()].copy_from_slice(&h);
     let l1: Vec<u8> = l1.iter().flat_map(|e| e.to_be_bytes()).collect();
     img[BLOCK as usize..BLOCK as usize + l1.len()].copy_from_slice(&l1);
+    img.resize(img.len().next_multiple_of(BLOCK as usize), 0);
+    // One refcount block (cluster 3) covers 32768 clusters: 2 GiB here.
+    assert!(img.len() as u64 / BLOCK < BLOCK / 2);
+    img[2 * BLOCK as usize..2 * BLOCK as usize + 8].copy_from_slice(&(3 * BLOCK).to_be_bytes());
+    for (c, n) in refs {
+        let at = (3 * BLOCK + c * 2) as usize;
+        img[at..at + 2].copy_from_slice(&n.to_be_bytes());
+    }
     std::fs::write(path, img).unwrap();
 }

@@ -89,9 +89,6 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                     [] => println!("    no copy yet"),
                     v => println!("    {}", v.join(", ")),
                 }
-                if !b.restorable {
-                    println!("    (copies only: they can't be put back yet)");
-                }
             }
         }
         SavesCommand::Restore {

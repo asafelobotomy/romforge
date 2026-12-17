@@ -45,6 +45,37 @@ impl Disk {
         Ok(Self::Raw(file, size))
     }
 
+    /// Open the image at `path` for reading and writing.
+    pub fn open_rw(path: &Path) -> Result<Self, Error> {
+        if qcow2::is_qcow2(path) {
+            return qcow2::Qcow2::open_rw(path).map(Self::Qcow2);
+        }
+        let file = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
+        let size = file.metadata()?.len();
+        Ok(Self::Raw(file, size))
+    }
+
+    /// Write `data` to the disk at `at` (opened with [`Self::open_rw`]).
+    pub fn write_at(&mut self, at: u64, data: &[u8]) -> Result<(), Error> {
+        match self {
+            Self::Raw(f, size) => {
+                if at.checked_add(data.len() as u64).is_none_or(|end| end > *size) {
+                    return Err(Error::Launch("a write past the end of the disk".into()));
+                }
+                Ok(write_all_at(f, data, at)?)
+            }
+            Self::Qcow2(q) => q.write_at(at, data),
+        }
+    }
+
+    /// Make sure everything written is on the disk.
+    pub fn sync(&self) -> Result<(), Error> {
+        match self {
+            Self::Raw(f, _) => Ok(f.sync_all()?),
+            Self::Qcow2(q) => q.sync(),
+        }
+    }
+
     pub fn size(&self) -> u64 {
         match self {
             Self::Raw(_, size) => *size,
@@ -87,6 +118,13 @@ fn read_exact_at(file: &File, buf: &mut [u8], at: u64) -> std::io::Result<()> {
         return Err(std::io::ErrorKind::UnexpectedEof.into());
     }
     Ok(())
+}
+
+fn write_all_at(file: &File, buf: &[u8], at: u64) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = file;
+    f.seek(SeekFrom::Start(at))?;
+    f.write_all(buf)
 }
 
 /// The data partition of the image at `path`.

@@ -14,10 +14,14 @@ use std::path::Path;
 use super::{read_exact_at, read_up_to};
 use crate::Error;
 
+mod write;
+
 const MAGIC: &[u8; 4] = b"QFI\xfb";
 /// Bits 9 to 55 of an L1 or L2 entry: a host offset.
 const OFFSET: u64 = 0x00ff_ffff_ffff_fe00;
 const COMPRESSED: u64 = 1 << 62;
+/// An L1 or L2 entry whose cluster is used only here (refcount 1).
+const COPIED: u64 = 1 << 63;
 /// A standard L2 entry reading as zeros (version 3).
 const ZERO: u64 = 1;
 /// Incompatible features romforge can't read: external data file (2) and
@@ -46,6 +50,23 @@ pub struct Qcow2 {
     size: u64,
     l1: Vec<u64>,
     zstd: bool,
+    /// What writing needs ([`write`]).
+    meta: Meta,
+}
+
+/// The header fields only writing uses.
+#[derive(Debug, Clone, Copy)]
+struct Meta {
+    version: u32,
+    incompatible: u64,
+    autoclear: u64,
+    refcount_order: u32,
+    refcount_table_at: u64,
+    refcount_table_clusters: u32,
+    snapshots: u32,
+    l1_at: u64,
+    /// Where the next new host cluster goes (writing only).
+    end: u64,
 }
 
 /// Whether `path` starts like a qcow2 image.
@@ -59,7 +80,10 @@ pub fn is_qcow2(path: &Path) -> bool {
 
 impl Qcow2 {
     pub fn open(path: &Path) -> Result<Self, Error> {
-        let file = File::open(path)?;
+        Self::from_file(File::open(path)?)
+    }
+
+    fn from_file(file: File) -> Result<Self, Error> {
         let mut h = [0u8; 112];
         let got = read_up_to(&file, &mut h, 0)?;
         if got < 72 || &h[..4] != MAGIC {
@@ -80,11 +104,14 @@ impl Qcow2 {
             return Err(bad("it is encrypted"));
         }
         let mut zstd = false;
+        let (mut incompatible, mut autoclear, mut refcount_order) = (0, 0, 4);
         if version == 3 {
             if got < 104 {
                 return Err(bad("short header"));
             }
-            let incompatible = be64(&h, 72);
+            incompatible = be64(&h, 72);
+            autoclear = be64(&h, 88);
+            refcount_order = be32(&h, 96);
             if incompatible & UNREADABLE != 0 {
                 return Err(bad("it uses an external data file or extended L2 entries"));
             }
@@ -112,12 +139,24 @@ impl Qcow2 {
             .iter()
             .map(|c| u64::from_be_bytes(*c))
             .collect();
+        let meta = Meta {
+            version,
+            incompatible,
+            autoclear,
+            refcount_order,
+            refcount_table_at: be64(&h, 48),
+            refcount_table_clusters: be32(&h, 56),
+            snapshots: be32(&h, 60),
+            l1_at,
+            end: 0,
+        };
         Ok(Self {
             file,
             cluster_bits,
             size,
             l1,
             zstd,
+            meta,
         })
     }
 

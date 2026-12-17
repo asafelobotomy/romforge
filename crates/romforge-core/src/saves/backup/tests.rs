@@ -82,14 +82,14 @@ fn a_save_comes_back_from_its_copy_and_the_restore_undoes() {
     assert_eq!(std::fs::read(wii.join(save).join("save.dat")).unwrap(), b"good");
     assert!(!wii.join(save).join("extra.dat").exists());
 
-    let back = restore::undo(&conn, &home, "dolphin").unwrap();
+    let back = restore::undo(&conn, &home, "dolphin", None).unwrap();
     assert_eq!(back, wii.join(save));
     assert_eq!(std::fs::read(wii.join(save).join("save.dat")).unwrap(), b"broken");
     assert_eq!(
         std::fs::read(wii.join(save).join("extra.dat")).unwrap(),
         b"new file"
     );
-    assert!(restore::undo(&conn, &home, "dolphin").is_err());
+    assert!(restore::undo(&conn, &home, "dolphin", None).is_err());
 }
 
 #[cfg(unix)]
@@ -123,7 +123,10 @@ fn a_failed_restore_leaves_nothing_for_undo_to_take() {
             .with_file_name("data.romforge-restore.part")
             .exists()
     );
-    assert!(restore::undo(&conn, &home, "dolphin").is_err(), "nothing to undo");
+    assert!(
+        restore::undo(&conn, &home, "dolphin", None).is_err(),
+        "nothing to undo"
+    );
     assert_eq!(std::fs::read(wii.join(save).join("save.dat")).unwrap(), b"live");
 }
 
@@ -194,12 +197,51 @@ fn xemus_saves_are_copied_out_of_its_disk_image() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].save, save);
     assert_eq!(listed[0].title.as_deref(), Some("Halo"));
-    assert!(!listed[0].restorable);
     assert_eq!(listed[0].source.as_deref(), Some(image.as_path()));
     assert_eq!(listed[0].versions, [stamp(300), stamp(100)]);
 
-    let p = restore::plan(&home, "xemu", None, save, None);
-    assert!(p.problem.unwrap().contains("isn't done yet"));
+    // Back to level 1: the one there now goes to the trash, undo returns it.
+    let conn = crate::db::open_in_memory().unwrap();
+    let p = restore::plan(&home, "xemu", None, save, Some(&stamp(100)));
+    assert_eq!(p.problem, None);
+    assert!(p.replaces);
+    assert_eq!(p.to, image.join(save));
+    let id = restore::apply(&conn, &home, "xemu", None, save, Some(&stamp(100))).unwrap();
+    let on_disk = |path: &str| {
+        let fs = crate::xboxhdd::data_partition(&image).unwrap();
+        let e = fs.find(Path::new(path)).unwrap()?;
+        let mut out = Vec::new();
+        fs.read_file(&e, &mut out).unwrap();
+        Some(out)
+    };
+    let saved = "UDATA/4d530004/A1B2C3D4E5F6/save.bin";
+    assert_eq!(on_disk(saved).unwrap(), b"level 1");
+    assert_eq!(on_disk("UDATA/stray.bin").unwrap(), b"not a game");
+    let trash = home.trash().join(format!("save-restore-{id}"));
+    let trashed = trash.join(image.join(save).strip_prefix("/").unwrap());
+    assert_eq!(
+        std::fs::read(trashed.join("A1B2C3D4E5F6/save.bin")).unwrap(),
+        b"level 2"
+    );
+    assert_eq!(
+        restore::undo(&conn, &home, "xemu", None).unwrap(),
+        image.join(save)
+    );
+    assert_eq!(on_disk(saved).unwrap(), b"level 2");
+
+    // A save gone from the disk comes back; its undo takes it out again.
+    let empty = Guest::default();
+    let mut g = empty;
+    let udata = vec![Node::File("stray.bin", b"not a game".to_vec())];
+    testdisk::format(&mut g, crate::xboxhdd::DATA, vec![Node::Dir("UDATA", udata)]);
+    testdisk::qcow2(&g, &image);
+    assert!(!restore::plan(&home, "xemu", None, save, None).replaces);
+    restore::apply(&conn, &home, "xemu", None, save, None).unwrap();
+    assert_eq!(on_disk(saved).unwrap(), b"level 2");
+    assert_eq!(on_disk("UDATA/4d530004/TitleMeta.xbx").unwrap(), meta);
+    restore::undo(&conn, &home, "xemu", None).unwrap();
+    assert_eq!(on_disk("UDATA/4d530004"), None);
+    assert_eq!(on_disk("UDATA/stray.bin").unwrap(), b"not a game");
 
     // A disk that can't be read is an error, not "no saves".
     std::fs::write(&image, b"QFI\xfbbroken").unwrap();

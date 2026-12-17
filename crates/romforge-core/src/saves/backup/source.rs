@@ -29,10 +29,6 @@ pub(super) trait Source {
     fn title(&self, _save: &Path) -> Option<String> {
         None
     }
-    /// Whether a copy can be put back (`restore`).
-    fn restorable(&self) -> bool {
-        true
-    }
 }
 
 /// `name`'s source of saves kept outside `Saves/`, if it has one.

@@ -47,8 +47,6 @@ pub struct Backed {
     pub source: Option<PathBuf>,
     /// The game's name, when the save says it (xemu's `TitleMeta.xbx`).
     pub title: Option<String>,
-    /// Whether a copy can be put back (not yet into xemu's disk image).
-    pub restorable: bool,
     /// Its copies, newest first, by `<when>`.
     pub versions: Vec<String>,
 }
@@ -244,7 +242,6 @@ pub fn list(home: &Home, name: &str, user: Option<&UserDirs>) -> Result<Vec<Back
         .map(|save| Backed {
             source: src.place(&save),
             title: src.title(&save),
-            restorable: src.restorable(),
             versions: versions(&to.join(&save)),
             save,
         })

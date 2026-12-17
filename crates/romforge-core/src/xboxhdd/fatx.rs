@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 use super::Disk;
 use crate::Error;
 
+mod write;
+
 const SUPERBLOCK: u64 = 0x1000;
 const ENTRY: usize = 64;
 const DIRECTORY: u8 = 0x10;
@@ -48,6 +50,10 @@ pub struct Fatx {
     fat_at: u64,
     data_at: u64,
     root: u32,
+    /// The highest cluster the data area holds.
+    usable: u32,
+    /// The FAT, once something is written ([`write`]).
+    fat: Option<Vec<u32>>,
 }
 
 impl Fatx {
@@ -69,14 +75,18 @@ impl Fatx {
         let clusters = u32::try_from(size / cluster + 1).map_err(|_| bad("too many clusters"))?;
         let wide = clusters >= 0xFFF0;
         let fat_len = (u64::from(clusters) * if wide { 4 } else { 2 }).next_multiple_of(SUPERBLOCK);
+        let data_at = start + SUPERBLOCK + fat_len;
+        let usable = ((start + size).saturating_sub(data_at) / cluster).min(u64::from(clusters - 1)) as u32;
         Ok(Self {
             disk,
             cluster,
             clusters,
             wide,
             fat_at: start + SUPERBLOCK,
-            data_at: start + SUPERBLOCK + fat_len,
+            data_at,
             root: le32(&sb, 12),
+            usable,
+            fat: None,
         })
     }
 
@@ -121,6 +131,16 @@ impl Fatx {
     fn read_cluster(&self, c: u32, buf: &mut [u8]) -> Result<(), Error> {
         self.disk
             .read_at(self.data_at + u64::from(c - 1) * self.cluster, buf)
+    }
+
+    /// The root folder's first cluster.
+    pub fn root_cluster(&self) -> u32 {
+        self.root
+    }
+
+    /// Make sure everything written is on the disk.
+    pub fn sync(&self) -> Result<(), Error> {
+        self.disk.sync()
     }
 
     /// The root folder's entries.

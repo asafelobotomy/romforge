@@ -660,9 +660,17 @@ game's folder out of it, `E:\UDATA\<title ID>\` with its name from
 way. The image is only read (`xboxhdd`: qcow2 with plain, zero and
 deflate- or zstd-compressed clusters, the Xbox's fixed partition offsets,
 FATX with 16- and 32-bit FATs), never while xemu runs; an image with a
-backing file, encryption or extended L2 entries is refused. Putting an
-Xbox copy back into the image isn't done yet: `saves backups xemu` and
-Emulator Settings show them as copies only.
+backing file, encryption or extended L2 entries is refused. A restore
+writes into the image: the game's folder there now is copied out to the
+trash, the copy is written into free clusters and read back, then linked
+in place of the old folder in one entry write, and only then is the old
+one freed (a crash before that leaves lost space, never a half-written
+folder). New qcow2 clusters get their refcount first, then their data,
+then the L2 entry; a compressed cluster rewritten is leaked (`qemu-img
+check -r leaks` frees it). Writing is refused for an image with
+snapshots, one not closed cleanly (dirty or corrupt flag) or with
+refcounts other than 16 bits. Undo writes the replaced folder back, or
+takes the restored one out when it replaced none.
 
 ```bash
 romforge-cli saves backup rpcs3                    # copy the changed ones now

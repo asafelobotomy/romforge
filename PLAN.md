@@ -3116,9 +3116,13 @@ back (the restored one to the trash). Refused while the emulator runs.
 (`xbox_hdd.qcow2`, up to 8 GiB), so `xboxhdd` reads single saves out of
 it (qcow2, the fixed partitions, FATX; see "Reading `xbox_hdd.qcow2`"
 below) and `saves/backup/xemu.rs` copies each game's `UDATA/<title ID>/`
-like the trees above, its name from `TitleMeta.xbx`. **Not yet:**
-restoring into the image (refused, "copies only"); tried only on images
-made by `pyfatx` and `qemu-img`, not yet on the owner's own xemu disk.
+like the trees above, its name from `TitleMeta.xbx`. *(Restore built
+2026-12-17)*: `xboxhdd/qcow2/write.rs` and `xboxhdd/fatx/write.rs` write
+the copy into the image (GUIDE has the order and what is refused),
+`saves/backup/restore/xemu.rs` journals it like the others. Checked with
+`qemu-img check` (clean; a rewritten compressed cluster is a leak) and
+`pyfatx` on images it made. **Not yet:** a run on the owner's own xemu
+disk.
 
 **One `.srm` per core?** RetroArch's sort-by-core is off, so every core
 of a system shares one file per game. That is right when the cores'
@@ -3325,8 +3329,9 @@ yet:** writing into a raw GameCube card, importing a zip into PSP.
   disk is made with) through `qemu-img convert` with and without `-c`;
   the tests build their own (`xboxhdd/testdisk.rs`), which `pyfatx` reads.
   Not read: the entries' times (the kernel's order and `pyfatx`'s differ).
-  **Open:** writing back (restore into the image), a separate, later
-  question; a run on the owner's own xemu disk.
+  Writing back (restore) built 2026-12-17 (above). **Open:** a run on
+  the owner's own xemu disk. `pyfatx` 0.0.8 stops listing a folder at a
+  deleted entry (its own deletes too), the kernel doesn't.
 
 ## uQ desktop integration (uQ Phase 4 slice 9; 2026-11-11, built)
 

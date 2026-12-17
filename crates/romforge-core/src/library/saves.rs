@@ -99,6 +99,7 @@ impl Library {
     pub fn undo_restore_save(&mut self, emulator: &str) -> Result<PathBuf, Error> {
         let (home, e, _) = self.setup_target(emulator)?;
         not_running(e)?;
-        backup::restore::undo(&self.conn, home, e.settings_name())
+        let user = self.env()?.user;
+        backup::restore::undo(&self.conn, home, e.settings_name(), user.as_ref())
     }
 }
