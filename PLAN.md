@@ -900,8 +900,10 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     arguments; `romforge-cli dat mame` and "Read MAME's list". The real
     MAME 0.289 list imports in 10 s (43,050 games, 370,102 ROMs, 1,402
     disks; 70 MB of database); MAME 2003-Plus 4,874 games, FBNeo 8,451.
-    **Open:** RetroArch can't start a clone of a merged set (it has no
-    zip of its own; MAME can).
+    *(Fixed 2026-12-16:)* RetroArch couldn't start a clone of a merged
+    set (it has no zip of its own; MAME can): the core now gets
+    `<clone>.zip` beside the parent's, a path that need not exist
+    (`launch/merged.rs`). Not yet tried with the real cores.
     *(Fixed 2026-12-07:)* a set two arcade systems' DATs verify was
     imported into both systems' folders; now once, into the system
     Settings `arcade_first` names (else the table's order), the other
@@ -2905,8 +2907,10 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Wii U and Switch serials once they have header readers
-  (milestones 22 and 25); 3DS's came with milestone 24.
+- Switch serials once it has a header reader (milestone 22); 3DS's
+  came with milestone 24. *(Wii U, 2026-12-16:)* a disc's header has no
+  maker code and GameTDB needs it: the serial list's one ID for the title
+  fills it (`artsources::wiiu_id`).
 
 **Maybe:**
 - RetroAchievements (free account and key, by hash);

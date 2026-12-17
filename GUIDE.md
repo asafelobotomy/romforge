@@ -298,9 +298,11 @@ what the ones before it left; `enrich::fields` keeps the order):
    request at a time, which romforge keeps to. For GameCube, Wii, Wii U,
    DS and 3DS games, [GameTDB](https://www.gametdb.com), by the ID in the game's
    header: covers larger than libretro's, the whole cover, the 3D box and
-   the disc or cartridge label (3DS: no 3D box; Wii U: only from a WUA or
-   title folder, whose `meta.xml` gives the maker code GameTDB names files
-   by). Both are free, without a key, and come
+   the disc or cartridge label (3DS: no 3D box; Wii U: GameTDB names files by game code and
+   maker, `ARPE01`, which a WUA's or title folder's `meta.xml` gives; for a
+   disc, whose header has no maker, or a game with no header read, the
+   title's one ID in libretro's Wii U serial list, when it agrees with the
+   header's code). Both are free, without a key, and come
    before libretro's thumbnails.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
@@ -1054,7 +1056,11 @@ systems" names (`settings --arcade-first "MAME 2003-Plus"`, key
 2003-Plus, FBNeo): its rows are planned in that order, and once one has
 taken the set's own zip the other's row is covered by it
 (`cleanup/plan/arcade.rs`). Picking the other row in Import puts it there
-instead. Box art comes from libretro's MAME and FBNeo thumbnails, by
+instead. Play starts a set by its name: MAME with `-rompath` and the set,
+a RetroArch core with the set's zip. A clone in a merged set has no zip of
+its own, so the core is given `<set>.zip` beside its parent's, a file that
+need not exist: the MAME and FBNeo cores take the set's name from the path
+and find its ROMs in the parent's zip (`launch/merged.rs`). Box art comes from libretro's MAME and FBNeo thumbnails, by
 description; genre, year, players, manufacturer and the history from the
 Arcade Database at Enrich (see "Metadata and art").
 
