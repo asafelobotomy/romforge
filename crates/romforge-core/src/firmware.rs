@@ -23,6 +23,7 @@ use crate::{Error, systems};
 mod data;
 pub mod gate;
 pub use data::{FileReq, Member, Profile};
+mod apply;
 mod check;
 mod content;
 mod fit;
@@ -37,10 +38,12 @@ pub mod find;
 mod members;
 mod originals;
 mod places;
+pub use apply::apply;
 pub use import::*;
 mod read;
 mod ready;
 use ready::{is_chip, same_core};
+mod switch;
 mod walk;
 pub use walk::SourceId;
 
@@ -217,9 +220,13 @@ impl Slot<'_> {
         }
     }
 
-    /// Where it finds `f`: the standalone emulator's own place for it when
-    /// the list gives one, else its place in RetroArch's layout.
+    /// Where it finds `f`: a Switch emulator's key files and firmware where
+    /// its launch links them in, the standalone emulator's own place for it
+    /// when the list gives one, else its place in RetroArch's layout.
     fn place(&self, f: &FileReq) -> PathBuf {
+        if let Some(p) = switch::place(&self.name, f) {
+            return self.dir.join(p);
+        }
         let standalone = f
             .standalone_path
             .as_deref()

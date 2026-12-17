@@ -388,3 +388,4 @@ mod library;
 mod originals;
 mod rar;
 mod sets;
+mod switch;

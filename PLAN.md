@@ -2342,7 +2342,36 @@ romforge, is never touched. Milestone 20 uses this to set BIOS paths.
   found on `PATH`, stay its only source. Every other emulator has an
   official Linux build.
 
-## Nintendo Switch (milestone 22; decided 2026-10-19, not built)
+## Nintendo Switch (milestone 22; decided 2026-10-19, built 2026-12-17)
+
+**Built** (read in each emulator's source on 2026-12-17; GUIDE has the
+detail):
+- Title IDs from an NSP's or XCI's ticket names (`ident/nx.rs`).
+- Play with **Eden**, **Citron**, **Ryujinx** (Ryubing 1.4.0's command
+  line, which Ryujinx's last build also takes) and **yuzu** (discontinued),
+  each in its RomForge data folder: the yuzu line by `XDG_*` (it has no
+  data-folder flag) and a written `qt-config.ini`, Ryujinx by `-r`. Your
+  own NAND is used where it is; Import setup copies your config and keys.
+  No emulator reads NSZ or XCZ, so Play refuses them and says so.
+- Keys and firmware on the BIOS page, told by their format (no hashes
+  exist for them): `prod.keys`/`title.keys` by their lines, whatever the
+  file is called; firmware as a folder or zip of 20 or more NCAs named by
+  content ID with a `.cnmt.nca`. Placed where each emulator's launch
+  links them in (yuzu line `keys/` and `nand/system/Contents/registered/`;
+  Ryujinx `system/` and `bis/system/Contents/registered/<id>.nca/00`,
+  checked in source), whatever RetroBIOS's list says; one firmware version
+  per folder, never mixed. RetroBIOS's `<firmware>.zip` entries (install
+  media) are not files and are left out.
+
+**Not possible:** GameTDB's Switch list has 5-character IDs (no title
+IDs) and no licence, so there is no Switch art or serial lookup by title
+ID. No free Switch DAT was found.
+
+**Open:** the firmware version on the BIOS page (title
+0100000000000809, encrypted: needs the user's keys); Ryujinx's own saves
+are numbered folders, so the Saves page doesn't show them yet.
+
+**Plan as decided:**
 
 Switch is a system already (`nsp`, `xci`, no DATs, no emulator). It gets
 launch, emulator settings (milestone 21) and its keys and firmware
@@ -2957,10 +2986,11 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Switch serials once it has a header reader (milestone 22); 3DS's
-  came with milestone 24. *(Wii U, 2026-12-16:)* a disc's header has no
-  maker code and GameTDB needs it: the serial list's one ID for the title
-  fills it (`artsources::wiiu_id`).
+- Switch serials: not possible (GameTDB's Switch list has no title IDs
+  and no licence, milestone 22); 3DS's came with milestone 24.
+  *(Wii U, 2026-12-16:)* a disc's header has no maker code and GameTDB
+  needs it: the serial list's one ID for the title fills it
+  (`artsources::wiiu_id`).
 
 **Maybe:**
 - RetroAchievements (free account and key, by hash);
