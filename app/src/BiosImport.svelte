@@ -6,7 +6,7 @@
   import { ui } from "./ui.svelte.js";
 
   // Dropping BIOS files on the BIOS page (milestone 20, step 3): a folder,
-  // files, zips or 7z. The core matches each file by its contents and says
+  // files, zips, 7z or RARs. The core matches each file by its contents and says
   // where it goes; nothing is written until "Import". `done` reloads the
   // page's report. `order`: the systems' names as the page lists them, so
   // the plan's groups follow the same order.
@@ -151,7 +151,7 @@
 
 <section class="drop" class:over>
   <p>
-    <strong>Drop BIOS files here</strong> — a folder, files, or zip / 7z archives. Each file is recognised by its contents, so
+    <strong>Drop BIOS files here</strong> — a folder, files, or zip / 7z / RAR archives. Each file is recognised by its contents, so
     names don't matter. Your files are copied; the originals stay where they are unless Settings says otherwise.
   </p>
   <div class="pick">
