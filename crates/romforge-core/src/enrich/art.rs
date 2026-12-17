@@ -71,7 +71,7 @@ pub(super) fn system_art(
     lr_name: Option<&str>,
     games: &[(&String, &Vec<String>)],
     settings: &crate::settings::Settings,
-    lbdb: &Option<Connection>,
+    (lbdb, tdb): (&Option<Connection>, Option<&Connection>),
     halted: &std::sync::Mutex<Sources>,
     halted_hosts: &std::sync::Mutex<std::collections::HashSet<String>>,
     report: &mut EnrichReport,
@@ -91,7 +91,7 @@ pub(super) fn system_art(
             &settings.keys,
             &prefs,
             settings.video_snaps,
-            lbdb,
+            (lbdb, tdb),
         )?;
         report.art_cached += input.cached;
         inputs.push(input);

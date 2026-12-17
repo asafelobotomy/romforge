@@ -4,7 +4,7 @@ use super::System;
 
 impl System {
     /// The DAT families the table names for it, in the table's order:
-    /// `no-intro`, `redump`, `tosec`, `hacks`, `homebrew`, `mame-softlist`.
+    /// `no-intro`, `redump`, `tosec`, `hacks`, `homebrew`, `mame-softlist`, `titledb`.
     pub fn dat_sources(&self) -> Vec<&'static str> {
         [
             (!self.nointro.is_empty(), "no-intro"),
@@ -13,6 +13,7 @@ impl System {
             (!self.hacks.is_empty(), "hacks"),
             (!self.homebrew.is_empty(), "homebrew"),
             (!self.softlist_dat().is_empty(), "mame-softlist"),
+            (self.ident.contains(&"switch"), "titledb"),
         ]
         .into_iter()
         .filter_map(|(has, tag)| has.then_some(tag))

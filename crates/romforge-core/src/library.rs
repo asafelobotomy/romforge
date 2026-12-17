@@ -35,6 +35,7 @@ mod scummvm_io;
 mod searching;
 mod themes;
 mod threats;
+mod titledb;
 mod view_cache;
 
 pub use art::PlatformIcons;

@@ -315,6 +315,23 @@ what the ones before it left; `enrich::fields` keeps the order):
    `$ROMFORGE_CACHE/softlists.sqlite`, rebuilt for a list when it changes.
    For a system with no other DAT (Microvision), `dat download` imports
    its list as the DAT, each software named by its title.
+   For Switch games, [blawar/titledb](https://github.com/blawar/titledb)
+   (MIT): the eShop's listing by the title ID an NSP's ticket gives
+   (`nx/titledb.rs`, `enrich/titledb.rs`): description, publisher,
+   genres, players, release date, the Japanese name (when the game has a
+   Western one too), and the eShop's icon, banner (hero) and first
+   screenshot, which come before libretro's thumbnails. The regional
+   files `US.en`, `GB.en` and `JP.ja` (best name first; about 90 MB of
+   JSON each, 26 MB as sent) are not kept: only an index of the
+   applications (title IDs ending `000`) in
+   `$ROMFORGE_CACHE/titledb.sqlite`, each file asked about at most once a
+   day and downloaded again only when its ETag changed. Of several
+   listings under one ID (a demo, a "Nintendo Switch 2 Edition"), the
+   full game's first release is kept. Switch has no DAT, so `dat
+   download` for Switch stores the names as its serials (source
+   `titledb`): Search then suggests a name for an NSP by its title ID,
+   never verified; Enrich takes the title ID from the files you named,
+   else titledb's one ID for that name.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
    that rate-limits or refuses its key isn't asked again in the run; nor

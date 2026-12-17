@@ -1,7 +1,8 @@
 //! One game's art: what the database says first (on the calling thread),
 //! the downloads on a worker (the free sources with no key, the Arcade
-//! Database and GameTDB, then libretro, then the keyed sources, then
-//! LaunchBox's downloaded database, in that order: house rule 10), then
+//! Database and GameTDB, then a Switch game's eShop pictures from
+//! titledb, then libretro, then the keyed sources, then LaunchBox's
+//! downloaded database, in that order: house rule 10), then
 //! what was found recorded (on the calling thread again).
 
 use std::collections::HashSet;
@@ -21,6 +22,8 @@ pub(super) struct GameIn {
     missing: Vec<ArtKind>,
     /// LaunchBox's pictures of the game (from the downloaded database).
     launchbox: Vec<ArtFound>,
+    /// The eShop's pictures of a Switch game (titledb).
+    eshop: Vec<ArtFound>,
     /// Keyed sources to ask (not asked before, unless refreshing).
     providers: Vec<Provider>,
     rom: Option<RomRef>,
@@ -85,7 +88,7 @@ pub(super) fn prepare(
     keys: &crate::settings::Keys,
     prefs: &[String],
     video: bool,
-    lbdb: &Option<Connection>,
+    (lbdb, tdb): (&Option<Connection>, Option<&Connection>),
 ) -> Result<GameIn, Error> {
     let lr_game = libretro_game(conn, system, system_id, game)?;
     // Another version's picture when this one's is missing, best region
@@ -96,6 +99,7 @@ pub(super) fn prepare(
         libretro: Vec::new(),
         missing: Vec::new(),
         launchbox: Vec::new(),
+        eshop: Vec::new(),
         providers: Vec::new(),
         rom: None,
         year: None,
@@ -141,6 +145,12 @@ pub(super) fn prepare(
         }
     }
     let wants_art = !(input.libretro.is_empty() && input.missing.is_empty());
+    if wants_art && let Some(index) = tdb {
+        let found = super::super::titledb::listing(conn, index, system_id, game)?;
+        input.eshop = found
+            .map(|(t, _)| super::super::titledb::art(&t))
+            .unwrap_or_default();
+    }
     if wants_art && let Some(lb) = lbdb {
         match crate::extdb::launchbox_lookup(lb, system, game, &opts.launchbox_images) {
             Ok(Some(found)) => input.launchbox = found.images,
@@ -186,6 +196,7 @@ pub(super) fn fetch(sh: &Shared, input: GameIn) -> GameOut {
         libretro,
         missing,
         launchbox,
+        eshop,
         providers,
         rom,
         year,
@@ -213,6 +224,7 @@ pub(super) fn fetch(sh: &Shared, input: GameIn) -> GameOut {
     for provider in free {
         super::ask::ask(sh, provider, &job, &mut wanted, &mut got, &mut session);
     }
+    from_list(sh, &game, eshop, "titledb", &mut wanted, &mut got);
     'kinds: for (kind, urls) in libretro {
         if !wanted.contains(&kind) {
             continue;
@@ -242,26 +254,46 @@ pub(super) fn fetch(sh: &Shared, input: GameIn) -> GameOut {
     }
     // LaunchBox last (downloaded by the user, published without a
     // licence): only what every other source left missing (house rule 10).
-    for ArtFound { kind, url, .. } in launchbox {
-        if !wanted.contains(&kind) {
-            continue;
-        }
-        match image(&url, sh.halted_hosts) {
-            Ok(Some(data)) => {
-                if super::ask::keep(sh, &game, kind, &data, "launchbox", &url, &mut got) {
-                    wanted.retain(|k| *k != kind);
-                }
-            }
-            Ok(None) => {}
-            Err(e) => got.push(Got::Error(format!("LaunchBox: {e}"))),
-        }
-    }
+    from_list(sh, &game, launchbox, "launchbox", &mut wanted, &mut got);
     GameOut {
         game,
         got,
         // Few systems have video snaps anywhere: one not found isn't
         // counted as missing art.
         missing: wanted.iter().filter(|k| **k != ArtKind::Video).count(),
+    }
+}
+
+/// Pictures a database listed (titledb's, LaunchBox's), each kind still
+/// wanted from the first that downloads.
+fn from_list(
+    sh: &Shared,
+    game: &str,
+    list: Vec<ArtFound>,
+    source: &str,
+    wanted: &mut Vec<ArtKind>,
+    got: &mut Vec<Got>,
+) {
+    for ArtFound { kind, url, .. } in list {
+        if !wanted.contains(&kind) {
+            continue;
+        }
+        match image(&url, sh.halted_hosts) {
+            Ok(Some(data)) => {
+                if super::ask::keep(sh, game, kind, &data, source, &url, got) {
+                    wanted.retain(|k| *k != kind);
+                }
+            }
+            Ok(None) => {}
+            Err(e) => {
+                let name = if source == "launchbox" {
+                    "LaunchBox"
+                } else {
+                    source
+                };
+                got.push(Got::Error(format!("{name}: {e}")));
+            }
+        }
     }
 }
 

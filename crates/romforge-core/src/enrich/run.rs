@@ -121,6 +121,7 @@ pub fn enrich(
 
     let settings = crate::settings::load(conn)?;
     scrub_art_urls(conn)?;
+    let tdb = super::titledb::open_for(opts, &have, &mut report.errors);
     // Players were once kept from libretro's DATs as `maxusers`; they are
     // `users`, as everywhere else.
     conn.execute_batch(
@@ -210,7 +211,7 @@ pub fn enrich(
             lr_name,
             games,
             &settings,
-            &lbdb,
+            (&lbdb, tdb.as_ref()),
             &halted,
             &halted_hosts,
             &mut report,
@@ -246,6 +247,9 @@ pub fn enrich(
             &mut halted_hosts.lock().unwrap_or_else(|e| e.into_inner()),
             &mut report.errors,
         )?;
+    }
+    if let Some(index) = &tdb {
+        report.titledb_games = super::titledb::fill(conn, index, &have)?;
     }
     extdb_fill(conn, opts, &have, &ovgdb, &lbdb, &mut report)?;
     // Each step after the art stops at its next batch or game, keeping

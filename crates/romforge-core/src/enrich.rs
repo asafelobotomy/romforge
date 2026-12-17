@@ -37,6 +37,7 @@ mod run;
 mod softlist;
 #[cfg(test)]
 mod tests;
+mod titledb;
 mod types;
 
 pub use art::*;
