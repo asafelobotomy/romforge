@@ -34,19 +34,6 @@ pub struct TrashSummary {
     pub failed: Vec<String>,
 }
 
-/// Files under a path (a trashed file, or a trashed folder game), and
-/// their size.
-pub(super) fn on_disk(p: &Path) -> (usize, u64) {
-    walkdir::WalkDir::new(p)
-        .follow_links(false)
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .fold((0, 0), |(n, b), e| {
-            (n + 1, b + e.metadata().map_or(0, |m| m.len()))
-        })
-}
-
 /// The trash's batches (not undone, not emptied), with what each holds:
 /// all of them, or those made more than `older_than_days` ago.
 pub fn trash_contents(conn: &Connection, older_than_days: Option<u32>) -> Result<TrashSummary, Error> {
@@ -69,7 +56,7 @@ pub fn trash_contents(conn: &Connection, older_than_days: Option<u32>) -> Result
         for (batch_id, created_at) in ids {
             let (mut files, mut bytes) = (0, 0);
             for p in paths.query_map([batch_id], |r| r.get::<_, String>(0))? {
-                let (n, b) = on_disk(Path::new(&p?));
+                let (n, b) = crate::du::files_under(Path::new(&p?));
                 files += n;
                 bytes += b;
             }

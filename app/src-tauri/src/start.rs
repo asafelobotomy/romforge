@@ -1,6 +1,28 @@
 //! How the app was started (`romforge-app --fullscreen` opens its
 //! fullscreen mode, for a pad and a TV) and quitting it from that mode.
 
+const HELP: &str = "Usage: romforge-app [OPTION]
+
+romforge's window (the `romforge` command works from a terminal).
+
+  -f, --fullscreen      start in the fullscreen, controller-first view
+  --overlay[=EMULATOR]  only the radial menu's overlay over a running game
+  -V, --version         print the version
+  -h, --help            print this help
+";
+
+/// `--version` and `--help` answer on the terminal, before anything needs a display.
+pub fn answer_version_or_help() {
+    for a in std::env::args_os().skip(1) {
+        match a.to_str() {
+            Some("--version" | "-V") => println!("romforge-app {}", env!("CARGO_PKG_VERSION")),
+            Some("--help" | "-h") => print!("{HELP}"),
+            _ => continue,
+        }
+        std::process::exit(0);
+    }
+}
+
 /// What the command line asked for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
 pub struct StartOptions {

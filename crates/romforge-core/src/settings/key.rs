@@ -63,6 +63,12 @@ owner_keys! {
     CHEEVOS_TOKEN = "cheevos_token",
     CHEEVOS_WEB_KEY = "cheevos_web_key",
     CHEEVOS = "cheevos",
+    /// The Dashboard's news feeds turned on, comma-separated ids
+    /// (`news::FEEDS`); empty: no news. Unset: the default feeds.
+    NEWS_FEEDS = "news_feeds",
+    /// The Dashboard's cards, their order and sizes, as JSON
+    /// (`dashboard::layout`).
+    DASHBOARD_LAYOUT = "dashboard_layout",
 }
 
 /// The logo picker's old row (gone 2026-10-19): saving settings deletes it.

@@ -3,6 +3,7 @@
 pub mod achievements;
 pub mod always_run;
 pub mod cleanup;
+pub mod dashboard;
 pub mod dat;
 pub mod emulator_config;
 pub mod enrich;

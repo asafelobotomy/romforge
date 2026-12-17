@@ -17,6 +17,8 @@ export const UI_ICONS = {
   // A cup on a stand: the Achievements page (RetroAchievements).
   achievements: "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8.5 20h7 M10 17h4v3h-4z",
   organize: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+  // The Dashboard: a gauge over a baseline.
+  dashboard: "M4 16a8 8 0 1 1 16 0 M12 16l3.5-4.5 M4 20h16",
   // The library's views (ViewSwitch) and the file manager.
   list: "M4 6h16 M4 12h16 M4 18h16",
   boxart: "M6 3h12v18H6z M9 7h6",

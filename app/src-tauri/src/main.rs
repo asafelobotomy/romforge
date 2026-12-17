@@ -13,6 +13,7 @@ mod art;
 mod cheevos;
 mod cleanup;
 mod companion;
+mod dashboard;
 mod dats;
 mod db;
 mod emulators;
@@ -47,34 +48,12 @@ use romforge_core::Library;
 use crate::art::{ArtPool, ArtRoots, serve_art};
 use crate::db::{Db, db_path};
 
-const HELP: &str = "Usage: romforge-app [OPTION]
-
-romforge's window (the `romforge` command works from a terminal).
-
-  -f, --fullscreen      start in the fullscreen, controller-first view
-  --overlay[=EMULATOR]  only the radial menu's overlay over a running game
-  -V, --version         print the version
-  -h, --help            print this help
-";
-
-/// `--version` and `--help` answer on the terminal, before anything needs a display.
-fn answer_version_or_help() {
-    for a in std::env::args_os().skip(1) {
-        match a.to_str() {
-            Some("--version" | "-V") => println!("romforge-app {}", env!("CARGO_PKG_VERSION")),
-            Some("--help" | "-h") => print!("{HELP}"),
-            _ => continue,
-        }
-        std::process::exit(0);
-    }
-}
-
 fn main() {
     // A crash leaves a record that uQ lists on Settings › Problems.
     romforge_core::uq_diag::install_panic_hook("romforge");
     // In a Flatpak, use the host's folders, shared with the AUR install.
     romforge_core::host::adopt_host_dirs();
-    answer_version_or_help();
+    start::answer_version_or_help();
     // Steam's Game Mode (gamescope): GTK draws nothing on gamescope's own
     // Wayland socket, so the window goes on its Xwayland.
     romforge_core::gamescope::use_its_x11();
@@ -244,6 +223,12 @@ fn main() {
             cleanup::cleanup_undo,
             cleanup::cleanup_batches,
             cleanup::trash_contents,
+            dashboard::dashboard,
+            dashboard::news_feeds,
+            dashboard::set_news_feeds,
+            dashboard::news,
+            dashboard::dashboard_layout,
+            dashboard::set_dashboard_layout,
             cleanup::empty_trash,
             cleanup::scummvm_cached,
             cleanup::scummvm_unpack,

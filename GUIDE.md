@@ -1285,6 +1285,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
+| The library at a glance, retro news | `dashboard [--json]`, `news [--list \| --feeds IDS \| --refresh]` | Dashboard (its layout only in the app) |
 
 The app's Refresh rescans the folders Settings names; the CLI's `refresh`
 every folder ever scanned, which the app has as Advanced → "Every folder
@@ -1682,6 +1683,67 @@ cd app && npm install && npm run tauri dev
 ```
 
 `npm run tauri build -- --no-bundle` builds `target/release/romforge-app`.
+
+### Dashboard
+
+**Dashboard**, at the top of the sidebar, is the library at a glance
+(`dashboard::Dashboard`, from `Library::dashboard`; `romforge-cli
+dashboard [--json]`), drawn like an old game's status screen in the
+colours of the theme picked for romforge (Settings → Display → Themes:
+the scheme's `--fs-*` variables become the desktop's, and the scoreboard
+takes the theme's darkest colour with the first of its colours that reads
+on it; the default theme following the system keeps the desktop's and
+uQ's colours). It only reads, and is counted again each time it opens.
+
+On top, the scoreboard (centred): games, platforms, unidentified files,
+saves and states, platforms missing a BIOS file, and the scanned files'
+size; a score opens its screen. Under it, **Retro news** as a ticker (see
+below). Then a grid of cards:
+
+- **Platforms**: games per platform, verified and the rest, or the space
+  each takes (all versions), as block bars in each maker's colour; a row
+  opens that platform.
+- **BIOS check** (`dashboard::bios_split`), a tile per platform: for the
+  emulator Play would use (the first installed), ✕ missing (the sidebar's
+  badge), ✓ in place (it needs files and has every required one), – none
+  needed, ? no emulator yet or can't tell (RetroBIOS has no profile).
+  Without a RomForge folder or RetroBIOS's list it says it isn't checked.
+- **Disk space**: the RomForge folder's folders and the cache, largest
+  first (`du::files_under`), and its drive as a 20-block meter.
+- **Save files**: the Saves page's tabs added up.
+- **Left to convert** (`dashboard::conversions`): Convert's own plan
+  counted by format (CD/DVD → CHD, RVZ, Z3DS, WUA) with the size of the
+  files now, and how many it would skip; "Plan Convert" opens that plan.
+- **New arrivals**: the newest games with their platform's badge.
+
+**Edit layout** adds and removes cards (and the news banner), moves them
+by dragging their title bar (the card follows the pointer, the others
+slide aside, a dashed outline shows where it will land, and the page
+scrolls near its edges), with ◀ ▶, or with the arrow keys on the ⠿
+handle, and resizes them from their
+corner or with their buttons, in whole columns and rows of a four-column
+grid (fewer columns in a narrow window). Each card has a least and most
+size (`dashboard::layout::CARDS`); the default layout fills the grid with
+no holes, and the grid packs densely so moved cards fill gaps where they
+fit. The layout is the setting `dashboard_layout` (JSON); Reset layout
+goes back to the default.
+
+Retro news (`news`): the newest headlines of a few retro gaming sites,
+from their own RSS or Atom feeds (`news::FEEDS`: Time Extension, Retro
+Dodo, RetroRGB, Retronauts and the Video Game History Foundation on by
+default; Retro Game Corps off, as it posts rarely). Each was checked to
+be posting in December 2026. The feeds are read only while the Dashboard
+is open, at most once an hour (↻ reads them sooner), and kept in
+the cache folder's `news/` with the pictures of the newest twelve; a feed
+that fails keeps its last headlines. Links and pictures off the site's
+own domain are dropped (pictures may also come from WordPress's
+`wp.com`), http links become https, and a headline opens in the browser.
+The banner scrolls the headlines past like a ticker, stops while the
+pointer or focus is on it, and stands still (scrolled by hand) for
+reduced motion.
+**Feeds** turns sites on and off (setting `news_feeds`; `romforge-cli
+news --list`, `--feeds ID,…`, `--refresh`); with none on, nothing is
+fetched.
 
 ## Fullscreen themes
 

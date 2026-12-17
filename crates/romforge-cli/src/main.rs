@@ -151,6 +151,8 @@ fn main() -> Result<()> {
         Command::Threats(a) => cmd::threats::run(&mut lib, a)?,
         Command::Achievements(a) => cmd::achievements::run(&mut lib, a)?,
         Command::Reset(a) => cmd::reset::run(&mut lib, a)?,
+        Command::Dashboard(a) => cmd::dashboard::dashboard(&mut lib, a)?,
+        Command::News(a) => cmd::dashboard::news(&mut lib, a)?,
         c @ Command::Saves(_) => cmd::saves::run(&mut lib, c)?,
         c @ Command::Manual(_) => cmd::manual::run(&mut lib, c)?,
         c @ Command::Settings { .. } => cmd::settings::run(&mut lib, c)?,
