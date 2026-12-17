@@ -17,6 +17,14 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-green"></a>
 </p>
 
+<p align="center">
+  <a href="https://ko-fi.com/U5R225QZH3"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.webp" alt="romforge's Dashboard: games, platforms, saves, BIOS and disk space at a glance" width="900">
+</p>
+
 ---
 
 ## What it does
@@ -33,6 +41,19 @@
 **Your files are safe.** Scanning only reads. The first time a scan or BIOS import sees a file, [oysterAV](https://github.com/asafelobotomy/oysterAV) looks at it (ClamAV when oysterAV isn't installed); a flagged file is held out of the library and shown to you at once, to quarantine or allow (Settings; `romforge-cli threats`). Downloaded emulators and cores can be checked too (off by default). Nothing is moved, renamed
 or repacked until you've seen the plan and said yes, and every change can
 be undone.
+
+## Screenshots
+
+Every screen of the app, with a sample library (the box art here is placeholder art).
+
+| | |
+|---|---|
+| [![The library, with a game's details](docs/screenshots/library.webp)](docs/screenshots/library.webp)<br>**Library**: every game, checked against the lists, with its details | [![The library as box art](docs/screenshots/boxart.webp)](docs/screenshots/boxart.webp)<br>**Box art**: the same library as covers (also 3D boxes and banners) |
+| [![The fullscreen mode](docs/screenshots/fullscreen.webp)](docs/screenshots/fullscreen.webp)<br>**Fullscreen**: for the TV and a game pad | [![The Dashboard](docs/screenshots/dashboard.webp)](docs/screenshots/dashboard.webp)<br>**Dashboard**: your collection at a glance |
+| [![The Saves page](docs/screenshots/saves.webp)](docs/screenshots/saves.webp)<br>**Saves**: in-game saves and states, by platform | [![The Achievements page](docs/screenshots/achievements.webp)](docs/screenshots/achievements.webp)<br>**Achievements**: your RetroAchievements progress |
+| [![The DATs page](docs/screenshots/dats.webp)](docs/screenshots/dats.webp)<br>**DATs**: the No-Intro, Redump and TOSEC lists games are checked against | [![The BIOS page](docs/screenshots/bios.webp)](docs/screenshots/bios.webp)<br>**BIOS**: which files each emulator needs, and whether yours fit |
+| [![The Organize page](docs/screenshots/organize.webp)](docs/screenshots/organize.webp)<br>**Organize**: import games into the RomForge folder, with undo | [![Settings](docs/screenshots/settings.webp)](docs/screenshots/settings.webp)<br>**Settings**: folders, naming, themes, sources and more |
+| [![Emulator Settings](docs/screenshots/emulators.webp)](docs/screenshots/emulators.webp)<br>**Emulator Settings**: one set of options and hotkeys for every emulator | |
 
 ## Install
 
@@ -152,6 +173,8 @@ included or downloaded for you: bring your own.
 - **[The guide](GUIDE.md)**: the command-line tool, how identification
   works, every screen of the app, themes, and building from source.
 - **[The plan](PLAN.md)**: what's built and what's next.
+- **[Support romforge on Ko-fi](https://ko-fi.com/U5R225QZH3)** if it's
+  useful to you.
 
 ## Licence
 
