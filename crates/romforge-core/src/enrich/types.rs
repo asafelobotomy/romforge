@@ -142,6 +142,8 @@ pub struct EnrichOptions {
     /// Wikidata's SPARQL endpoint ([`crate::wikidata::ENDPOINT`]); `None`
     /// skips Wikidata.
     pub wikidata: Option<String>,
+    /// Hasheous ([`super::hasheous::BASE`]); `None` skips it.
+    pub hasheous: Option<String>,
     /// Wikipedia's REST API, `{lang}` for the language
     /// ([`crate::wikidata::WIKIPEDIA`]): descriptions of the games Wikidata
     /// matched (skipped with Wikidata).
@@ -181,6 +183,7 @@ impl EnrichOptions {
             dats_base: fetch::LIBRETRO_DAT_BASE.to_owned(),
             thumbnails_base: THUMBNAILS_BASE.to_owned(),
             wikidata: Some(crate::wikidata::ENDPOINT.to_owned()),
+            hasheous: Some(super::hasheous::BASE.to_owned()),
             wikipedia: crate::wikidata::WIKIPEDIA.to_owned(),
             sources: crate::artsources::Bases::default(),
             extdb: None,
@@ -213,6 +216,9 @@ pub struct EnrichReport {
     /// PlayStation 2 games given fields by PCSX2's GameIndex.
     #[serde(default)]
     pub pcsx2_games: usize,
+    /// Games given fields by Hasheous.
+    #[serde(default)]
+    pub hasheous_games: usize,
     pub errors: Vec<String>,
     /// Asked to stop: games not reached were left for the next run.
     #[serde(default)]

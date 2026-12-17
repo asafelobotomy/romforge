@@ -29,6 +29,7 @@ mod bydb;
 mod choices;
 mod chosen;
 mod fields;
+mod hasheous;
 mod icons;
 mod info;
 mod meta;

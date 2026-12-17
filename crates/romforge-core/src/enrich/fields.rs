@@ -4,7 +4,7 @@
 //! Best first: libretro; Wikidata (and Wikipedia's descriptions), the
 //! Arcade Database (for arcade sets, which Wikidata has no items for),
 //! MAME's software lists, titledb and PCSX2's GameIndex, sharing a place;
-//! ScreenScraper, IGDB, then the downloaded databases (OpenVGDB, then
+//! ScreenScraper, IGDB and Hasheous, then the downloaded databases (OpenVGDB, then
 //! LaunchBox and DuckStation's). A value replaces one that is missing or junk (`???`), one
 //! from a later source, or its own source's. A value stored before sources
 //! were recorded (`NULL`: libretro's or Wikidata's) gives way only to those
@@ -33,7 +33,7 @@ pub fn rank(source: &str) -> u8 {
         | crate::nx::titledb::SOURCE
         | crate::serialdb::PCSX2 => 2,
         SCREENSCRAPER => 3,
-        IGDB => 4,
+        IGDB | super::hasheous::SOURCE => 4,
         "openvgdb" => 5,
         "launchbox" | crate::serialdb::DUCKSTATION => 6,
         _ => 7,

@@ -3918,7 +3918,15 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    compatibility as Emulation. *Open:* DuckStation's `libcrypt` flag and
    PCSX2's per-game fixes aren't used (romforge's own PCSX2/DuckStation
    settings could follow them).
-6. Hasheous for metadata by hash (IGDB's, without a key).
+6. *(built 2026-12-17)* Hasheous by SHA1 (`enrich/hasheous.rs`), for
+   DAT-verified games still missing a publisher or year: publisher, date,
+   description (not its AI text), Wikipedia. Checked on the owner's
+   machine: the lookup needs no key, but its IGDB proxy (the game's full
+   IGDB record) needs a registered client key, so "IGDB data without a
+   key" is only the IDs. *Open:* its logo (`/api/v1/images/<id>`) as
+   art; using its IGDB, RetroAchievements and LaunchBox IDs to make those
+   lookups exact; naming files no DAT knows (its DATs include TOSEC,
+   WHDLoad, PureDOSDAT) as Search suggestions.
 
 ## Later ideas (parked, do not build yet)
 

@@ -252,6 +252,7 @@ pub fn enrich(
         report.titledb_games = super::titledb::fill(conn, index, &have)?;
     }
     report.pcsx2_games = super::bydb::pcsx2_fill(conn, opts, &have, &mut report.errors)?;
+    report.hasheous_games = super::hasheous::fill(conn, opts, &have, &mut report.errors)?;
     super::bydb::extdb_fill(conn, opts, &have, &ovgdb, &lbdb, &mut report)?;
     // Each step after the art stops at its next batch or game, keeping
     // what it saved.

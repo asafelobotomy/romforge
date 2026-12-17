@@ -78,6 +78,7 @@ fn metadata_and_art_for_games_you_have() {
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart, ArtKind::Snap];
     opts.wikidata = None;
+    opts.hasheous = None;
 
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
@@ -139,6 +140,7 @@ fn thumbnails_by_libretros_own_name() {
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart];
     opts.wikidata = None;
+    opts.hasheous = None;
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 
@@ -184,6 +186,7 @@ fn derivatives_show_their_base() {
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart];
     opts.wikidata = None;
+    opts.hasheous = None;
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 
@@ -231,6 +234,7 @@ fn redump_only_systems_get_art() {
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart];
     opts.wikidata = None;
+    opts.hasheous = None;
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     assert_eq!(report.art_saved, 1, "{report:?}");
@@ -277,6 +281,7 @@ fn a_rate_limiting_image_host_is_asked_once() {
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart, ArtKind::Snap];
     opts.wikidata = None;
+    opts.hasheous = None;
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.games >= 3, "{report:?}");
     assert_eq!(*asked.lock().unwrap(), 1, "asked once");
@@ -366,6 +371,7 @@ fn dos_and_scummvm_metadata_from_libretro_s_dats() {
     opts.dats_base = format!("{base}/dat");
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.wikidata = None;
+    opts.hasheous = None;
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     assert_eq!(report.art_saved, 2, "{report:?} {:?}", log.lock().unwrap());

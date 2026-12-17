@@ -103,6 +103,7 @@ fn an_nsp_is_named_by_its_title_id_and_enriched_from_the_eshop() {
     let mut opts = EnrichOptions::new(&cache);
     opts.metadata_base = format!("{base}/none");
     opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.dats_base = format!("{base}/none");
     opts.thumbnails_base = format!("{base}/none");
     opts.titledb_base = format!("{base}/tdb");

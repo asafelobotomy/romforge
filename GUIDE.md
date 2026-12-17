@@ -342,6 +342,14 @@ what the ones before it left; `enrich::fields` keeps the order):
    `titledb`): Search then suggests a name for an NSP by its title ID,
    never verified; Enrich takes the title ID from the files you named,
    else titledb's one ID for that name.
+   Then, for a game a DAT verified that still has no publisher or
+   release year, [Hasheous](https://hasheous.org) (free, no key), asked by
+   the SHA1 of the game's first ROM, one request per game (its POST of
+   several hashes means "all of these"): publisher, release date, a
+   description (never its AI-written one) and the Wikipedia article, in
+   IGDB's place. Answers, "not found" too, are kept 30 days in
+   `$ROMFORGE_CACHE/hasheous.sqlite` (`enrich/hasheous.rs`); the first
+   failure other than "not found" stops it for the run.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
    that rate-limits or refuses its key isn't asked again in the run; nor

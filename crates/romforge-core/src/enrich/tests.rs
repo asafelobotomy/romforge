@@ -179,6 +179,7 @@ fn libretros_date_takes_the_place_of_another_whole() {
     let mut opts = EnrichOptions::new(tmp.path());
     opts.metadata_base = host;
     opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     let (game, crcs) = ("G".to_owned(), Vec::new());
     let mut report = EnrichReport::default();
     libretro_meta(

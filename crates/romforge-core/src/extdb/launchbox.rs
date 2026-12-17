@@ -334,7 +334,7 @@ pub fn launchbox_lookup(
 /// The article title of an English Wikipedia URL, decoded
 /// ("…/wiki/Pok%C3%A9mon_Red_and_Blue#x" -> "Pokémon Red and Blue"), so a
 /// link made from it is encoded once.
-pub(super) fn wikipedia_title(url: &str) -> Option<String> {
+pub(crate) fn wikipedia_title(url: &str) -> Option<String> {
     let path = url.split("/wiki/").nth(1)?;
     let path = path.split(['#', '?']).next().unwrap_or(path);
     Some(fetch::decode_segment(path).replace('_', " "))

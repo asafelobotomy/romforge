@@ -136,6 +136,7 @@ fn keyed_sources_fill_only_what_is_missing_in_order() {
     opts.art = ArtKind::ALL.to_vec();
     opts.metadata_base = format!("{base}/none");
     opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.thumbnails_base = format!("{base}/none");
     opts.wikidata = None;
     opts.sources = Bases {
@@ -339,6 +340,7 @@ fn a_failed_picture_download_asks_again() {
     opts.art = vec![ArtKind::Boxart];
     opts.metadata_base = format!("{base}/none");
     opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.thumbnails_base = format!("{base}/none");
     opts.wikidata = None;
     opts.sources = Bases {

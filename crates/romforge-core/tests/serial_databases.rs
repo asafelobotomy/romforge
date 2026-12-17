@@ -2,6 +2,8 @@
 //! server) gives a PlayStation 2 game its native title and compatibility;
 //! DuckStation's gamedb, a database the user downloads, fills what nothing
 //! else had for a PlayStation game. Both by the serial the game's DAT has.
+//! Step 6: Hasheous fills what is still empty by the game's SHA1, and its
+//! answers are kept.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -10,6 +12,8 @@ use std::path::Path;
 use romforge_core::enrich::EnrichOptions;
 use romforge_core::extdb::{self, ExtDb};
 use romforge_core::{Library, Scope};
+
+static HITS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 const GAME_INDEX: &str =
     "SLPM-65001:\n  name: \"決戦\"\n  name-en: \"Kessen\"\n  region: \"NTSC-J\"\n  compat: 5\n";
@@ -30,7 +34,11 @@ const GAMEDB: &str = r#"SCUS-94163:
     vibration: true
 "#;
 
-/// Serves GameIndex.yaml; everything else is 404.
+const HASHEOUS: &str = r#"{"name": "Kessen", "publisher": {"name": "Koei"},
+  "signature": {"game": {"year": "2000"}}, "metadata": [], "attributes": []}"#;
+
+/// Serves GameIndex.yaml and Hasheous's answer for any SHA1; everything
+/// else is 404.
 fn serve() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -44,8 +52,16 @@ fn serve() -> String {
             while reader.read_line(&mut h).unwrap_or(0) > 2 {
                 h.clear();
             }
-            let found = first.split_whitespace().nth(1) == Some("/GameIndex.yaml");
-            let body = if found { GAME_INDEX.as_bytes() } else { b"" };
+            let target = first.split_whitespace().nth(1).unwrap_or("");
+            let body: &[u8] = match target {
+                "/GameIndex.yaml" => GAME_INDEX.as_bytes(),
+                t if t.starts_with("/api/v1/Lookup/ByHash/sha1/") => {
+                    HITS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    HASHEOUS.as_bytes()
+                }
+                _ => b"",
+            };
+            let found = !body.is_empty();
             let status = if found { "200 OK" } else { "404 Not Found" };
             let _ = write!(
                 stream,
@@ -110,6 +126,7 @@ fn ps1_and_ps2_games_get_fields_by_serial() {
     let mut opts = EnrichOptions::new(tmp.path().join("cache"));
     opts.metadata_base = format!("{base}/none");
     opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = Some(base.clone());
     opts.dats_base = opts.metadata_base.clone();
     opts.thumbnails_base = opts.metadata_base.clone();
     opts.pcsx2_url = format!("{base}/GameIndex.yaml");
@@ -118,6 +135,13 @@ fn ps1_and_ps2_games_get_fields_by_serial() {
     opts.extdb = Some(dbs);
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert_eq!(report.pcsx2_games, 1, "{report:?}");
+    // DuckStation's database fills last: both games still lacked fields
+    // when Hasheous was asked.
+    assert_eq!(report.hasheous_games, 2, "{report:?}");
+    assert_eq!(HITS.load(std::sync::atomic::Ordering::SeqCst), 2);
+    // Kept, and the games have a publisher and a year now: not asked again.
+    lib.enrich(&opts, |_| {}).unwrap();
+    assert_eq!(HITS.load(std::sync::atomic::Ordering::SeqCst), 2);
 
     let detail = |title: &str| {
         let row = lib
