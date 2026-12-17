@@ -1,10 +1,12 @@
 //! Milestone 27, stage 4: copy, delete, export and import saves on the
-//! consoles' own views ([`super::console`]): a PS1 save between cards (the
-//! Memory Card screen's Copy), a PS2 save between cards, a GameCube save
-//! between GCI folders and raw cards, deleting one (a PS1 save's blocks marked deleted as the
-//! BIOS does, a GCI or a PSP save folder to the trash), exporting one
-//! (`.mcs`, `.gci`, `.psu`, a folder as a zip) and importing one (`.mcs` onto a
-//! card, `.gci` into a folder).
+//! consoles' own views ([`super::console`]): a PS1 or PS2 save between
+//! cards (the Memory Card screen's Copy), a GameCube save between GCI
+//! folders and raw cards; deleting one (a PS1 save's blocks marked deleted
+//! as the BIOS does, a PS2 save's clusters freed, a raw GameCube card's
+//! directory entry cleared, a GCI or a PSP save folder to the trash);
+//! exporting one (`.mcs`, `.psu`, `.gci`, a folder as a zip) and importing
+//! one (`.mcs` or `.psu` onto a card, `.gci` onto a raw card or into a
+//! folder).
 //!
 //! Rule 6's guardrails, though saves aren't ROMs: [`plan`] first (nothing
 //! written), and only cards and folders inside `Saves/` change. A card is
@@ -30,7 +32,7 @@ pub enum Action {
     Copy { from: PathBuf, id: String, to: PathBuf },
     /// Delete save `id` of `card`.
     Delete { card: PathBuf, id: String },
-    /// Put the save in `file` (`.mcs`, `.gci`) onto `card`.
+    /// Put the save in `file` (`.mcs`, `.psu`, `.gci`) onto `card`.
     Import { file: PathBuf, card: PathBuf },
 }
 

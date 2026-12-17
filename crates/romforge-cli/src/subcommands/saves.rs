@@ -88,8 +88,8 @@ pub enum SavesCommand {
         #[arg(long)]
         apply: bool,
     },
-    /// Put a save file (`.mcs`, `.gci`) onto a card or into a GCI folder in
-    /// Saves/ (shows the plan unless --apply)
+    /// Put a save file (`.mcs`, `.psu`, `.gci`) onto a card or into a GCI
+    /// folder in Saves/ (shows the plan unless --apply)
     Import {
         system: String,
         file: std::path::PathBuf,
