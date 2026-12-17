@@ -142,6 +142,43 @@ async fn serve(address: &str, db: PathBuf) -> zbus::Connection {
         .unwrap()
 }
 
+/// A stand-in for systemd's user manager: the scopes asked for, by name
+/// with their pids.
+#[derive(Default, Clone)]
+struct Systemd(Arc<std::sync::Mutex<Vec<Asked>>>);
+type Asked = (String, Vec<u32>);
+
+#[zbus::interface(name = "org.freedesktop.systemd1.Manager")]
+impl Systemd {
+    fn start_transient_unit(
+        &self,
+        name: String,
+        mode: String,
+        props: Vec<(String, zbus::OwnedVariant)>,
+        _aux: Vec<(String, Vec<(String, zbus::OwnedVariant)>)>,
+    ) -> zbus::OwnedObjectPath {
+        assert_eq!(mode, "fail");
+        let pids = props
+            .iter()
+            .find(|(k, _)| k == "PIDs")
+            .map(|(_, v)| Vec::<u32>::try_from(v.try_clone().unwrap()).unwrap())
+            .unwrap_or_default();
+        self.0.lock().unwrap().push((name, pids));
+        zbus::OwnedObjectPath::try_from("/org/freedesktop/systemd1/job/1").unwrap()
+    }
+}
+
+async fn systemd(address: &str) -> (zbus::Connection, Systemd) {
+    let fake = Systemd::default();
+    let conn = zbus::connection::Builder::address(address)
+        .name("org.freedesktop.systemd1")
+        .serve_at("/org/freedesktop/systemd1", fake.clone())
+        .build()
+        .await
+        .unwrap();
+    (conn, fake)
+}
+
 /// The D-Bus error name, which zbus puts first in the message.
 fn error_name(e: zbus::Error) -> String {
     e.to_string().split(':').next().unwrap_or_default().to_string()
@@ -165,6 +202,7 @@ async fn search_and_play_on_a_private_bus() {
     let ran = tmp.path().join("ran");
     let db = library(tmp.path(), &ran, 2);
     let _service = serve(&bus.address, db).await;
+    let (_systemd, scopes) = systemd(&bus.address).await;
     let launcher = LauncherProxy::new(&connect(&bus.address).await).await.unwrap();
 
     let rows = launcher.search("test nes").await.unwrap();
@@ -205,6 +243,14 @@ async fn search_and_play_on_a_private_bus() {
     wait_for("the emulator", || ran.exists()).await;
     let args = std::fs::read_to_string(&ran).unwrap();
     assert!(args.trim_end().ends_with(".nes"), "{args}");
+    // In a scope of its own, out of the bus's cgroup.
+    {
+        let asked = scopes.0.lock().unwrap();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        let (name, pids) = &asked[0];
+        assert_eq!(pids.len(), 1);
+        assert_eq!(name, &format!("app-romforge-nesemu-{}.scope", pids[0]));
+    }
     // One game at a time.
     let e = launcher.activate(&id, "play").await.unwrap_err();
     assert_eq!(error_name(e), "org.freedesktop.DBus.Error.Failed");

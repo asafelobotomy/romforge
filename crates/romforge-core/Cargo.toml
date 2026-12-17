@@ -42,6 +42,10 @@ shiratsu-naming = "1.1"
 strsim = "0.11"
 flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# Save titles on memory cards (Shift-JIS, Windows-1252) and their icons as
+# data URLs on the Saves page (milestone 27, stage 3).
+encoding_rs = "0.8"
+base64 = "0.23"
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-decode"] }
 oxidelta = { version = "0.1.4", default-features = false, features = ["adler32", "lzma-secondary"] }
 

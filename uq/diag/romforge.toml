@@ -51,3 +51,10 @@ severity = "warn"
 title = "romforge couldn't update its uQ search"
 means = "romforge couldn't refresh the launcher provider that uQ's search uses, so a new romforge's search may still run the old one."
 fix = "Turn romforge's uQ search off and on again in its settings."
+
+[[code]]
+id = "ROMFORGE-008"
+severity = "info"
+title = "A game from uQ's launcher has no scope of its own"
+means = "A game started from uQ's launcher couldn't be given its own app scope by systemd, so it runs inside the session bus's cgroup. It plays as usual; uQ's scheduler may not count it as an app."
+fix = "Nothing to do for the game. If it happens every time, check that systemd's user manager is running (systemctl --user status)."

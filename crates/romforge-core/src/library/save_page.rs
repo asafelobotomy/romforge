@@ -4,7 +4,7 @@
 use crate::saves::gather::GatherPlan;
 use crate::saves::page::{self, GameSaves, SystemSaves};
 use crate::saves::states::merge;
-use crate::{Error, Library, launch};
+use crate::{Error, Library, launch, systems};
 
 impl Library {
     /// The Saves page: every save in `Saves/`, one tab per system.
@@ -12,8 +12,33 @@ impl Library {
     pub fn saves_page(&self) -> Result<Vec<SystemSaves>, Error> {
         let saves = self.list_saves()?;
         let states = self.list_states()?;
-        let v = self.cached_view()?;
-        Ok(page::by_system(saves, states, &v))
+        let mut tabs = {
+            let v = self.cached_view()?;
+            page::by_system(saves, states, &v)
+        };
+        // Wii and PS3 saves stay in their emulator's data: a tab when that
+        // holds saves, though `Saves/` has none of theirs.
+        for key in [systems::key!("Wii"), systems::key!("PlayStation 3")] {
+            if tabs.iter().any(|t| t.system.eq_ignore_ascii_case(key)) {
+                continue;
+            }
+            let has = self
+                .console_saves(key)?
+                .is_some_and(|c| c.cards.iter().any(|c| !c.entries.is_empty()));
+            if has && let Some(sys) = systems::by_key(key) {
+                tabs.push(SystemSaves {
+                    system: key.to_owned(),
+                    name: sys.name.to_owned(),
+                    cards: Vec::new(),
+                    saves: 0,
+                    states: 0,
+                    old_states: 0,
+                    look: crate::saves::console::look_of(key),
+                });
+            }
+        }
+        tabs.sort_by_key(|t| t.name.to_lowercase());
+        Ok(tabs)
     }
 
     /// The saves of one library row's game (none for a row without a

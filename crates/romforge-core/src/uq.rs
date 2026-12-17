@@ -6,5 +6,6 @@
 pub mod launcher;
 #[cfg(unix)]
 pub mod osk;
+pub mod scope;
 pub mod tokens;
 pub mod user_provider;
