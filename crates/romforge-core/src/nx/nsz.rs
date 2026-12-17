@@ -25,7 +25,22 @@ const COMPRESSED_TYPES: [u8; 2] = [0, 5];
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
     Copy,
-    Compress { ticket_key: Option<Key> },
+    Compress {
+        ticket_key: Option<Key>,
+    },
+    /// An NCZ back to its NCA (unpacking an NSZ: needs no keys).
+    Unpack,
+}
+
+/// Unpacking: each NCZ of `part` back to its NCA, the rest copied.
+pub fn unpack_steps(part: &Partition) -> Vec<Step> {
+    part.entries
+        .iter()
+        .map(|e| match e.name.ends_with(".ncz") {
+            true => Step::Unpack,
+            false => Step::Copy,
+        })
+        .collect()
 }
 
 /// Each file's step, or why the game can't be compressed. Every NCA it
@@ -86,6 +101,7 @@ pub fn plan<R: Read + Seek>(
 fn new_name(e: &Entry, step: &Step) -> String {
     match step {
         Step::Compress { .. } => format!("{}.ncz", e.name.trim_end_matches(".nca")),
+        Step::Unpack => format!("{}.nca", e.name.trim_end_matches(".ncz")),
         Step::Copy => e.name.clone(),
     }
 }
@@ -131,6 +147,18 @@ pub fn write_partition<R: Read + Seek, W: Read + Write + Seek>(
             Step::Compress { ticket_key } => {
                 let w = ncz::write(keys, *ticket_key, (&mut *f).take(e.size), e.size, threads, out)?;
                 w.nca_sha256
+            }
+            Step::Unpack => {
+                let mut tee = Tee(sha2::Sha256::new(), &mut *out);
+                ncz::restore(f, base + e.offset, e.size, &mut tee)?;
+                let sha: [u8; 32] = tee.0.finalize().into();
+                // An NCA is named by its content ID: the first half of its
+                // SHA-256. A restored NCA must match its name.
+                let id: String = sha[..16].iter().map(|b| format!("{b:02x}")).collect();
+                if !e.name.to_ascii_lowercase().starts_with(&id) {
+                    return Err(io::Error::other(format!("{} doesn't restore to its NCA", e.name)));
+                }
+                sha
             }
             Step::Copy => {
                 let mut sha = sha2::Sha256::new();
@@ -185,6 +213,19 @@ pub fn write<R: Read + Seek, W: Read + Write + Seek>(
     Ok(expect)
 }
 
+/// Unpack the NSZ `f` into `out` as an NSP: each NCZ back to its NCA, no
+/// keys needed. Returns what each file must read back as.
+pub fn unpack<R: Read + Seek, W: Read + Write + Seek>(f: &mut R, out: &mut W) -> io::Result<Expect> {
+    let part = pfs::read(f, Kind::Pfs0, 0)?.ok_or_else(|| io::Error::other("not an NSZ"))?;
+    let steps = unpack_steps(&part);
+    if !steps.contains(&Step::Unpack) {
+        return Err(io::Error::other("it holds no NCZ"));
+    }
+    let keys = Keys::default();
+    let (expect, _) = write_partition(f, &part, 0, Kind::Pfs0, PFS0_ALIGN, &steps, &keys, 1, out)?;
+    Ok(expect)
+}
+
 /// Read every file of the partition at `base` in `f` back (an NCZ as the
 /// NCA it restores to) and compare it with `expect`.
 pub fn verify<R: Read + Seek>(
@@ -217,6 +258,21 @@ pub fn verify<R: Read + Seek>(
     Ok(Ok(()))
 }
 
+/// Hashes what it passes on.
+struct Tee<'a, W: Write>(sha2::Sha256, &'a mut W);
+
+impl<W: Write> Write for Tee<'_, W> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let n = self.1.write(buf)?;
+        self.0.update(&buf[..n]);
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.1.flush()
+    }
+}
+
 struct HashWriter(sha2::Sha256);
 
 impl Write for HashWriter {
@@ -236,11 +292,21 @@ pub(crate) mod tests {
     use super::super::ncz::tests::nca;
     use super::*;
 
+    /// An NCA's name: its content ID, the first half of its SHA-256.
+    pub(crate) fn named(nca: &[u8]) -> String {
+        let sha = sha2::Sha256::digest(nca);
+        format!(
+            "{}.nca",
+            sha[..16].iter().map(|b| format!("{b:02x}")).collect::<String>()
+        )
+    }
+
     /// A made-up NSP: a program NCA, a ticket and a cnmt.xml.
     pub(crate) fn nsp() -> Vec<u8> {
         let n = nca(0x30_0000, 0x0100_0000_0000_2000);
+        let name = named(&n);
         let files: Vec<(&str, Vec<u8>)> = vec![
-            ("0123456789abcdef0123456789abcdef.nca", n),
+            (&name, n),
             ("01000000000020000000000000000000.tik", vec![9; 0x2C0]),
             ("x.cnmt.xml", b"<ContentMeta/>".to_vec()),
         ];
@@ -265,7 +331,7 @@ pub(crate) mod tests {
         let src = nsp();
         let mut out = io::Cursor::new(Vec::new());
         let expect = write(&mut io::Cursor::new(&src), &keys(), 2, &mut out).unwrap();
-        assert_eq!(expect[0].0, "0123456789abcdef0123456789abcdef.ncz");
+        assert!(expect[0].0.ends_with(".ncz"), "{}", expect[0].0);
         assert_eq!(expect[2].0, "x.cnmt.xml");
         let nsz = out.into_inner();
         assert!(nsz.len() < src.len() / 4, "{}", nsz.len());
@@ -283,6 +349,22 @@ pub(crate) mod tests {
                 .map(|r| r.is_err())
                 .unwrap_or(true)
         );
+    }
+
+    #[test]
+    fn an_nsz_unpacks_to_the_nsp_with_no_keys() {
+        let src = nsp();
+        let mut nsz = io::Cursor::new(Vec::new());
+        write(&mut io::Cursor::new(&src), &keys(), 2, &mut nsz).unwrap();
+        let mut out = io::Cursor::new(Vec::new());
+        let expect = unpack(&mut io::Cursor::new(nsz.get_ref()), &mut out).unwrap();
+        assert!(out.get_ref() == &src, "byte for byte");
+        assert_eq!(verify(&mut out, Kind::Pfs0, 0, &expect).unwrap(), Ok(()));
+        // An NCZ that doesn't give the NCA its name says is refused.
+        let mut bad = nsz.into_inner();
+        let mid = bad.len() / 2;
+        bad[mid] ^= 1;
+        assert!(unpack(&mut io::Cursor::new(bad), &mut io::Cursor::new(Vec::new())).is_err());
     }
 
     #[test]

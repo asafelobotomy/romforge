@@ -2474,16 +2474,17 @@ through the BIOS page (milestone 20).
   rebuilt the same way and the root's length and hash set in the card
   header (`xcz.rs`). Every NCA a game would compress is checked first,
   so a game is never half done; the read-back encrypts each NCZ again and
-  compares SHA-256 with the original NCA. Convert offers it for an NSP or
-  XCI that is a plain file (`native.rs`), with keys from
-  `Bios/switch/keys/`; the new file carries the name you gave the game.
-  Tested on made-up NCAs encrypted with made-up keys
-  (`tests/cleanup_switch.rs`); not yet run on a real game or opened in an
-  emulator.
+  compares SHA-256 with the original NCA. **Then not offered** (owner's
+  choice, 2026-12-17): no Switch emulator opens NSZ, XCZ or NCZ (Eden
+  v0.2.1, Citron, yuzu, Ryujinx, Ryubing 1.4.0, read in their source), so
+  Convert never makes them and instead unpacks an NSZ or XCZ it finds
+  back to an NSP or XCI, which needs no keys (the NCZ holds its sections'
+  keys); each NCA must hash to its content ID. The writer stays in `nx/`
+  (the tests make their NSZs with it). Tested on made-up NCAs
+  (`tests/cleanup_switch.rs`); not yet run on a real game.
 
 **Open:** Wii RVZ (the common key, decrypted partitions, hash
-exceptions); NSZ of an update's patch NCA (BKTR: its counter changes by
-region, from the patch's own table); WUD / WUX → WUA (the disc key and
+exceptions); WUD / WUX → WUA (the disc key and
 common key).
 
 **As decided:**

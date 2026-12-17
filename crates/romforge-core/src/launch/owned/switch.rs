@@ -89,16 +89,6 @@ pub(crate) fn firmware_dir(name: &str) -> Option<&'static str> {
     }
 }
 
-/// The folder holding your `prod.keys` in `bios` (the RomForge folder's
-/// `Bios/`): the first Switch emulator's, in the table's order, that has
-/// one.
-pub(crate) fn keys_in(bios: &Path) -> Option<PathBuf> {
-    ["eden", "citron", "yuzu", "ryujinx"]
-        .iter()
-        .filter_map(|e| Some(bios.join(e).join(keys_dir(e)?)))
-        .find(|d| d.join("prod.keys").is_file())
-}
-
 const RYUJINX_REGISTERED: &str = "bis/system/Contents/registered";
 
 /// Where the firmware NCA `name` goes in the `registered/` folder `dir`.

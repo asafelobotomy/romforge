@@ -31,7 +31,7 @@ pub(crate) fn write_compressed(
         Format::Rvz => rvz(item, staging, out).map(|()| None),
         Format::Z3ds => z3ds(item, staging, out).map(|()| None),
         Format::Wua => wua(item, out).map(Some),
-        Format::Nsz | Format::Xcz => switch(item, out).map(Some),
+        Format::Nsp | Format::Xci => switch(item, out).map(Some),
         _ => Err(failed(out, "not a compressed format")),
     }
 }
@@ -99,29 +99,24 @@ fn z3ds(item: &Item, staging: &Path, out: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// A Switch game: NSZ or XCZ, then read back in full, every NCZ restored
-/// to its NCA and checked by SHA-256; hashed as itself (SHA-1) for the
-/// name you gave it.
+/// A Switch NSZ or XCZ unpacked: every NCZ restored to its NCA (checked
+/// against the content ID it is named by), the new file read back in full;
+/// hashed as itself (SHA-1) for the name you gave it.
 fn switch(item: &Item, out: &Path) -> Result<(String, u64), Error> {
     use crate::nx::{nsz, pfs::Kind, xcz};
     let part = item.parts.first().ok_or_else(|| failed(out, "no Switch file"))?;
-    let keys = item
-        .keys
-        .as_deref()
-        .map(crate::nx::keys::Keys::load)
-        .unwrap_or_default();
     let mut src = BufReader::new(File::open(&part.path)?);
     let mut file = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
         .create_new(true)
         .open(out)?;
-    let checked = if item.format == super::Format::Nsz {
-        let expect = nsz::write(&mut src, &keys, THREADS, &mut file)?;
+    let checked = if item.format == super::Format::Nsp {
+        let expect = nsz::unpack(&mut src, &mut file)?;
         file.sync_all()?;
         nsz::verify(&mut BufReader::new(File::open(out)?), Kind::Pfs0, 0, &expect)?
     } else {
-        let expect = xcz::write(&mut src, &keys, THREADS, &mut file)?;
+        let expect = xcz::unpack(&mut src, &mut file)?;
         file.sync_all()?;
         xcz::verify(&mut BufReader::new(File::open(out)?), &expect)?
     };

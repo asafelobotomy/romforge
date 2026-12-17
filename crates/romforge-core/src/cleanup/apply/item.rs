@@ -98,7 +98,7 @@ pub(super) fn write(item: &Item, p: &Prepared) -> Result<Written, Error> {
     let written = match item.format {
         Format::Zip => write_zip(item, extras, staging, part).map(|()| false),
         Format::Folder => write_folder_zip(item, extras, staging, part).map(|()| false),
-        Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsz | Format::Xcz => {
+        Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci => {
             super::super::compress::write_compressed(item, staging, part).map(|c| {
                 carried = c;
                 false
@@ -336,7 +336,6 @@ mod tests {
             existing: false,
             folder: None,
             code: None,
-            keys: None,
         };
         let p = Prepared {
             staging: dir.path().join("staging"),
