@@ -58,3 +58,10 @@ severity = "info"
 title = "A game from uQ's launcher has no scope of its own"
 means = "A game started from uQ's launcher couldn't be given its own app scope by systemd, so it runs inside the session bus's cgroup. It plays as usual; uQ's scheduler may not count it as an app."
 fix = "Nothing to do for the game. If it happens every time, check that systemd's user manager is running (systemctl --user status)."
+
+[[code]]
+id = "ROMFORGE-009"
+severity = "warn"
+title = "romforge couldn't clean up its unpack cache"
+means = "romforge couldn't remove old copies of ScummVM games it unpacked to its cache, so they still take up disk space. Your games and their archives are not affected."
+fix = "Check that romforge's cache folder (scummvm inside it) is writable, then start romforge again; or remove that folder yourself."

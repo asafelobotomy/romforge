@@ -81,8 +81,14 @@ pub fn apply(
                 let turn = if !item::on_worker(item) {
                     Turn::Here(item)
                 } else {
-                    let prepared = item::prepare(conn, &view, item, staging_root.join(n.to_string()))
-                        .and_then(|p| item::journal_intent(conn, batch_id, item).map(|()| p));
+                    let prepared = item::prepare(
+                        conn,
+                        &view,
+                        item,
+                        staging_root.join(n.to_string()),
+                        home.map(Home::bios),
+                    )
+                    .and_then(|p| item::journal_intent(conn, batch_id, item).map(|()| p));
                     match prepared {
                         Ok(p) => Turn::Worker(p, None),
                         Err(e) => Turn::Failed(e.to_string()),

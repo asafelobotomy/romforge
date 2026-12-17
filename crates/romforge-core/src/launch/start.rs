@@ -244,6 +244,9 @@ pub(super) fn start(
                     let (config, mut prepare) = owned(&RETROARCH).unzip();
                     if let (Some(dir), Some(p)) = (&config, &mut prepare) {
                         owned::per_game::retroarch(conn, dir, core, &content, system, &game, p)?;
+                        if let Some(h) = &env.home {
+                            owned::saves::core_folder::apply(h, system, core, &content, p);
+                        }
                     }
                     let vars = Vars {
                         rom: &content,

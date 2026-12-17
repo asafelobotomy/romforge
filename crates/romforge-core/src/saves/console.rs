@@ -8,10 +8,14 @@
 use std::path::{Path, PathBuf};
 
 pub mod gc;
+pub mod n64;
 pub mod pixels;
 pub mod ps1;
+pub mod ps2;
+pub mod saturn;
 pub mod sfo;
 pub mod text;
+pub mod vmu;
 pub mod wii;
 
 /// Which console's screen a system's saves are drawn as.
@@ -26,6 +30,13 @@ pub enum Look {
     SavedData,
     /// Data Management's grid of banners.
     Wii,
+    /// The Browser: each save on its background colours.
+    Ps2,
+    /// The VMU file manager: each file's animated icon and descriptions.
+    Vmu,
+    /// A text list (N64 Controller Paks, Saturn backup memory), as their
+    /// managers were.
+    Notes,
 }
 
 /// A save's animated icon: its frames as PNG data URLs, and how long each
@@ -63,6 +74,9 @@ pub struct Entry {
     pub icon: Icon,
     /// A banner (GameCube 96 × 32, Wii 192 × 64), a data URL.
     pub banner: Option<String>,
+    /// The PS2 Browser's background behind it: top left, top right,
+    /// bottom left, bottom right (`#rrggbb`).
+    pub colours: Vec<String>,
     /// A background picture file (PSP and PS3's `PIC1.PNG`).
     pub picture: Option<PathBuf>,
     pub path: PathBuf,
@@ -146,6 +160,29 @@ fn ps1_cards_in(root: &Path, dir: &Path, out: &mut Vec<Card>) {
     }
 }
 
+/// The PlayStation 2 cards in `dir` (`Saves/PlayStation 2/`): each file
+/// that opens with the card's magic and is its size.
+pub fn ps2_cards(dir: &Path) -> Vec<Card> {
+    let mut out = Vec::new();
+    for e in sorted(dir) {
+        let p = e.path();
+        if !p.is_file() {
+            continue;
+        }
+        let mut head = [0u8; 28];
+        let opened = std::fs::File::open(&p).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head));
+        if opened.is_err() || head != ps2::MAGIC {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(&p)
+            && let Some(card) = ps2::Card::read(bytes)
+        {
+            out.push(ps2::card(dir, &p, &card));
+        }
+    }
+    out
+}
+
 /// A PS1 card as the page shows it.
 pub fn ps1_card(root: &Path, path: &Path, card: &ps1::Card) -> Card {
     let rel = path.strip_prefix(root).unwrap_or(path);
@@ -195,12 +232,18 @@ pub fn look_of(system: &str) -> Option<Look> {
     let is = |k: &str| s.eq_ignore_ascii_case(k);
     if is(key!("PlayStation")) {
         Some(Look::Ps1)
+    } else if is(key!("PlayStation 2")) {
+        Some(Look::Ps2)
     } else if is(key!("GameCube")) {
         Some(Look::GameCube)
     } else if is(key!("PSP")) || is(key!("PlayStation 3")) {
         Some(Look::SavedData)
     } else if is(key!("Wii")) {
         Some(Look::Wii)
+    } else if is(key!("Dreamcast")) {
+        Some(Look::Vmu)
+    } else if is(key!("N64")) || is(key!("Saturn")) {
+        Some(Look::Notes)
     } else {
         None
     }

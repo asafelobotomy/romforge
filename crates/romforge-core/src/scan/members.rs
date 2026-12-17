@@ -132,11 +132,12 @@ fn hash_file(path: &Path) -> std::io::Result<Hashes> {
     if let Some((header, inner)) = crate::z3ds::open(BufReader::new(File::open(path)?))? {
         return hash_stream(inner, header.uncompressed_size);
     }
-    // A GameCube RVZ is the disc image it holds, so it meets Redump's DAT
-    // (milestone 23). One romforge can't read (another compression, a cut
-    // file) is hashed as the file it is, as before.
+    // A GameCube or Wii RVZ is the disc image it holds, so it meets
+    // Redump's DAT (milestone 23; a Wii one encrypted again with the title
+    // keys it keeps, no common key). One romforge can't read (another
+    // compression, a cut file) is hashed as the file it is, as before.
     if let Ok(Some(rvz)) = crate::rvz::Rvz::open(BufReader::new(File::open(path)?))
-        && rvz.disc_type == crate::rvz::GAMECUBE
+        && matches!(rvz.disc_type, crate::rvz::GAMECUBE | crate::rvz::WII)
     {
         let size = rvz.iso_size;
         if let Ok(hashes) = rvz.iso().and_then(|iso| hash_stream(iso, size)) {
@@ -299,6 +300,20 @@ mod tests {
         let (a, b) = (super::hash_file(&iso).unwrap(), super::hash_file(&rvz).unwrap());
         assert_eq!(a.raw, b.raw, "same size and hashes");
         assert_eq!(b.id.unwrap().serial.as_deref(), Some("GALE01"));
+    }
+
+    #[test]
+    fn a_wii_rvz_hashes_as_its_image_with_no_key() {
+        let t = tempfile::tempdir().unwrap();
+        let img = crate::rvz::wii::tests::wii_image();
+        let (iso, rvz) = (t.path().join("w.iso"), t.path().join("w.rvz"));
+        std::fs::write(&iso, &img).unwrap();
+        let mut out = std::fs::File::create(&rvz).unwrap();
+        let keys = crate::rvz::wii::tests::keys();
+        crate::rvz::wii::write::write(|| Ok(&img[..]), img.len() as u64, &keys, 1, &mut out).unwrap();
+        drop(out);
+        let (a, b) = (super::hash_file(&iso).unwrap(), super::hash_file(&rvz).unwrap());
+        assert_eq!(a.raw, b.raw, "same size and hashes");
     }
 
     #[test]

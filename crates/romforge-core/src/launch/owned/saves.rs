@@ -42,6 +42,7 @@ use crate::home::Home;
 use crate::systems::System;
 use crate::systems::key;
 
+pub(crate) mod core_folder;
 pub(crate) mod old;
 pub(crate) mod states;
 

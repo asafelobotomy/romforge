@@ -3608,6 +3608,7 @@ dependencies = [
 name = "romforge-core"
 version = "0.29.0"
 dependencies = [
+ "aes",
  "base64 0.23.1",
  "chd",
  "crc32fast",

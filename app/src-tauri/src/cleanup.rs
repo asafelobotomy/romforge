@@ -144,3 +144,32 @@ pub async fn empty_trash(db: tauri::State<'_, Db>) -> Res<romforge_core::cleanup
 pub async fn cleanup_batches(db: tauri::State<'_, Db>) -> Res<Vec<CleanupBatch>> {
     read(&db, move |lib| lib.cleanup_batches()).await
 }
+
+/// Play on a ScummVM game still in its archive: whether a copy is
+/// unpacked in the cache (Play starts it at once then).
+#[tauri::command]
+pub async fn scummvm_cached(db: tauri::State<'_, Db>, row_id: String) -> Res<bool> {
+    read(&db, move |lib| lib.scummvm_cached(&row_id)).await
+}
+
+/// Play's unpack choices for a ScummVM game in an archive: `here` (a
+/// folder beside it, journaled) or `cache` (a copy in romforge's cache,
+/// the archive untouched). Rename & Cleanup is `cleanup_apply`. True
+/// once done (a job's result; a failure is reported as an error).
+#[tauri::command]
+pub async fn scummvm_unpack(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, Db>,
+    row_id: String,
+    to: String,
+    job: Option<u64>,
+) -> Res<bool> {
+    let job = Job::start(&app, job);
+    if to == "cache" {
+        return read(&db, move |lib| lib.scummvm_unpack_cached(&row_id).map(|_| true)).await;
+    }
+    with(&db, move |lib| {
+        lib.scummvm_unpack_here(&row_id, &job.cancel).map(|_| true)
+    })
+    .await
+}

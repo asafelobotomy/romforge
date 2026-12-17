@@ -176,6 +176,17 @@ enum How {
     /// Convert: disc images into CHD beside themselves, under their own
     /// names, wherever they are.
     Convert,
+    /// Unpack: a ScummVM game still in its archive, into a folder beside
+    /// it named as the archive, wherever it is (Play's "Unpack here").
+    Unpack,
+}
+
+/// Unpack's plan for library row `row_id`, a ScummVM game still in its
+/// zip, 7z or RAR: its files into a folder beside the archive, named as
+/// the archive is; the archive as Rename & Cleanup's setting says (kept,
+/// or to the trash). Journaled like a cleanup, so undo puts it back.
+pub fn unpack_plan(conn: &Connection, row_id: &str, home: Option<&Home>) -> Result<CleanupPlan, Error> {
+    plan_as(conn, Some(&[row_id.to_owned()]), home, None, How::Unpack)
 }
 
 /// Convert's plan: every identified disc game not yet a CHD (CD tracks
@@ -192,6 +203,7 @@ pub fn convert_plan(
 }
 
 mod apply;
+mod cached;
 mod chd;
 mod compress;
 mod items;
@@ -208,6 +220,9 @@ mod write;
 
 pub(crate) use apply::journal_output;
 pub use apply::{apply, disk_of};
+pub use cached::{
+    CacheKeep, cache_root, cached_copy, cached_copy_in, mark_played, sweep_cache_in, unpack_cached,
+};
 pub(crate) use chd::write_chd;
 pub(crate) use items::{archive_entries, safe_member_name};
 pub use parts::details_md;

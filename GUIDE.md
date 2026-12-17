@@ -636,6 +636,11 @@ romforge-cli saves gather duckstation --apply   # moves them
 romforge-cli saves gather duckstation --undo    # puts them back
 ```
 
+On the Nintendo DS, melonDS and DeSmuME both name a save `<game>.srm` and
+can't read each other's, so DeSmuME saves in `Saves/Nintendo DS/desmume/`
+(melonDS keeps the system folder). A game whose DeSmuME save is already in
+the system folder keeps using it there.
+
 A DOS game in a folder starts with `Saves/DOS/<game>/` mounted over its
 folder as a DOSBox overlay: what the game writes lands there, and its own
 folder is never written.
@@ -686,7 +691,7 @@ emulator wrote beside it when there is one). A game's Details shows a
 **Saves** line ("1 save, 2 states, last 3 days ago") that opens its card.
 Copies in `backup/` aren't listed.
 
-Four systems also have their console's own view, the tab's **Console
+Several systems also have their console's own view, the tab's **Console
 view** (the cards of games are **By game**), drawn from the save files
 themselves (titles, icons and banners are your data; the frame is
 romforge's, never the console maker's art):
@@ -705,6 +710,16 @@ romforge's, never the console maker's art):
   `Saves/PSP/`, PS3's are RPCS3's `savedata/` (read-only here).
 - **Wii:** Data Management's banners, from `banner.bin` in Dolphin's NAND
   (`saves/console/wii.rs`; read-only here).
+- **PlayStation 2:** each PCSX2 card file (`Mcd001.ps2`, with or without
+  ECC), each save's `icon.sys` title on the Browser's background colours
+  (`saves/console/ps2.rs`); read-only, exported as `.psu`. The 3D icons
+  aren't drawn yet.
+- **Dreamcast:** each VMU (`vmu_save_A1.bin`), its files with their
+  animated icons and descriptions (`saves/console/vmu.rs`).
+- **N64 and Saturn:** text lists, as their managers were: the notes of
+  each Controller Pak (`.mpk`, and the four inside Mupen64Plus' `.srm`;
+  `n64.rs`), and each save in Saturn backup memory (`.bkr`, `.bcr`;
+  `saturn.rs`).
 
 A save is linked to its game only by its serial or game code, when one
 DAT title on the system has it (rule 8). There, **Copy to** another card
@@ -992,9 +1007,19 @@ DOS and ScummVM games are folders of many files, so a folder is one game:
   A game still in the zip or 7z it came in is found by the list too (only
   the archive's index and the few bytes the MD5s cover are read, nothing is
   unpacked) and shows as one game, its files no longer listed as unknown.
-  ScummVM can't play from an archive, so it isn't playable until Rename &
-  Cleanup unpacks it into its folder (each file read back and checked, the
-  archive to the trash for undo; in place, beside the archive). ScummVM's
+  ScummVM can't play from an archive, so Play (desktop or fullscreen)
+  first asks how to unpack it: **Unpack here** (a folder beside the
+  archive, named as it is; journaled, the archive kept or trashed as
+  Rename & Cleanup's setting says, so Undo puts it back), **Unpack to
+  cache** (a copy under the cache's `scummvm/` folder, marked with the
+  archive's size and time; the archive stays, and Play starts the copy
+  until the archive changes) or **Rename & Cleanup** on that game alone
+  (into its folder, as the whole job does; each file read back and
+  checked, the archive to the trash for undo; in place, beside the
+  archive). Settings' **Unpack cache** says which copies go, checked when
+  romforge starts and before each new copy: automatically (the default)
+  a copy whose archive is gone or changed; never; or those, and any copy
+  not played for a number of days. ScummVM's
   own `--detect` only looks at folders, so a game of the engines its list
   leaves out is recognised by its engine's files, in a zip or 7z or a
   folder `--detect` hasn't named: SCUMM by its index file (`<id>.000`,
@@ -1161,15 +1186,17 @@ a `romforge/` folder with the art and `<name>.romforge.md`; a CHD for discs
 same name next to it (a PSP `.iso` too, one sector per hunk, as PPSSPP
 1.17 and later read it). Disc platforms whose emulators don't read CHD get
 the compressed format they do read, written by romforge itself (no
-DolphinTool or Azahar needed): an **RVZ** for a GameCube image (zstd 5,
-128 KiB chunks, padding packed as its PRNG seeds, as Dolphin makes it),
+DolphinTool or Azahar needed): an **RVZ** for a GameCube or Wii image
+(zstd 5, 128 KiB chunks, padding packed as its PRNG seeds, as Dolphin
+makes it; a Wii image, also one inside a zip or 7z, only with your own
+Wii common key, see below),
 a **Z3DS** for a decrypted 3DS game (`.zcci`, `.zcxi`, `.zcia`,
 `.z3dsx`: zstd's seekable format, as Azahar makes it; an encrypted game
 stays, since Azahar plays decrypted games only), a **WUA** for a decrypted
 Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
-Cemu can't read such a name from a WUA, and the plan says which). Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+Cemu can't read such a name from a WUA, and the plan says which). Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1283,15 +1310,39 @@ The toolbar:
   (zip, or CHD for discs) and moved into RomForge (or the Library), or
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
-  their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS) or WUA
-  (Wii U title folders), never Wii or Xbox. It shows what it would do
+  their own names: CHD, or RVZ (GameCube, and Wii with your Wii common
+  key), Z3DS (decrypted 3DS) or WUA (Wii U title folders), never Xbox. It
+  shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of
   Redump track files is named after the game, without its `(Track 1)`; a
   disc the DAT lists under two names gets one CHD and loses its original
   as usual.
-  `romforge-cli convert [--apply]`. A GameCube RVZ is also scanned as the
-  image it holds, so it verifies against Redump.
+  `romforge-cli convert [--apply]`. A GameCube or Wii RVZ is also
+  scanned as the image it holds, so it verifies against Redump (a Wii
+  one needs no key for that: the RVZ keeps each partition's title key).
+
+**Wii discs in RVZ.** A Wii partition only shrinks decrypted, so RVZ
+keeps it decrypted and without its hashes (Dolphin's
+`docs/WiaAndRvz.md`). To write one, romforge needs the Wii common key,
+and only from your own files: `common-key.bin` (16 bytes) or BootMii's
+`keys.bin` (its OTP's common key at 0x114) anywhere in `Bios/`, or the
+`Wii/keys.bin` Dolphin keeps from a NAND backup (`rvz/wii.rs`,
+`keys.rs`). romforge ships, downloads, links and derives no key and keeps
+no key or hash of one. A key is right only when the partition's first
+sector passes its own hash check; otherwise the game is reported and
+nothing is written. Decrypted bytes only exist in memory and inside the
+new RVZ. Each 64 sectors (2 MiB) are decrypted, their hash tree (H0, H1,
+H2) made again, and any 20 bytes on the disc that differ (a bad hash, a
+padding byte) kept as an exception, so the disc comes back byte for byte;
+reading back re-encrypts with the title key each `wia_part_t` holds. The
+layout follows Dolphin's and nod's: raw ranges around the partitions, each
+partition's header its own range, its data split at the FST's end rounded
+up to 2 MiB. Without the key, Convert lists the game as waiting for it. A
+Korean-key disc waits for that key (no file for it is read yet). Checked
+against nod (MIT), an independent RVZ reader and writer: nod reads
+romforge's Wii and GameCube RVZs back to the same image, and romforge
+reads nod's; not yet against Dolphin itself or a real disc.
 - **Search**, **Enrich**, **Settings** (in tabs: Folders, Rename &
   Cleanup, Display, Sources, Steam, Credits), **Emulator Settings** (see
   [Emulators](#emulator-settings-cores-and-installs)), **Play**. Play shows a splash
