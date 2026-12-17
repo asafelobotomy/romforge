@@ -368,6 +368,11 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// The app's Dashboard: games, BIOS by platform, saves, storage and the
+    /// disc games Convert would still shrink. Reads only.
+    Dashboard(crate::cmd::dashboard::DashboardArgs),
+    /// Retro news from the Dashboard's feeds (read at most once an hour).
+    News(crate::cmd::dashboard::NewsArgs),
     /// Identify what hashes couldn't, and settle Wikidata matches
     #[command(subcommand)]
     Search(SearchCommand),

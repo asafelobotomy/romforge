@@ -1239,6 +1239,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
+| The library at a glance, retro news | `dashboard [--json]`, `news [--list \| --feeds IDS \| --refresh]` | Dashboard |
 
 The app's Refresh rescans the folders Settings names; the CLI's `refresh`
 every folder ever scanned, which the app has as Advanced → "Every folder
@@ -1635,6 +1636,45 @@ cd app && npm install && npm run tauri dev
 ```
 
 `npm run tauri build -- --no-bundle` builds `target/release/romforge-app`.
+
+### Dashboard
+
+**Dashboard**, at the top of the sidebar, is the library at a glance
+(`dashboard::Dashboard`, from `Library::dashboard`; `romforge-cli
+dashboard [--json]`). It only reads, and is counted again each time it
+opens:
+
+- Tiles: games (verified, incomplete), platforms and DATs, unidentified
+  files, the scanned files' size, saves and states, and platforms missing
+  a BIOS file. A tile opens its screen.
+- **Platforms**: games per platform, verified and the rest, or the space
+  each takes (all versions); a bar opens that platform.
+- **BIOS by platform** (`dashboard::bios_split`): for the emulator Play
+  would use (the first installed), *BIOS missing* (the sidebar's badge),
+  *in place* (it needs files and has every required one), *none needed*,
+  *no emulator yet*, or *can't tell* (RetroBIOS has no profile). Without a
+  RomForge folder or RetroBIOS's list the card says it isn't checked.
+- **Storage**: the RomForge folder's folders and the cache, largest first
+  (`du::files_under`), and the free space on its drive.
+- **Saves**: the Saves page's tabs added up.
+- **Left to convert** (`dashboard::conversions`): Convert's own plan
+  counted by format (CD/DVD → CHD, RVZ, Z3DS, WUA) with the size of the
+  files now, and how many it would skip; "Plan Convert…" opens that plan.
+- **Recently added**, and **Retro news**.
+
+Retro news (`news`): the newest headlines of a few retro gaming sites,
+from their own RSS or Atom feeds (`news::FEEDS`: Time Extension, Retro
+Dodo, RetroRGB, Retronauts and the Video Game History Foundation on by
+default; Retro Game Corps off, as it posts rarely). Each was checked to
+be posting in December 2026. The feeds are read only while the Dashboard
+is open, at most once an hour (Refresh reads them sooner), and kept in
+the cache folder's `news/` with the pictures of the newest twelve; a feed
+that fails keeps its last headlines. Links and pictures off the site's
+own domain are dropped (pictures may also come from WordPress's
+`wp.com`), http links become https, and a headline opens in the browser.
+**Feeds…** turns sites on and off (setting `news_feeds`; `romforge-cli
+news --list`, `--feeds ID,…`, `--refresh`); with none on, nothing is
+fetched.
 
 ## Fullscreen themes
 

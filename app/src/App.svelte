@@ -19,6 +19,7 @@
   import BiosView from "./BiosView.svelte";
   import SavesView from "./SavesView.svelte";
   import OrganizeView from "./OrganizeView.svelte";
+  import DashboardView from "./DashboardView.svelte";
   import HomeDialog from "./HomeDialog.svelte";
   import Toolbar from "./Toolbar.svelte";
   import Sidebar from "./Sidebar.svelte";
@@ -45,7 +46,7 @@
   import { click, key as selectKey, targets } from "./selection.js";
   import { started } from "./starting.js";
 
-  // Which screen: the library (default), DATs, BIOS, or organize.
+  // Which screen: the library (default), the Dashboard, Saves, DATs, BIOS, or organize.
   let view = $state("library");
   let error = $state("");
   // A quick action a dialog is waiting on (long jobs are in the queue).
@@ -192,10 +193,7 @@
   $effect(() => void (platform, untrack(() => selected && !onPlatform(sortedLib, platform, selected) && (selected = null)))); // another platform: Details empties unless its game is there too
 
   function show(v) {
-    view = v;
-    error = "";
-    note = "";
-    confirmUndo = false;
+    [view, error, note, confirmUndo] = [v, "", "", false];
     if (v === "dats") dats.loadDats();
     if (v === "bios") bios.loadBios();
     if (v === "saves") saves.loadSaves();
@@ -384,6 +382,7 @@
     <DatsView bind:this={dats} active={view === "dats"} {busy} bind:note bind:error {call} {run} {load} />
     <SavesView bind:this={saves} active={view === "saves"} bind:note bind:error openGame={(id) => ((view = "library"), (platform = "*"), pick(id))} />
     <BiosView bind:this={bios} active={view === "bios"} {busy} bind:note bind:error {run} bind:needs={biosNeeds} {icons} {iconStyle} />
+    <DashboardView active={view === "dashboard"} go={(v, p) => (show(v), p !== undefined && (platform = p))} convert={() => cleanup.openCleanup(null, "convert")} />
     <OrganizeView active={view === "organize"} {busy} bind:note bind:confirmUndo {homeRoot} openImport={() => cleanup.openCleanup()} {run} {load} />
   </div>
 

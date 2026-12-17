@@ -12,6 +12,7 @@
 mod art;
 mod cleanup;
 mod companion;
+mod dashboard;
 mod dats;
 mod db;
 mod emulators;
@@ -243,6 +244,10 @@ fn main() {
             cleanup::cleanup_undo,
             cleanup::cleanup_batches,
             cleanup::trash_contents,
+            dashboard::dashboard,
+            dashboard::news_feeds,
+            dashboard::set_news_feeds,
+            dashboard::news,
             cleanup::empty_trash,
             cleanup::scummvm_cached,
             cleanup::scummvm_unpack,

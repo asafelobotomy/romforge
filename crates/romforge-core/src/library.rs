@@ -3,6 +3,7 @@
 mod always_run;
 mod art;
 mod contents;
+mod dashboard;
 mod dat_import;
 mod dat_lists;
 mod dat_prune;
