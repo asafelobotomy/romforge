@@ -126,6 +126,7 @@ fn download_then_fill_only_what_is_missing() {
         openvgdb: format!("{base}/openvgdb.zip"),
         launchbox: format!("{base}/Metadata.zip"),
         launchbox_images: format!("{base}/img"),
+        duckstation: format!("{base}/gamedb.yaml"),
     };
     let dir = tmp.path().join("databases");
     assert!(extdb::list(&dir).iter().all(|i| i.downloaded_at.is_none()));
@@ -141,6 +142,8 @@ fn download_then_fill_only_what_is_missing() {
     let mut opts = EnrichOptions::new(tmp.path().join("cache"));
     opts.art = vec![ArtKind::Boxart, ArtKind::Logo, ArtKind::Hero, ArtKind::Icon];
     opts.metadata_base = format!("{base}/none");
+    opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.thumbnails_base = format!("{base}/none");
     opts.wikidata = None;
     opts.extdb = Some(dir.clone());

@@ -2364,8 +2364,9 @@ detail):
   media) are not files and are left out.
 
 **Not possible:** GameTDB's Switch list has 5-character IDs (no title
-IDs) and no licence, so there is no Switch art or serial lookup by title
-ID. No free Switch DAT was found.
+IDs) and no licence. No free Switch DAT was found. Names, metadata and
+eShop art by title ID come from blawar/titledb instead (metadata sources
+step 4, built 2026-12-17).
 
 **Open:** the firmware version on the BIOS page (title
 0100000000000809, encrypted: needs the user's keys); Ryujinx's own saves
@@ -2986,8 +2987,9 @@ sources (licences and keys checked against house rule 10).
 
 **Open:**
 - Telling both projects about romforge: the owner sends it.
-- Switch serials: not possible (GameTDB's Switch list has no title IDs
-  and no licence, milestone 22); 3DS's came with milestone 24.
+- Switch serials: not from GameTDB (no title IDs, no licence, milestone
+  22); blawar/titledb's names by title ID since 2026-12-17 (metadata
+  sources step 4); 3DS's came with milestone 24.
   *(Wii U, 2026-12-16:)* a disc's header has no maker code and GameTDB
   needs it: the serial list's one ID for the title fills it
   (`artsources::wiiu_id`).
@@ -3916,13 +3918,45 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    Xbox 360 No-Intro DATs (STFS packages with no extension, which the
    scanner never hashes), Zeebo (multi-file packages, no emulator), and
    PSP UMD Video/Music and Xbox 360 Title Updates (not games).
-2. Redump's extras: SBI beside LibCrypt PS1 games, cue and GDI sheets for
-   verified dumps, PS3 disc keys for decrypting in Convert.
-3. MAME software lists (11.5 above).
-4. Switch metadata from blawar/titledb (MIT) by title ID.
-5. PCSX2's GameIndex (GPL-3.0, fetched at run time) and DuckStation's
-   gamedb (CC BY-NC-ND 4.0: a user download, like LaunchBox), by serial.
-6. Hasheous for metadata by hash (IGDB's, without a key).
+2. *(built 2026-12-17)* Redump's extras (`discfix.rs`, `dat extras`, DATs
+   → Advanced → Disc files from Redump): cue and GDI sheets for loose
+   tracks (renamed to the files on disk), SBI beside LibCrypt PS1 games,
+   `.dkey` beside PS3 ISOs; one undoable batch. Convert takes Redump's cue
+   for tracks without one. Packs: flat zips named by DAT game, no ETag or
+   length (checked on the owner's machine). *Open:* decrypting PS3 ISOs in
+   Convert (the region table's ends are documented nowhere; wants a real
+   disc to test against), and SBI files following a game Cleanup renames.
+3. *(built 2026-12-17)* MAME software lists (11.5 above): 49 systems'
+   lists in the table (`softlists`); Enrich fills publisher, date, serial
+   and native title by SHA1 for one-ROM games (`enrich/softlist.rs`,
+   source `mame`, Wikidata's place); Microvision's list is its DAT (the
+   DAT parser reads `<softwarelist>`). *Open:* parent/clone links for
+   1G1R and cartridge hardware (PCB, save type) in Details; multi-ROM
+   carts (NES, SNES splits) can't match a whole file.
+4. *(built 2026-12-17)* Switch metadata from blawar/titledb (MIT) by
+   title ID (`nx/titledb.rs`): `dat download` for Switch stores its names
+   as serials, so Search suggests a name for an NSP by its ticket's title
+   ID; Enrich fills description, publisher, genres, players, date and the
+   Japanese name, and the eShop's icon, banner and a screenshot. *Open:*
+   an XCI gives no title ID yet (its secure partition's ticket-less NCAs
+   would need the header key), so XCIs are suggested by name only.
+5. *(built 2026-12-17)* PCSX2's GameIndex (GPL-3.0, fetched at run time;
+   PS2 native titles and compatibility) and DuckStation's gamedb (CC
+   BY-NC-ND 4.0: a user download, `ExtDb::DuckStation`; PS1 developer,
+   publisher, date, genre, players, analog/rumble, native title,
+   compatibility), by serial (`serialdb.rs`). Details shows the
+   compatibility as Emulation. *Open:* DuckStation's `libcrypt` flag and
+   PCSX2's per-game fixes aren't used (romforge's own PCSX2/DuckStation
+   settings could follow them).
+6. *(built 2026-12-17)* Hasheous by SHA1 (`enrich/hasheous.rs`), for
+   DAT-verified games still missing a publisher or year: publisher, date,
+   description (not its AI text), Wikipedia. Checked on the owner's
+   machine: the lookup needs no key, but its IGDB proxy (the game's full
+   IGDB record) needs a registered client key, so "IGDB data without a
+   key" is only the IDs. *Open:* its logo (`/api/v1/images/<id>`) as
+   art; using its IGDB, RetroAchievements and LaunchBox IDs to make those
+   lookups exact; naming files no DAT knows (its DATs include TOSEC,
+   WHDLoad, PureDOSDAT) as Search suggestions.
 
 ## Later ideas (parked, do not build yet)
 

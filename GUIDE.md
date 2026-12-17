@@ -305,13 +305,58 @@ what the ones before it left; `enrich::fields` keeps the order):
    disc, whose header has no maker, or a game with no header read, the
    title's one ID in libretro's Wii U serial list, when it agrees with the
    header's code). Both are free, without a key, and come
-   before libretro's thumbnails.
+   before libretro's thumbnails. In the same place, MAME's
+   [software lists](https://github.com/mamedev/mame/tree/master/hash)
+   (CC0, the systems table's `softlists`), by the SHA1 and size of a game
+   of one ROM (a list's entry of several ROMs can't be one file of
+   yours): publisher, release date (`release`, else `year`), serial and
+   the native title (`alt_title`, only in another script). The lists are
+   fetched like libretro's metadata files and indexed in
+   `$ROMFORGE_CACHE/softlists.sqlite`, rebuilt for a list when it changes.
+   For a system with no other DAT (Microvision), `dat download` imports
+   its list as the DAT, each software named by its title.
+   For PlayStation 2 games, PCSX2's
+   [GameIndex.yaml](https://github.com/PCSX2/pcsx2/blob/master/bin/resources/GameIndex.yaml)
+   (GPL-3.0; fetched from PCSX2's repository at run time, never shipped),
+   by the game's serial (its DAT's, its header's, or the one you named it
+   by): the native title of a Japanese game (`name` where it has a
+   `name-en`) and PCSX2's compatibility (`compat` 1-6, shown in Details as
+   Emulation). Indexed in `$ROMFORGE_CACHE/pcsx2.sqlite`, asked about at
+   most once a day and downloaded again only when it changed
+   (`serialdb.rs`; its YAML is read by a small reader of the block style
+   both emulators' files use, `serialdb/yaml.rs`).
+   For Switch games, [blawar/titledb](https://github.com/blawar/titledb)
+   (MIT): the eShop's listing by the title ID an NSP's ticket gives
+   (`nx/titledb.rs`, `enrich/titledb.rs`): description, publisher,
+   genres, players, release date, the Japanese name (when the game has a
+   Western one too), and the eShop's icon, banner (hero) and first
+   screenshot, which come before libretro's thumbnails. The regional
+   files `US.en`, `GB.en` and `JP.ja` (best name first; about 90 MB of
+   JSON each, 26 MB as sent) are not kept: only an index of the
+   applications (title IDs ending `000`) in
+   `$ROMFORGE_CACHE/titledb.sqlite`, each file asked about at most once a
+   day and downloaded again only when its ETag changed. Of several
+   listings under one ID (a demo, a "Nintendo Switch 2 Edition"), the
+   full game's first release is kept. Switch has no DAT, so `dat
+   download` for Switch stores the names as its serials (source
+   `titledb`): Search then suggests a name for an NSP by its title ID,
+   never verified; Enrich takes the title ID from the files you named,
+   else titledb's one ID for that name.
+   Then, for a game a DAT verified that still has no publisher or
+   release year, [Hasheous](https://hasheous.org) (free, no key), asked by
+   the SHA1 of the game's first ROM, one request per game (its POST of
+   several hashes means "all of these"): publisher, release date, a
+   description (never its AI-written one) and the Wikipedia article, in
+   IGDB's place. Answers, "not found" too, are kept 30 days in
+   `$ROMFORGE_CACHE/hasheous.sqlite` (`enrich/hasheous.rs`); the first
+   failure other than "not found" stops it for the run.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
    that rate-limits or refuses its key isn't asked again in the run; nor
    is one down three times in a row (no connection, no answer in time, a
    server error), and the error says so (`enrich::Sources`).
-4. The databases you downloaded: OpenVGDB, then LaunchBox.
+4. The databases you downloaded: OpenVGDB, then LaunchBox, then
+   DuckStation's (PlayStation, by serial).
 
 With Settings → "Download video snaps" (off by default; 2–30 MB each),
 Enrich also fetches a short gameplay clip: the Arcade Database's for
@@ -603,7 +648,7 @@ RomForge/
   Games/<System>/<Title>.zip cartridges (art and details inside, in romforge/)
   Games/<System>/<Title>.chd discs, with a folder of the same name beside it
   Media/<System>/<kind>/     art (and manual/ for manuals)
-  Databases/                 OpenVGDB, LaunchBox, ScummVM's list (made or downloaded by you)
+  Databases/                 OpenVGDB, LaunchBox, DuckStation, ScummVM's list (made or downloaded by you)
   Emulators/                 AppImages you put there; cores/ (downloaded cores)
   Emulators/config/<emu>/    romforge's own copy of each emulator's config
   Bios/                      BIOS files (Bios/RetroArch/ is RetroArch's system folder)
@@ -1285,6 +1330,36 @@ so a re-check or a sync compares exactly.
 A scan lists the files it skipped for their extension, by kind (`.txt 5,
 .nfo 3, …`), so a format romforge doesn't know is visible.
 
+### Disc files from Redump
+
+```bash
+romforge-cli dat extras            # lists what your verified discs lack
+romforge-cli dat extras --write    # writes it beside them (cleanup undo takes it away)
+```
+
+Besides its DATs, Redump serves one zip per system of small files named
+exactly as the DAT's games: cue sheets, GDI sheets (Dreamcast, Naomi,
+Naomi 2, Triforce, Chihiro), LibCrypt SBI files (PlayStation) and disc
+keys (PS3). `dat extras` (DATs → Advanced → **Disc files from Redump**)
+fetches the packs for the systems you have verified Redump games of into
+the cache folder's `redump/` (a few MB, fetched again after 14 days or
+with `--refresh`; redump.org sends no length, so a pack counts once it
+opens as a zip) and lists, per game:
+- a **cue sheet** (or a **GDI sheet** for the Dreamcast family) when its
+  tracks are loose files in one folder and no sheet there lists them. The
+  sheet names the tracks as they are on disk, so a renamed set works;
+- an **SBI** file beside each disc image (a CHD, else the cue sheet,
+  else the cue sheet the fix above writes): a LibCrypt-protected game,
+  mostly PAL, fails its check without `<image>.sbi`;
+- a **`.dkey`** beside a PS3 `.iso`: the disc key as hex, which
+  decrypting tools and loaders read. romforge doesn't decrypt PS3 images
+  itself.
+
+`--write` writes them, never over a file, as one cleanup batch, so `cleanup
+undo` (or Undo in the Import / Cleanup history) removes them. Convert
+uses a kept cue sheet too: a disc of several tracks with no sheet beside
+it gets its pregaps from Redump's.
+
 ## CLI and app: the same features
 
 Both are shells over `romforge-core`, and what one can do the other can,
@@ -1636,12 +1711,17 @@ makers onto your computer (LaunchBox is about 110 MB, updated daily), and
 Enrich then uses them only to fill what libretro and Wikidata leave empty:
 overviews, studios, genres, release dates, players, community ratings,
 Wikipedia and video links, and LaunchBox's 3D boxes, spines, backs, logos
-and fanart.
+and fanart. DuckStation's game database (`gamedb.yaml`, CC BY-NC-ND 4.0,
+which forbids passing it on; about 3 MB) is the third: by a PlayStation
+game's serial (its Redump DAT's, its header's, or the one you named it by),
+developer, publisher, release date, genre, players, analog and rumble, the
+native title, and DuckStation's compatibility rating (Details: Emulation).
+It is indexed by serial in `Databases/duckstation.sqlite` (`serialdb.rs`).
 Details shows where an overview came from.
 
 ```bash
 romforge-cli databases list                     # what is downloaded, and when
-romforge-cli databases download launchbox       # or openvgdb
+romforge-cli databases download launchbox       # or openvgdb, duckstation
 romforge-cli databases import openvgdb ~/Downloads/openvgdb.zip   # one you downloaded
 romforge-cli databases remove launchbox --yes
 ```

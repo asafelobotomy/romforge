@@ -25,17 +25,21 @@ use rusqlite::{Connection, OptionalExtension, params};
 use crate::{Error, dat, fetch, systems};
 
 mod art;
+mod bydb;
 mod choices;
 mod chosen;
 mod fields;
+mod hasheous;
 mod icons;
 mod info;
 mod meta;
 pub(crate) mod metacache;
 pub mod regions;
 mod run;
+mod softlist;
 #[cfg(test)]
 mod tests;
+mod titledb;
 mod types;
 
 pub use art::*;

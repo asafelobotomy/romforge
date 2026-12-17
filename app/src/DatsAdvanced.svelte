@@ -1,4 +1,5 @@
 <script>
+  import DiscExtras from "./DiscExtras.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { ask, open as pickFiles } from "@tauri-apps/plugin-dialog";
@@ -94,7 +95,7 @@
 </script>
 
 <details bind:open={opened} class="adv">
-  <summary>Advanced: DAT files, one platform, unused DATs, No-Intro's list</summary>
+  <summary>Advanced: DAT files, one platform, unused DATs, No-Intro's list, disc files from Redump</summary>
   <section class="setting">
     <label class="flabel" for="da-system">Platform</label>
     <select id="da-system" bind:value={system}>
@@ -112,6 +113,7 @@
     <p class="hint">The DATs of systems none of your games are for (by what romforge recognises in your scanned files). Removing them makes the library smaller; Download DATs brings them back.</p>
     <button onclick={removeUnused} disabled={!!busy}>Remove DATs for systems I have no games for…</button>
   </section>
+  <DiscExtras {busy} {run} bind:note />
   <section class="setting">
     <span class="flabel">No-Intro's DATs</span>
     <p class="hint">Asks No-Intro which DATs exist for the platforms romforge knows, and compares them with yours. It downloads nothing: Download DATs refreshes the mirror's, the others come from No-Intro's download page.</p>

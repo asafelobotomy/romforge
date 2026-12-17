@@ -50,12 +50,13 @@ export const artLabel = {
 export const mediaKinds = ["box3d", "boxback", "spine", "boxfull", "media", "marquee", "flyer", "cabinet", "title", "snap", "icon"];
 export const sourceLabel = {
   libretro: "libretro", screenscraper: "ScreenScraper", steamgriddb: "SteamGridDB", igdb: "IGDB", launchbox: "LaunchBox",
-  adb: "Arcade Database", gametdb: "GameTDB",
+  adb: "Arcade Database", gametdb: "GameTDB", titledb: "titledb (eShop)",
 };
 // Where a field's value came from, as Details names it.
 export const extdbLabel = {
   openvgdb: "OpenVGDB", launchbox: "LaunchBox", libretro: "libretro", wikidata: "Wikidata",
   wikipedia: "Wikipedia", screenscraper: "ScreenScraper", igdb: "IGDB", adb: "Arcade Database",
+  mame: "MAME software list", titledb: "titledb (eShop)", pcsx2: "PCSX2", duckstation: "DuckStation",
 };
 
 // The name a game is shown by everywhere: the clean title from its

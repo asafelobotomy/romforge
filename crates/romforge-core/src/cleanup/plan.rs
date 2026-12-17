@@ -338,10 +338,15 @@ pub(super) fn plan_as(
         } else {
             None
         };
-        if format == Format::ChdCd && tracks.len() > 1 && tracks.len() == parts.len() && sheet.is_none() {
+        if format == Format::ChdCd
+            && tracks.len() > 1
+            && tracks.len() == parts.len()
+            && sheet.is_none()
+            && !super::chd::has_redump_cue(system, &row.title, &parts)
+        {
             plan.skipped.push((
                 row.title.clone(),
-                "a disc of several tracks needs its cue sheet (for the pregaps); none is beside it".into(),
+                "a disc of several tracks needs its cue sheet (for the pregaps); none is beside it, and Redump's isn't downloaded (DATs → Advanced → Disc files from Redump)".into(),
             ));
             continue;
         }

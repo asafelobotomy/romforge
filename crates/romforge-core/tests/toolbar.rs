@@ -257,6 +257,7 @@ fn enrich_takes_only_the_selected_games() {
     opts.dats_base = nowhere.clone();
     opts.thumbnails_base = nowhere;
     opts.wikidata = None;
+    opts.hasheous = None;
     let all = lib.enrich(&opts, |_| {}).unwrap();
     assert!(all.games > 1, "{all:?}");
     let one = lib.enrich_rows(&opts, &[gb], |_| {}).unwrap();

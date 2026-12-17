@@ -240,7 +240,7 @@ pub(super) fn own_cue(item: &Item, staging: &Path) -> (Option<String>, bool) {
         return (read(p), false);
     }
     let Some(sheet) = &item.sheet else {
-        return (None, false);
+        return (redump_cue(item), false);
     };
     let tracks: Vec<&str> = item
         .parts
@@ -270,6 +270,30 @@ pub(super) fn own_cue(item: &Item, staging: &Path) -> (Option<String>, bool) {
     if names == tracks && track_lines == names.len() {
         (Some(text), true)
     } else {
-        (None, false)
+        (redump_cue(item), false)
     }
+}
+
+/// Redump's own cue sheet for the game, from the pack Disc files from
+/// Redump keeps ([`crate::discfix`]), when it names the game's tracks.
+fn redump_cue(item: &Item) -> Option<String> {
+    redump_cue_for(crate::systems::by_key(&item.system)?, &item.title, &item.parts)
+}
+
+fn redump_cue_for(system: &crate::systems::System, title: &str, parts: &[Part]) -> Option<String> {
+    let tracks: Vec<&str> = parts
+        .iter()
+        .map(|p| p.name.as_str())
+        .filter(|n| !n.to_lowercase().ends_with(".cue"))
+        .collect();
+    let cache = crate::enrich::default_cache_dir();
+    system
+        .redump
+        .iter()
+        .find_map(|code| crate::discfix::redump_cue(&cache, code, title, &tracks))
+}
+
+/// Whether Redump's cue sheet for the game is kept and names its tracks.
+pub(super) fn has_redump_cue(system: &crate::systems::System, title: &str, parts: &[Part]) -> bool {
+    redump_cue_for(system, title, parts).is_some()
 }

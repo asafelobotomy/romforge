@@ -10,6 +10,7 @@ mod dat_import;
 mod dat_lists;
 mod dat_prune;
 mod dats;
+mod disc_extras;
 mod edit;
 mod emulator_config;
 mod emulators;
@@ -35,12 +36,14 @@ mod scummvm_io;
 mod searching;
 mod themes;
 mod threats;
+mod titledb;
 mod view_cache;
 
 pub use art::PlatformIcons;
 pub use dat_lists::{DatState, DatStatus};
 pub use dat_prune::UnusedDats;
 pub use dats::ImportedDat;
+pub use disc_extras::DiscExtras;
 pub use lists::{ListOptions, ListsReport};
 pub use oysterav::AvTarget;
 pub use scan_report::{

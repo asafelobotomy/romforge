@@ -94,6 +94,10 @@ impl Library {
             self.download_serials(system_key, source)?;
             return Ok(Vec::new());
         }
+        if let fetch::Source::TitleDb = source {
+            self.download_titledb(system_key)?;
+            return Ok(Vec::new());
+        }
         if let fetch::Source::CloneList(..) = source {
             if let (Some(url), fetch::Source::CloneList(name, group)) = (source.url(), source) {
                 let list = format!("{name} ({group})");
@@ -171,7 +175,7 @@ pub(super) fn is_one_file(source: fetch::Source) -> bool {
     use fetch::Source::*;
     matches!(
         source,
-        NoIntro(_) | Redump(_) | Hacks(_) | Homebrew(_) | Libretro(_) | Url(_)
+        NoIntro(_) | Redump(_) | Hacks(_) | Homebrew(_) | Libretro(_) | Url(_) | SoftList(_)
     )
 }
 

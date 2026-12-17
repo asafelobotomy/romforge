@@ -11,6 +11,8 @@
 //!   `systems.rs`, and only when exactly one game fits. Read as a stream
 //!   from the zip into a small SQLite index of the platforms romforge knows;
 //!   its images are fetched one by one when Enrich needs them.
+//! - DuckStation's gamedb (PlayStation, by serial; CC BY-NC-ND 4.0, which
+//!   forbids passing it on): indexed by serial key ([`crate::serialdb`]).
 
 use std::collections::BTreeSet;
 use std::io::{BufReader, Read};
@@ -23,12 +25,14 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use crate::enrich::ArtKind;
 use crate::{Error, fetch, systems};
 
+mod duckstation;
 mod import;
 mod launchbox;
 mod openvgdb;
 #[cfg(test)]
 mod tests;
 
+pub use duckstation::*;
 pub use import::*;
 pub use launchbox::*;
 pub use openvgdb::*;
@@ -41,15 +45,20 @@ pub enum ExtDb {
     OpenVgdb,
     #[serde(rename = "launchbox", alias = "launch_box")]
     LaunchBox,
+    /// DuckStation's gamedb.yaml (PlayStation; CC BY-NC-ND 4.0), by serial
+    /// ([`crate::serialdb`]).
+    #[serde(rename = "duckstation")]
+    DuckStation,
 }
 
 impl ExtDb {
-    pub const ALL: [ExtDb; 2] = [ExtDb::OpenVgdb, ExtDb::LaunchBox];
+    pub const ALL: [ExtDb; 3] = [ExtDb::OpenVgdb, ExtDb::LaunchBox, ExtDb::DuckStation];
 
     pub fn key(self) -> &'static str {
         match self {
             ExtDb::OpenVgdb => "openvgdb",
             ExtDb::LaunchBox => "launchbox",
+            ExtDb::DuckStation => "duckstation",
         }
     }
 
@@ -63,6 +72,7 @@ impl ExtDb {
         match self {
             ExtDb::OpenVgdb => "OpenVGDB",
             ExtDb::LaunchBox => "LaunchBox Games Database",
+            ExtDb::DuckStation => "DuckStation game database",
         }
     }
 
@@ -76,6 +86,11 @@ impl ExtDb {
                 "LaunchBox's community database of 190,000 games, updated daily: overviews, studios, genres, \
                  players, ratings, and box, 3D box, logo, fanart and screenshot images. About 110 MB to download."
             }
+            ExtDb::DuckStation => {
+                "DuckStation's database of 10,000 PlayStation discs by serial: developer, publisher, release date, \
+                 genre, players, analog and rumble, native titles and DuckStation's compatibility rating. \
+                 CC BY-NC-ND 4.0. About 3 MB."
+            }
         }
     }
 
@@ -83,6 +98,7 @@ impl ExtDb {
         match self {
             ExtDb::OpenVgdb => "https://github.com/OpenVGDB/OpenVGDB",
             ExtDb::LaunchBox => "https://gamesdb.launchbox-app.com",
+            ExtDb::DuckStation => "https://github.com/stenzek/duckstation",
         }
     }
 
@@ -90,6 +106,7 @@ impl ExtDb {
         match self {
             ExtDb::OpenVgdb => "openvgdb.sqlite",
             ExtDb::LaunchBox => "launchbox.sqlite",
+            ExtDb::DuckStation => "duckstation.sqlite",
         }
     }
 }
@@ -100,6 +117,7 @@ pub struct Bases {
     pub openvgdb: String,
     pub launchbox: String,
     pub launchbox_images: String,
+    pub duckstation: String,
 }
 
 impl Default for Bases {
@@ -108,6 +126,7 @@ impl Default for Bases {
             openvgdb: "https://github.com/OpenVGDB/OpenVGDB/releases/latest/download/openvgdb.zip".into(),
             launchbox: "https://gamesdb.launchbox-app.com/Metadata.zip".into(),
             launchbox_images: "https://images.launchbox-app.com".into(),
+            duckstation: crate::serialdb::DUCKSTATION_URL.into(),
         }
     }
 }

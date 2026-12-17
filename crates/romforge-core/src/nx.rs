@@ -8,4 +8,5 @@ pub mod nca;
 pub mod ncz;
 pub mod nsz;
 pub mod pfs;
+pub mod titledb;
 pub mod xcz;

@@ -235,6 +235,8 @@ fn library(endpoint: &str) -> (Library, EnrichOptions, tempfile::TempDir) {
     opts.art = Vec::new();
     // No libretro: point its base at nothing so only Wikidata answers.
     opts.metadata_base = format!("{endpoint}/none");
+    opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.wikidata = Some(endpoint.to_owned());
     opts.wikipedia = endpoint.trim_end_matches("/sparql").to_owned();
     (lib, opts, cache)

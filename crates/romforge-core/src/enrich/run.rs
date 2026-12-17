@@ -121,6 +121,7 @@ pub fn enrich(
 
     let settings = crate::settings::load(conn)?;
     scrub_art_urls(conn)?;
+    let tdb = super::titledb::open_for(opts, &have, &mut report.errors);
     // Players were once kept from libretro's DATs as `maxusers`; they are
     // `users`, as everywhere else.
     conn.execute_batch(
@@ -210,7 +211,7 @@ pub fn enrich(
             lr_name,
             games,
             &settings,
-            &lbdb,
+            (&lbdb, tdb.as_ref()),
             &halted,
             &halted_hosts,
             &mut report,
@@ -236,7 +237,23 @@ pub fn enrich(
         &mut tally,
         &mut progress,
     )?;
-    extdb_fill(conn, opts, &have, &ovgdb, &lbdb, &mut report)?;
+    if !opts.cancel.is_set() {
+        report.softlist_games = super::softlist::fill(
+            conn,
+            &opts.cache_dir,
+            &opts.softlist_base,
+            &have,
+            |s, g| game_roms(conn, s, g),
+            &mut halted_hosts.lock().unwrap_or_else(|e| e.into_inner()),
+            &mut report.errors,
+        )?;
+    }
+    if let Some(index) = &tdb {
+        report.titledb_games = super::titledb::fill(conn, index, &have)?;
+    }
+    report.pcsx2_games = super::bydb::pcsx2_fill(conn, opts, &have, &mut report.errors)?;
+    report.hasheous_games = super::hasheous::fill(conn, opts, &have, &mut report.errors)?;
+    super::bydb::extdb_fill(conn, opts, &have, &ovgdb, &lbdb, &mut report)?;
     // Each step after the art stops at its next batch or game, keeping
     // what it saved.
     report.stopped = opts.cancel.is_set();
@@ -303,63 +320,8 @@ fn wikidata_step(
     Ok(())
 }
 
-/// Fields from the downloaded databases that nothing else had.
-fn extdb_fill(
-    conn: &Connection,
-    opts: &EnrichOptions,
-    have: &BTreeMap<(i64, String), Vec<String>>,
-    ovgdb: &Option<Connection>,
-    lbdb: &Option<Connection>,
-    report: &mut EnrichReport,
-) -> Result<(), Error> {
-    // Last, the downloaded databases fill fields nothing else had:
-    // OpenVGDB by hash first, then LaunchBox by title.
-    if ovgdb.is_some() || lbdb.is_some() {
-        for (system_id, game) in have.keys() {
-            if opts.cancel.is_set() {
-                break;
-            }
-            let Some(system) = systems::by_id(*system_id) else {
-                continue;
-            };
-            let mut found: Vec<(&'static str, &'static str, String)> = Vec::new();
-            if let Some(db) = &ovgdb {
-                match crate::extdb::openvgdb_lookup(db, &game_roms(conn, *system_id, game)?) {
-                    Ok(Some(f)) => found.extend(f.fields.into_iter().map(|(k, v)| ("openvgdb", k, v))),
-                    Ok(None) => {}
-                    Err(e) => report.errors.push(format!("OpenVGDB: {e}")),
-                }
-            }
-            if let Some(db) = &lbdb {
-                match crate::extdb::launchbox_lookup(db, system, game, &opts.launchbox_images) {
-                    Ok(Some(f)) => found.extend(f.fields.into_iter().map(|(k, v)| ("launchbox", k, v))),
-                    Ok(None) => {}
-                    Err(e) => report.errors.push(format!("LaunchBox: {e}")),
-                }
-            }
-            let mut filled = false;
-            for source in ["openvgdb", "launchbox"] {
-                let mine: Vec<(&str, String)> = found
-                    .iter()
-                    .filter(|(s, _, _)| *s == source)
-                    .map(|(_, f, v)| (*f, v.clone()))
-                    .collect();
-                // Nothing found: what it gave before stays.
-                if mine.is_empty() {
-                    continue;
-                }
-                filled |= put_fields(conn, *system_id, game, &mine, source)?;
-            }
-            if filled {
-                report.extdb_games += 1;
-            }
-        }
-    }
-    Ok(())
-}
-
 /// The SHA1s of a game's ROMs (from its DATs) or of the files you named it.
-fn game_roms(conn: &Connection, system_id: i64, title: &str) -> Result<Vec<(String, u64)>, Error> {
+pub(super) fn game_roms(conn: &Connection, system_id: i64, title: &str) -> Result<Vec<(String, u64)>, Error> {
     Ok(conn
         .prepare_cached(
             "SELECT nullif(lower(hex(r.sha1_bin)), ''), r.size FROM games g JOIN dats d ON d.dat_id = g.dat_id

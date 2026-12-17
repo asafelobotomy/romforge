@@ -231,3 +231,30 @@ fn hashes_are_stored_at_their_width() {
     );
     assert_eq!(normal_hash("md5", "xyz"), None);
 }
+
+#[test]
+fn a_mame_software_list_is_a_dat() {
+    let xml = r#"<?xml version="1.0"?><!DOCTYPE softwarelist SYSTEM "softwarelist.dtd">
+<softwarelist name="microvision" description="Milton Bradley Microvision cartridges">
+ <software name="alienrdr"><description>Alien Raiders</description><year>1981</year>
+  <info name="serial" value="4176" />
+  <part name="cart" interface="microvision_cart"><dataarea name="rom" size="2048">
+   <rom name="alienrdr.bin" size="2048" crc="a1b2c3d4" sha1="0123456789abcdef0123456789abcdef01234567" offset="0" />
+  </dataarea></part></software>
+ <software name="alienrdra" cloneof="alienrdr"><description>Alien Raiders (alt)</description>
+  <part name="cart" interface="microvision_cart"><dataarea name="rom" size="2048">
+   <rom name="a.bin" size="0x800" crc="a1b2c3d5" sha1="1123456789abcdef0123456789abcdef01234567" offset="0" />
+   <rom size="2048" offset="0" loadflag="reload" />
+  </dataarea></part></software>
+</softwarelist>"#;
+    let dat = parse_any(xml.as_bytes()).unwrap();
+    assert_eq!(dat.name, "Milton Bradley Microvision cartridges");
+    assert_eq!(dat.games.len(), 2);
+    assert_eq!(dat.games[0].name, "Alien Raiders");
+    assert_eq!(dat.games[0].serials, ["4176"]);
+    assert_eq!(dat.games[0].roms.len(), 1);
+    assert_eq!(dat.games[0].roms[0].size, Some(2048));
+    assert_eq!(dat.games[1].cloneof.as_deref(), Some("Alien Raiders"));
+    assert_eq!(dat.games[1].roms.len(), 1, "the reload isn't a file");
+    assert_eq!(dat.games[1].roms[0].size, Some(2048));
+}

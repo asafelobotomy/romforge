@@ -17,6 +17,7 @@ pub mod dashboard;
 pub mod dat;
 mod db;
 pub mod disc;
+pub mod discfix;
 mod du;
 pub mod emusettings;
 pub mod enrich;
@@ -57,6 +58,7 @@ pub mod saves;
 pub mod scan;
 pub mod scummvm;
 pub mod search;
+pub mod serialdb;
 pub mod settings;
 pub mod steam;
 pub mod suggest;
@@ -89,9 +91,9 @@ use rusqlite::Connection;
 
 pub use identify::{Scope, Status};
 pub use library::{
-    AvTarget, DatState, DatStatus, FolderScan, ImportedDat, ListOptions, ListsReport, PlatformIcons,
-    PreviewGame, RefreshResult, Refreshed, ScanPreview, ScanProgress, ScanReport, ScummvmList, SkippedKind,
-    UnusedDats,
+    AvTarget, DatState, DatStatus, DiscExtras, FolderScan, ImportedDat, ListOptions, ListsReport,
+    PlatformIcons, PreviewGame, RefreshResult, Refreshed, ScanPreview, ScanProgress, ScanReport, ScummvmList,
+    SkippedKind, UnusedDats,
 };
 pub use report::{DatGame, DatSummary, LibraryFile, LibraryFilter, Summary, SystemInfo};
 pub use scan::ScanOptions;

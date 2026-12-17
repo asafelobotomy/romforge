@@ -222,6 +222,8 @@ fn enrich_run(
     let cache = tempfile::tempdir().unwrap();
     let mut opts = EnrichOptions::new(cache.path());
     opts.metadata_base = format!("{base}/meta");
+    opts.softlist_base = opts.metadata_base.clone();
+    opts.hasheous = None;
     opts.thumbnails_base = format!("{base}/thumbs");
     opts.art = vec![ArtKind::Boxart, ArtKind::Snap];
     opts.wikidata = None;

@@ -26,6 +26,28 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 Ok(())
             })?;
         }
+        Command::Dat(DatCommand::Extras { write, refresh }) => {
+            let found = lib.disc_extras(refresh)?;
+            for e in &found.errors {
+                eprintln!("{e}");
+            }
+            if found.fixes.is_empty() {
+                println!("Every verified disc has Redump's files it needs.");
+            } else if write {
+                let done = lib.apply_disc_extras(None)?;
+                for p in &done.written {
+                    println!("wrote {}", p.display());
+                }
+                for (game, why) in &done.skipped {
+                    println!("skipped {game}: {why}");
+                }
+            } else {
+                for f in &found.fixes {
+                    println!("{:<4} {}  ({})", f.extra.ext(), f.path.display(), f.game);
+                }
+                println!("{} file(s); `dat extras --write` writes them.", found.fixes.len());
+            }
+        }
         Command::Dat(DatCommand::Unused) => {
             for u in lib.unused_dat_systems()? {
                 println!("{:<20} {:>3} DATs {:>9} ROMs  {}", u.key, u.dats, u.roms, u.name);

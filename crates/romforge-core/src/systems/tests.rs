@@ -152,3 +152,16 @@ fn new_dat_sources_are_listed() {
         Some("Pippin")
     );
 }
+
+/// MAME's software lists: every system's for Enrich, and a DAT only where
+/// there is no other (Microvision).
+#[test]
+fn software_lists_are_a_dat_only_where_nothing_else_is() {
+    let mv = by_key("Microvision").unwrap();
+    assert_eq!(mv.softlist_dat(), ["microvision"]);
+    assert!(mv.dat_sources().contains(&"mame-softlist"));
+    let gba = by_key("Game Boy Advance").unwrap();
+    assert_eq!(gba.softlists, ["gba"]);
+    assert!(gba.softlist_dat().is_empty());
+    assert!(crate::fetch::sources(mv, false).contains(&crate::fetch::Source::SoftList("microvision")));
+}
