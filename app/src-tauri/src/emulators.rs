@@ -218,6 +218,48 @@ pub async fn install_emulator(db: tauri::State<'_, Db>, emulator: String) -> Res
     read_net(&db, move |lib| lib.install_emulator(&emulator)).await
 }
 
+/// Every emulator romforge knows, grouped by platform.
+#[tauri::command]
+pub async fn emulator_catalog(db: tauri::State<'_, Db>) -> Res<Vec<romforge_core::obtain::CatalogGroup>> {
+    read(&db, move |lib| lib.emulator_catalog()).await
+}
+
+/// Their latest releases (fetched again with `refresh`).
+#[tauri::command]
+pub async fn emulator_versions(
+    db: tauri::State<'_, Db>,
+    refresh: bool,
+) -> Res<romforge_core::obtain::Versions> {
+    read_net(&db, move |lib| lib.emulator_versions(refresh)).await
+}
+
+/// What Install all (or, with `games`, Install for my games) would
+/// install, and what it leaves out.
+#[tauri::command]
+pub async fn install_plan(db: tauri::State<'_, Db>, games: bool) -> Res<romforge_core::obtain::InstallPlan> {
+    read_net(&db, move |lib| lib.install_plan(games)).await
+}
+
+/// Install them, as one job; `accept`: the user agreed to non-commercial
+/// cores' licences. Returns (what, where it went or why it failed).
+#[tauri::command]
+pub async fn install_all(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, Db>,
+    games: bool,
+    accept: Option<bool>,
+    job: Option<u64>,
+) -> Res<Vec<romforge_core::obtain::CoreDownload>> {
+    let mut job = crate::jobs::Job::start(&app, job);
+    let accept = accept.unwrap_or(false);
+    read_net(&db, move |lib| {
+        lib.install_all(games, accept, |n, total, name| {
+            job.count(n, total, format!("Installing {name}"))
+        })
+    })
+    .await
+}
+
 /// All settings: every key in romforge's copy of an emulator's config.
 #[tauri::command]
 pub async fn raw_settings(

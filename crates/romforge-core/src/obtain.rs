@@ -12,6 +12,11 @@
 //!   romforge already starts Flatpaks. romforge never bundles an emulator.
 //! - An emulator's official AppImage from its own GitHub releases, where
 //!   the table names one (RPCS3's, whose Flatpak warns on every start).
+//! - Install all: every emulator not installed, or what the library's
+//!   identified games need, each from where its own button would get it
+//!   (`all.rs`).
+//! - The Emulators page's list by platform, with each one's latest
+//!   release (`catalog.rs`, `versions.rs`).
 
 mod cores;
 pub use cores::*;
@@ -19,3 +24,9 @@ mod flathub;
 pub use flathub::*;
 mod appimage;
 pub use appimage::install_appimage;
+mod all;
+pub use all::*;
+mod catalog;
+pub use catalog::*;
+mod versions;
+pub use versions::*;

@@ -1,0 +1,176 @@
+<script>
+  import { invoke } from "@tauri-apps/api/core";
+  import { ask } from "@tauri-apps/plugin-dialog";
+  import { run } from "./jobs.svelte.js";
+
+  // Every emulator romforge knows, grouped by the platforms it plays, with
+  // a line on what it is and its latest release; install buttons on the
+  // ones not installed, and Install all / Install for my games.
+  // `reload`: look again at what is installed (the dialog's view).
+  let { view, note = $bindable(""), error = $bindable(""), reload } = $props();
+  let groups = $state([]);
+  let versions = $state({ checked: null, releases: {} });
+  let checking = $state(false);
+  let installing = $state("");
+  const why = (e) => String(e).replace(/^(launch|settings|install): /, "");
+  const missing = (name) => view.not_installed.find((n) => n.name === name);
+
+  async function loadList() {
+    try {
+      groups = await invoke("emulator_catalog");
+    } catch (e) {
+      error = why(e);
+    }
+  }
+  // The releases as last fetched; fetched again when a day old.
+  async function loadVersions() {
+    try {
+      versions = await invoke("emulator_versions", { refresh: false });
+    } catch {
+      return; // no folder for downloaded lists: no versions shown
+    }
+    if (!versions.checked || Date.now() / 1000 - versions.checked > 86400) await check();
+  }
+  async function check() {
+    checking = true;
+    try {
+      versions = await invoke("emulator_versions", { refresh: true });
+    } catch (e) {
+      error = why(e);
+    }
+    checking = false;
+  }
+  loadList();
+  loadVersions();
+
+  function release(e) {
+    if (e.discontinued) return `Discontinued · last release: ${e.discontinued}`;
+    const r = versions.releases[e.name];
+    if (r) return `Latest ${r.version}${r.date ? ` · released ${r.date}` : ""} (${r.from})`;
+    return checking ? "Checking the latest version…" : "Latest version not published where romforge looks";
+  }
+
+  async function after() {
+    await reload();
+    await loadList();
+  }
+
+  // Its developers' AppImage, from their own releases, into RomForge/Emulators/.
+  async function appimage(n) {
+    const ok = await ask(`Download ${n.label}'s official AppImage from its own releases into RomForge's Emulators folder?`, { title: "Download AppImage", kind: "info" });
+    if (!ok) return;
+    error = "";
+    installing = `appimage:${n.name}`;
+    const at = await run(`Downloading ${n.label}'s AppImage…`, "install_appimage", { emulator: n.name }, { key: `appimage:${n.name}` });
+    if (at) note = `${n.label}'s AppImage is in ${at}; romforge starts it from now on.`;
+    installing = "";
+    if (at) await after();
+  }
+
+  // Its Flatpak (Flathub, or its developers' own repository).
+  async function install(n) {
+    const fallback = !n.flatpak.includes("not official")
+      ? ""
+      : n.appimage
+        ? ` Flathub's ${n.label} is made by others, not by its developers; their official AppImage (the other button) is recommended.`
+        : ` ${n.label} makes no Linux build of its own: this is Flathub's, the one most used, made by others.`;
+    const replace = n.unofficial_flatpak ? ` The Flatpak of it you have now isn't its developers' and is replaced.` : "";
+    const ok = await ask(`Install ${n.label} from ${n.flatpak} into your Flatpak? This can take a while.${fallback}${replace}`, { title: "Install emulator", kind: "info" });
+    if (!ok) return;
+    error = "";
+    installing = n.name;
+    const id = await run(`Installing ${n.label} from ${n.flatpak}…`, "install_emulator", { emulator: n.name }, { key: `install:${n.name}` });
+    if (id) note = `${n.label} installed (${id}).`;
+    installing = "";
+    if (id) await after();
+  }
+
+  // Every emulator not installed, or what the identified games need, each
+  // from where its own button gets it: shown first, then one job.
+  async function installAll(games) {
+    error = "";
+    installing = "plan";
+    let plan;
+    try {
+      plan = await invoke("install_plan", { games });
+    } catch (e) {
+      error = why(e);
+    }
+    installing = "";
+    if (!plan) return;
+    const leftOut = plan.left_out.map((l) => `• ${l.label}: ${l.why}`).join("\n");
+    if (!plan.steps.length) {
+      note = (games ? "Your identified games have what they need." : "Every emulator romforge can install is installed.") + (plan.left_out.length ? ` Left out: ${plan.left_out.map((l) => `${l.label} (${l.why})`).join("; ")}.` : "");
+      return;
+    }
+    const lines = plan.steps.map((s) => {
+      const made = s.official ? "" : ", made by others";
+      const replaces = s.replaces ? ", replacing yours made by others" : "";
+      return `• ${s.label} (${s.source}${made}${replaces})${s.systems.length ? ` for ${s.systems.join(", ")}` : ""}`;
+    });
+    const ok = await ask(
+      `Install these ${plan.steps.length}? Flatpaks go into your own Flatpak installation (no password needed), AppImages and cores into RomForge's Emulators folder. This can take a while.\n\n${lines.join("\n")}${leftOut ? `\n\nLeft out:\n${leftOut}` : ""}`,
+      { title: games ? "Install for my games" : "Install all", kind: "info" },
+    );
+    if (!ok) return;
+    const nc = plan.steps.filter((s) => s.non_commercial);
+    const accept =
+      nc.length > 0 &&
+      (await ask(`${nc.map((s) => s.label).join(", ")}: ${nc.length === 1 ? "its licence forbids" : "their licences forbid"} commercial use. Include ${nc.length === 1 ? "it" : "them"}, for your own use?`, { title: "Non-commercial cores", kind: "warning" }));
+    installing = "all";
+    const r = await run(`Installing ${plan.steps.length} emulators and cores…`, "install_all", { games, accept }, { key: "install:all" });
+    if (r) {
+      const failed = r.filter(([, x]) => x.Err !== undefined);
+      note = `${r.length - failed.length} installed${failed.length ? `; ${failed.length} failed (${failed.map(([w, x]) => `${w}: ${x.Err}`).join("; ")})` : ""}.`;
+    }
+    installing = "";
+    await after();
+  }
+</script>
+
+<section class="setting">
+  <span class="flabel">Emulators by platform</span>
+  <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. <strong>Install for my games</strong> gets only what your identified games need that nothing installed plays: a platform's own emulator first, else RetroArch and a core.</p>
+  <div class="pick">
+    <button onclick={() => installAll(false)} disabled={!!installing || !view.not_installed.length}>{installing === "all" ? "Installing…" : "Install all"}</button>
+    <button onclick={() => installAll(true)} disabled={!!installing}>Install for my games</button>
+    <button onclick={check} disabled={checking}>{checking ? "Checking…" : "Check latest versions"}</button>
+  </div>
+  {#each groups as g}
+    <h4>{g.platforms.length ? g.platforms.join(" · ") : "Many platforms, through RetroArch's cores"}</h4>
+    <ul class="list">
+      {#each g.emulators as e}
+        {@const n = missing(e.name)}
+        <li>
+          <div class="who">
+            <span><strong>{e.label}</strong>{#if e.installed}<span class="ok"> · installed</span>{/if}</span>
+            <span class="hint">{e.about}</span>
+            <span class="hint">{release(e)}</span>
+          </div>
+          {#if n}
+            <div class="buttons">
+              <!-- Its developers' AppImage first (recommended), Flathub's build by others as the alternative. -->
+              {#if n.appimage}
+                <button onclick={() => appimage(n)} disabled={!!installing}>{installing === `appimage:${n.name}` ? "Downloading…" : n.flatpak?.includes("not official") ? "Download official AppImage (recommended)" : "Download official AppImage"}</button>
+              {/if}
+              {#if n.flatpak}
+                <button onclick={() => install(n)} disabled={!!installing}>{installing === n.name ? "Installing…" : n.flatpak === "Flathub" ? "Install from Flathub" : n.flatpak.includes("not official") ? "Install Flathub's (not official)" : "Install its official Flatpak"}</button>
+              {/if}
+              {#if !n.flatpak && !n.appimage && !n.discontinued}<span class="hint">Install it from your distribution</span>{/if}
+            </div>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/each}
+</section>
+
+<style>
+  h4 { margin: 0.8rem 0 0.2rem; font-size: 0.85rem; }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+  .who { display: flex; flex-direction: column; min-width: 0; }
+  .who .hint { margin: 0; }
+  .ok { font-size: 0.8rem; color: var(--muted, inherit); }
+  .buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+</style>

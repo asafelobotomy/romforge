@@ -74,7 +74,7 @@ fn backup_dir(home: &Home, system: &str, name: &str) -> PathBuf {
 
 /// `secs` since 1970 as `YYYY-MM-DDTHH-MM-SSZ` (a folder name, sorting by
 /// time).
-fn stamp(secs: u64) -> String {
+pub(crate) fn stamp(secs: u64) -> String {
     let (days, rest) = (secs / 86_400, secs % 86_400);
     // Howard Hinnant's days-to-civil.
     let z = days as i64 + 719_468;

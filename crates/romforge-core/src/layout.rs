@@ -63,6 +63,8 @@ pub const DETAILS_SUFFIX: &str = ".romforge.md";
 /// downloaded databases (milestone 14).
 pub const SCUMMVM_LIST: &str = "scummvm-detection.dat";
 pub const SCUMMVM_TITLES: &str = "scummvm-titles.dat";
+/// Each emulator's latest release, kept with the downloaded databases.
+pub const EMULATOR_VERSIONS: &str = "emulator-versions.json";
 
 /// The end of a file romforge is writing beside its final place.
 pub const PART_SUFFIX: &str = ".romforge-part";

@@ -17,6 +17,7 @@ mod emulators;
 mod files;
 mod folders;
 mod fresh;
+mod install_all;
 mod launcher;
 mod lists;
 mod manuals;
