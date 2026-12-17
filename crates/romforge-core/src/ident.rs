@@ -18,7 +18,7 @@ mod ctr;
 pub mod nx;
 pub mod wup;
 pub use containers::*;
-pub use ctr::{Z3dsForm, z3ds_form};
+pub use ctr::{CiaTitle, Z3dsForm, cia_title, z3ds_form};
 
 /// Bytes of the data (in the DAT's form: header stripped, byte order fixed)
 /// the readers get. A PS1 disc's `SYSTEM.CNF` sits within the first few

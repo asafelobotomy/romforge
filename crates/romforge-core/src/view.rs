@@ -232,6 +232,9 @@ pub struct GameDetail {
     /// Its pages on Steam and GOG, and its remakes', remasters' and
     /// editions'.
     pub stores: Vec<StoreLink>,
+    /// A 3DS CIA of its own (not in an archive): Install into Azahar
+    /// installs it, and Play then starts the installed game.
+    pub cia: bool,
 }
 
 /// A studio or person credited for a game, from Wikidata.

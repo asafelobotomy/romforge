@@ -36,6 +36,8 @@ pub(super) fn start(
         (None, Some(s)) => (s, false),
         (None, None) => (first.0.clone(), false),
     };
+    // A CIA Azahar has installed: its installed program.
+    let rom = cia::installed_rom(env, &rom).unwrap_or(rom);
     if let Some(why) = refuse::unstartable(&game, system, &rom) {
         return Err(Error::Launch(why));
     }

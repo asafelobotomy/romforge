@@ -295,6 +295,7 @@ fn main() {
             firmware::firmware_import,
             firmware::firmware_undo,
             firmware::install_ps3_firmware,
+            emulators::install_cia,
             emulators::save_emulator_settings,
             emulators::user_emulators,
             emulators::add_emulator,

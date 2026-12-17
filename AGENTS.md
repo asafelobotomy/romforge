@@ -35,7 +35,7 @@
    Besides the emulators (and asking them for their own lists, versions,
    default settings or installers: ScummVM's `--dump-all-detection-entries`,
    `--detect` and `--version`, MAME's `-listxml`, `-version` and
-   `-createconfig`, RPCS3's `--installfw`), the programs romforge runs are
+   `-createconfig`, RPCS3's `--installfw`, Azahar's `-i`), the programs romforge runs are
    `flatpak`, to start Flatpak emulators, Steam Linux Runtime's `run`
    script, to start Steam's RetroArch in its container (`launch/steam_ra.rs`), and to install emulators from
    Flathub when the user asks (`obtain/flathub.rs`), uQ's `uqctl osk

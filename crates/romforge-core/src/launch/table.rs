@@ -203,8 +203,8 @@ pub const KNOWN_EMULATORS: &[KnownEmulator] = &[
     // A bool with an implicit value: false must be given with `=`.
     .windowed(&["--fullscreen=false"]),
     // 2126.2 (citra_qt.cpp): the game is the last argument, `-f` full
-    // screen; a CIA is installed (`-i`), never started, so Play refuses
-    // one (`launch/start.rs`). Decrypted games only.
+    // screen; a CIA is installed (`-i`, `launch/cia.rs`), never started:
+    // Play starts the installed program. Decrypted games only.
     emu(
         "azahar",
         "Azahar",
