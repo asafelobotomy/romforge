@@ -40,7 +40,6 @@ pub(super) fn plan_as(
     };
     let in_source = |p: &Path| source.contains(p);
     let games = home.map(Home::games);
-    let switch_keys = home.map(|h| h.bios().join(crate::layout::SWITCH_KEYS_DIR));
     let mut path_of = conn.prepare("SELECT path FROM files WHERE file_id = ?1")?;
     let mut held_at = conn.prepare("SELECT path FROM files WHERE sha1 = ?1 AND size = ?2")?;
 
@@ -236,7 +235,6 @@ pub(super) fn plan_as(
                         existing: true,
                         folder: None,
                         code: None,
-                        keys: None,
                     });
                 }
                 continue;
@@ -249,7 +247,7 @@ pub(super) fn plan_as(
         // A CHD only for a platform whose emulators read one (the systems
         // table lists `chd` then); else the format they do read, if any.
         let native = if disc {
-            match native::native(system, &parts, switch_keys.as_deref()) {
+            match native::native(system, &parts) {
                 Ok(n) => n,
                 Err(why) => {
                     plan.skipped.push((row.title.clone(), why));
@@ -330,10 +328,10 @@ pub(super) fn plan_as(
                 (dir.join(sanitize(base)).join(format!("{name}{ext}")), None)
             }
             (Format::Zip, _) => (dir.join(format!("{name}.zip")), None),
-            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsz | Format::Xcz, _) if convert => {
+            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci, _) if convert => {
                 (dir.join(format!("{name}.{native_ext}")), None)
             }
-            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsz | Format::Xcz, _) => {
+            (Format::Rvz | Format::Z3ds | Format::Wua | Format::Nsp | Format::Xci, _) => {
                 (dir.join(format!("{name}.{native_ext}")), Some(dir.join(&name)))
             }
             // Convert writes the disc alone, no folder of art beside it.
@@ -382,9 +380,6 @@ pub(super) fn plan_as(
             existing: false,
             folder: title_folder,
             code: None,
-            keys: matches!(format, Format::Nsz | Format::Xcz)
-                .then(|| switch_keys.clone())
-                .flatten(),
         });
     }
 

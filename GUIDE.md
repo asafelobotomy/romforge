@@ -1103,15 +1103,14 @@ Wii U title folder (Cemu's archive; the whole folder goes to the trash,
 and undo brings it back, but a WUA can't be turned back into a folder
 by itself; a folder with a file name over 127 bytes stays a folder, since
 Cemu can't read such a name from a WUA, and the plan says which), an
-**NSZ** for a Switch NSP and an **XCZ** for an XCI (nsz's format: each
-program and public-data NCA becomes an NCZ, its header kept and the rest
-decrypted with your `prod.keys` (and the game's ticket or your
-`title.keys`) and compressed in 1 MiB zstd blocks; the small NCAs and
-tickets stay as they are, and an XCI keeps its card header and other
-partitions). Read back, each NCZ is encrypted again and must give its
-NCA byte for byte (SHA-256) before the original goes. A game any of whose
-NCAs your keys don't decrypt stays whole, and the plan says which key it
-waits for; an update's patch NCA (BKTR) stays too, for now. Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
+**NSP** for a Switch NSZ and an **XCI** for an XCZ: no Switch emulator
+reads nsz's formats (checked in Eden's, Citron's, yuzu's, Ryujinx's and
+Ryubing's source), so they are unpacked, never made. Each NCZ becomes its
+NCA again (`nx/ncz.rs`: decompressed and encrypted again with the
+section keys the NCZ itself holds, so no keys of yours are needed) and
+must hash to the content ID it is named by; the other files are copied,
+and an XCI keeps its card header and other partitions. An NSP or XCI
+stays as it is. Wii and Xbox images stay as they are. ROM data is streamed from the old file or zip; only
 7z members, and big zip members packed other than stored or deflated, are
 unpacked, into the staging folder. Each
 new file is read back and every ROM re-hashed against the DAT before
@@ -1226,7 +1225,7 @@ The toolbar:
   replaced in place, as Settings says.
 - **Convert** compresses identified disc images where they are, under
   their own names: CHD, or RVZ (GameCube), Z3DS (decrypted 3DS), WUA
-  (Wii U title folders) or NSZ/XCZ (Switch, with your keys), never Wii or
+  (Wii U title folders), and unpacks Switch NSZ/XCZ to NSP/XCI, never Wii or
   Xbox. It shows what it would do
   first, every new file is read back and checked against the original, and
   the originals go as Settings says (to the trash, or kept). A disc made of

@@ -174,7 +174,6 @@ pub(super) fn folder_item(
         existing: false,
         folder: Some(place.to_owned()),
         code,
-        keys: None,
     })))
 }
 
@@ -260,7 +259,6 @@ pub(super) fn set_item(
         existing: false,
         folder: None,
         code: None,
-        keys: None,
     })))
 }
 

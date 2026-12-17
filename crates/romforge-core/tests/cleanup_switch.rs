@@ -1,14 +1,15 @@
-//! Milestone 23, 2: Convert makes an NSZ of a Switch NSP with the user's
-//! keys (in `Bios/switch/keys/`), reads it back in full, carries the name
-//! you gave the game to it, and undo puts the NSP back. Without keys the
-//! game stays and says what it needs. The keys and the game are made up
-//! here, encrypted with romforge's own AES so the test needs no real ones.
+//! Milestone 22: no Switch emulator reads NSZ, so Convert unpacks an NSZ
+//! back to its NSP (no keys needed), reads it back in full, carries the
+//! name you gave the game to it, and undo puts the NSZ back. An NSP stays.
+//! The game is made up here, and made an NSZ with made-up keys encrypted
+//! with romforge's own AES, so the test needs no real ones.
 
 use romforge_core::cleanup::Format;
 use romforge_core::home::Home;
 use romforge_core::nx::{crypto, nca, nsz, pfs};
 use romforge_core::view::RowStatus;
 use romforge_core::{Library, Scope};
+use sha2::Digest;
 
 /// A made-up key from a label: no key is written in the code.
 fn made_up<const N: usize>(label: &str) -> [u8; N] {
@@ -54,8 +55,10 @@ fn nsp(len: u64) -> Vec<u8> {
     let mut body: Vec<u8> = (0..len).map(|i| (i / 4096) as u8).collect();
     crypto::ctr(&ctr_key, &7u64.to_be_bytes(), 0x4000, &mut body);
     h.extend_from_slice(&body);
+    // An NCA is named by its content ID: the first half of its SHA-256.
+    let name = format!("{}.nca", hex(&sha2::Sha256::digest(&h)[..16]));
     let files = [
-        ("00112233445566778899aabbccddeeff.nca", h),
+        (name.as_str(), h),
         (
             "00112233445566778899aabbccddeeff.cnmt.xml",
             b"<ContentMeta/>".to_vec(),
@@ -77,14 +80,24 @@ fn nsp(len: u64) -> Vec<u8> {
     out
 }
 
+/// The NSP made an NSZ with the made-up keys.
+fn nsz_of(game: &[u8]) -> Vec<u8> {
+    let mut keys = romforge_core::nx::keys::Keys::default();
+    keys.add(&prod_keys());
+    let mut out = std::io::Cursor::new(Vec::new());
+    nsz::write(&mut std::io::Cursor::new(game), &keys, 1, &mut out).unwrap();
+    out.into_inner()
+}
+
 #[test]
-fn convert_makes_an_nsz_with_your_keys() {
+fn convert_unpacks_an_nsz_and_leaves_an_nsp() {
     let tmp = tempfile::tempdir().unwrap();
     let home = Home::create(tmp.path()).unwrap();
     let source = tmp.path().join("switch");
     std::fs::create_dir_all(&source).unwrap();
     let game = nsp(0x40_0000);
-    std::fs::write(source.join("Game.nsp"), &game).unwrap();
+    let packed = nsz_of(&game);
+    std::fs::write(source.join("Game.nsz"), &packed).unwrap();
     let mut lib = Library::open(home.db()).unwrap();
     lib.scan(&source, Scope::All).unwrap();
     let row = lib
@@ -98,31 +111,21 @@ fn convert_makes_an_nsz_with_your_keys() {
         .unwrap();
     let d = source.canonicalize().unwrap();
 
-    // No keys yet: it stays, and says which file it needs.
-    let plan = lib.convert_plan(None).unwrap();
-    assert!(plan.items.is_empty(), "{plan:?}");
-    assert!(
-        plan.skipped.iter().any(|(_, why)| why.contains("prod.keys")),
-        "{:?}",
-        plan.skipped
-    );
-
-    let keys = home.bios().join(romforge_core::layout::SWITCH_KEYS_DIR);
-    std::fs::create_dir_all(&keys).unwrap();
-    std::fs::write(keys.join("prod.keys"), prod_keys()).unwrap();
     let plan = lib.convert_plan(None).unwrap();
     assert_eq!(plan.items.len(), 1, "{plan:?}");
     assert_eq!(
         (plan.items[0].format, plan.items[0].target.clone()),
-        (Format::Nsz, d.join("Game.nsz"))
+        (Format::Nsp, d.join("Game.nsp"))
     );
     let report = lib.convert_apply(None, |_, _| {}).unwrap();
     assert!(report.failed.is_empty(), "{:?}", report.failed);
-    let made = std::fs::read(d.join("Game.nsz")).unwrap();
-    assert!(made.len() < game.len() / 4, "{}", made.len());
-    assert!(!d.join("Game.nsp").exists());
+    assert!(
+        std::fs::read(d.join("Game.nsp")).unwrap() == game,
+        "the NSP, byte for byte"
+    );
+    assert!(!d.join("Game.nsz").exists());
 
-    // Your name for it moved to the NSZ.
+    // Your name for it moved to the NSP, and an NSP stays as it is.
     lib.scan(&source, Scope::All).unwrap();
     let rows = lib.library_view().unwrap().rows;
     assert!(
@@ -131,13 +134,20 @@ fn convert_makes_an_nsz_with_your_keys() {
         "{:?}",
         rows.iter().map(|r| (&r.title, r.status)).collect::<Vec<_>>()
     );
-    assert!(lib.convert_plan(None).unwrap().items.is_empty(), "nothing more");
+    let plan = lib.convert_plan(None).unwrap();
+    assert!(plan.items.is_empty(), "nothing more");
+    assert!(
+        plan.skipped
+            .iter()
+            .any(|(_, why)| why.contains("no Switch emulator reads")),
+        "{:?}",
+        plan.skipped
+    );
 
     lib.cleanup_undo(None).unwrap();
-    assert_eq!(
-        std::fs::read(d.join("Game.nsp")).unwrap(),
-        game,
+    assert!(
+        std::fs::read(d.join("Game.nsz")).unwrap() == packed,
         "undo puts it back"
     );
-    assert!(!d.join("Game.nsz").exists());
+    assert!(!d.join("Game.nsp").exists());
 }

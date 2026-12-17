@@ -58,10 +58,11 @@ pub enum Format {
     Z3ds,
     /// A Wii U title folder (`Item::folder`) into one WUA.
     Wua,
-    /// A Switch NSP into NSZ, with the user's keys (`Item::keys`).
-    Nsz,
-    /// A Switch XCI into XCZ.
-    Xcz,
+    /// A Switch NSZ back into an NSP (no emulator reads NSZ; no keys
+    /// needed).
+    Nsp,
+    /// A Switch XCZ back into an XCI.
+    Xci,
 }
 
 /// One ROM of a game and where its data is now.
@@ -111,10 +112,6 @@ pub struct Item {
     /// folder for RetroArch's core.
     #[serde(default)]
     pub code: Option<String>,
-    /// For a Switch game made NSZ or XCZ: the folder of the user's
-    /// `prod.keys` and `title.keys`.
-    #[serde(default)]
-    pub keys: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]

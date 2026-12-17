@@ -56,7 +56,7 @@
     onclick={() => cleanup.openCleanup(null, "cleanup", chosen)}
     items={[{ label: "Rename & Cleanup [apply now]", title: "Do it straight away without showing the plan (Undo is in the dry-run dialog)", onclick: renameCleanup }]}
   />
-  <button class="tool" onclick={() => cleanup.openCleanup(null, "convert", chosen)} disabled={!!busy || !n} title={n ? `Compress the disc images of ${games} where they are: CHD, RVZ, Z3DS, WUA, NSZ or XCZ (shows what it would do first)` : pickFirst}>
+  <button class="tool" onclick={() => cleanup.openCleanup(null, "convert", chosen)} disabled={!!busy || !n} title={n ? `Compress the disc images of ${games} where they are: CHD, RVZ, Z3DS or WUA, and Switch NSZ/XCZ back to NSP/XCI (shows what it would do first)` : pickFirst}>
     <UiIcon name="convert" />Convert
   </button>
   <span class="spacer"></span>

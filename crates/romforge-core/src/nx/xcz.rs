@@ -66,6 +66,39 @@ pub fn write<R: Read + Seek, W: Read + Write + Seek>(
     threads: usize,
     out: &mut W,
 ) -> io::Result<Vec<(String, PartExpect)>> {
+    rebuild(f, keys, threads, out, |f, inner, at| {
+        let steps = nsz::plan(f, inner, at, keys)?.map_err(io::Error::other)?;
+        if !steps.iter().any(|s| matches!(s, Step::Compress { .. })) {
+            return Err(io::Error::other("it has no program NCA to compress"));
+        }
+        Ok(steps)
+    })
+}
+
+/// Unpack the XCZ `f` into `out` as an XCI: each NCZ of its secure
+/// partition back to its NCA, no keys needed.
+pub fn unpack<R: Read + Seek, W: Read + Write + Seek>(
+    f: &mut R,
+    out: &mut W,
+) -> io::Result<Vec<(String, PartExpect)>> {
+    rebuild(f, &Keys::default(), 1, out, |_, inner, _| {
+        let steps = nsz::unpack_steps(inner);
+        match steps.contains(&Step::Unpack) {
+            true => Ok(steps),
+            false => Err(io::Error::other("it holds no NCZ")),
+        }
+    })
+}
+
+/// A new card of `f`'s, its secure partition's files rewritten by the
+/// steps `steps` gives for it (`f`, the partition, its address).
+fn rebuild<R: Read + Seek, W: Read + Write + Seek>(
+    f: &mut R,
+    keys: &Keys,
+    threads: usize,
+    out: &mut W,
+    steps: impl FnOnce(&mut R, &pfs::Partition, u64) -> io::Result<Vec<Step>>,
+) -> io::Result<Vec<(String, PartExpect)>> {
     let not = || io::Error::other("not an XCI");
     let (card, root_at, _) = root(f)?.ok_or_else(not)?;
     let top = pfs::read(f, Kind::Hfs0, root_at)?.ok_or_else(not)?;
@@ -74,10 +107,7 @@ pub fn write<R: Read + Seek, W: Read + Write + Seek>(
         .ok_or_else(|| io::Error::other("it has no secure partition"))?;
     let secure_at = root_at + secure.offset;
     let inner = pfs::read(f, Kind::Hfs0, secure_at)?.ok_or_else(not)?;
-    let steps = nsz::plan(f, &inner, secure_at, keys)?.map_err(io::Error::other)?;
-    if !steps.iter().any(|s| matches!(s, Step::Compress { .. })) {
-        return Err(io::Error::other("it has no program NCA to compress"));
-    }
+    let steps = steps(f, &inner, secure_at)?;
     // The card header and anything before the root, as they were.
     f.seek(SeekFrom::Start(0))?;
     pfs::copy_len(f, out, root_at)?;
@@ -197,11 +227,9 @@ mod tests {
 
     /// A made-up card: header, root at 0xF000 with `update` and `secure`.
     fn xci() -> Vec<u8> {
+        let n = nca(0x30_0000, 0x0100_0000_0000_2000);
         let secure = hfs0(&[
-            (
-                "0123456789abcdef0123456789abcdef.nca",
-                nca(0x30_0000, 0x0100_0000_0000_2000),
-            ),
+            (&super::super::nsz::tests::named(&n), n),
             ("fedcba9876543210fedcba9876543210.cnmt.nca", vec![1; 0x400]),
         ]);
         let update = hfs0(&[("aa.nca", vec![2; 0x600])]);
@@ -219,6 +247,7 @@ mod tests {
         let src = xci();
         let mut out = io::Cursor::new(Vec::new());
         let expect = write(&mut io::Cursor::new(&src), &keys(), 2, &mut out).unwrap();
+        let write_expect = expect.clone();
         let xcz = out.into_inner();
         assert!(xcz.len() < src.len() / 2, "{}", xcz.len());
         assert_eq!(xcz[0x100..0x104], *b"HEAD");
@@ -226,7 +255,7 @@ mod tests {
         let PartExpect::Secure(files) = &expect[1].1 else {
             panic!("secure second");
         };
-        assert_eq!(files[0].0, "0123456789abcdef0123456789abcdef.ncz");
+        assert!(files[0].0.ends_with(".ncz"), "{}", files[0].0);
         assert_eq!(
             files[1].0, "fedcba9876543210fedcba9876543210.cnmt.nca",
             "meta stays"
@@ -235,5 +264,18 @@ mod tests {
         let len = u64::from_le_bytes(xcz[0x138..0x140].try_into().unwrap()) as usize;
         let hash: [u8; 32] = sha2::Sha256::digest(&xcz[0xF000..0xF000 + len]).into();
         assert_eq!(xcz[0x140..0x160], hash);
+        // Unpacked, it is an XCI of the same files again, with no keys.
+        let mut back = io::Cursor::new(Vec::new());
+        let expect = unpack(&mut io::Cursor::new(&xcz), &mut back).unwrap();
+        assert_eq!(verify(&mut back, &expect).unwrap(), Ok(()));
+        let PartExpect::Secure(files) = &expect[1].1 else {
+            panic!("secure second");
+        };
+        assert!(files.iter().all(|(n, _)| n.ends_with(".nca")), "{files:?}");
+        // Its secure partition holds the original NCA again.
+        let PartExpect::Secure(first) = &write_expect[1].1 else {
+            panic!("secure second");
+        };
+        assert_eq!(files[0].1, first[0].1);
     }
 }
