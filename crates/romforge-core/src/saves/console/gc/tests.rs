@@ -18,7 +18,7 @@ pub(crate) fn gci(code: &[u8; 4], name: &str) -> Vec<u8> {
     let comment = 6144 + 2 * 1024 + 512;
     e[0x3c..0x40].copy_from_slice(&(comment as u32).to_be_bytes());
     let mut d = vec![0u8; 2 * BLOCK];
-    for px in d[..6144].chunks_exact_mut(2) {
+    for px in d[..6144].as_chunks_mut::<2>().0 {
         px.copy_from_slice(&0xfc00u16.to_be_bytes());
     }
     d[6144 + 1024] = 1; // frame 2, first pixel: colour 1

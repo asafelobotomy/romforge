@@ -41,8 +41,10 @@ pub fn latin(b: &[u8]) -> String {
 /// UTF-16 big-endian text up to its first NUL.
 pub fn utf16_be(b: &[u8]) -> String {
     let units: Vec<u16> = b
-        .chunks_exact(2)
-        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&c| u16::from_be_bytes(c))
         .take_while(|&u| u != 0)
         .collect();
     fold(&String::from_utf16_lossy(&units))
