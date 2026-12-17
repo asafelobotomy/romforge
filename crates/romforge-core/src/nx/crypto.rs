@@ -106,14 +106,14 @@ pub fn ctr(key: &Key, upper: &[u8; 8], offset: u64, data: &mut [u8]) {
 #[cfg(test)]
 pub(crate) fn made_up<const N: usize>(label: &str) -> [u8; N] {
     use sha2::Digest;
-    let mut out = [0u8; N];
     let mut seed = label.as_bytes().to_vec();
-    for chunk in out.chunks_mut(32) {
-        let d = sha2::Sha256::digest(&seed);
-        chunk.copy_from_slice(&d[..chunk.len()]);
-        seed = d.to_vec();
+    let mut bytes = Vec::with_capacity(N + 32);
+    while bytes.len() < N {
+        seed = sha2::Sha256::digest(&seed).to_vec();
+        bytes.extend_from_slice(&seed);
     }
-    out
+    bytes.truncate(N);
+    bytes.try_into().unwrap_or_else(|_| unreachable!())
 }
 
 #[cfg(test)]
