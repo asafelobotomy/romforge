@@ -128,3 +128,27 @@ fn every_accent_is_dark_enough_for_white_text() {
         assert!(ratio >= 4.5, "{} ({}): {ratio:.2}", s.key, s.accent());
     }
 }
+
+/// Redump's and libretro's No-Intro lists added on 2026-12-17: Playdia and
+/// PC-88 had no game list before; the new mobile and Pippin rows each have one.
+#[test]
+fn new_dat_sources_are_listed() {
+    let src = |k: &str| by_key(k).unwrap().dat_sources();
+    assert!(src("Playdia").contains(&"redump"));
+    assert!(src("PC-88").contains(&"redump"));
+    assert!(by_key("Naomi").unwrap().redump.contains(&"naomi2"));
+    assert!(
+        by_key("Wii")
+            .unwrap()
+            .nointro
+            .contains(&"Nintendo - Wii (Digital)")
+    );
+    for k in ["Arduboy", "J2ME", "Pocket PC", "Pippin"] {
+        let s = by_key(k).unwrap();
+        assert!(!s.dat_sources().is_empty() || !s.dat_names.is_empty(), "{k}");
+    }
+    assert_eq!(
+        from_dat_name("Apple-Bandai - Pippin (Floppies)").map(|s| s.key),
+        Some("Pippin")
+    );
+}
