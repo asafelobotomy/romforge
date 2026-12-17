@@ -2154,6 +2154,31 @@ and there is an X display, the app sets `GDK_BACKEND=x11` unless it is
 set already (`romforge_core::gamescope`, which the overlay's choice below
 uses too).
 
+**The AppImage's environment.** The AppImage's runtime (sharun) points
+romforge at the drivers and plugins inside it through the environment:
+`LIBGL_DRIVERS_PATH`, `VK_DRIVER_FILES`, `__EGL_VENDOR_LIBRARY_DIRS`,
+`GBM_BACKENDS_PATH`, `GIO_MODULE_DIR`, `GTK_PATH`, `GST_PLUGIN_*`,
+`OPENSSL_CONF`, its `bin` first on `PATH` and more (`SHARUN_PRINTENV=1`
+lists them). An emulator that inherited them loaded romforge's Mesa,
+built for other libraries, or, in its Flatpak, looked for a driver at a
+path its sandbox doesn't have (`flatpak run` drops `VK_*` and `__EGL_*`
+but keeps `LIBGL_DRIVERS_PATH`), and closed at once behind the splash; a
+Vulkan one could still start. So every program romforge starts
+(`host::wrap`, `host::wrap_game`, `host/appimage.rs`) gets the
+environment without them: `PATH` and `XDG_DATA_DIRS` lose the
+AppImage's folders, any other variable naming a path in it goes, and so
+do the runtime's own (`APPDIR`, `APPIMAGE`, `SHARUN_DIR`, …). What the
+command sets itself is kept, and Steam's variables (`LD_PRELOAD`,
+`SteamGameId`) aren't touched.
+
+**A pad in DuckStation and PCSX2.** Their default first pad is the
+keyboard; a gamepad is mapped by their setup wizard, which romforge's
+config turns off, so in Game Mode (no keyboard) nothing worked. romforge
+fills in `[Pad1]` for `SDL-0` (Steam Input's virtual pad on a Deck) with
+the bindings their automapper gives a gamepad (`launch/controls.rs`),
+only for keys the file doesn't have: a binding of the user's stays
+(`Prepare::fill`).
+
 **On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
 romforge looks; Flatpak emulators from Discover are found as Flatpaks.
 Steam's RetroArch (`steamapps/common/RetroArch`) is started in Steam's

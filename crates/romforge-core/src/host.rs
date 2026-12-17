@@ -8,6 +8,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod appimage;
+
 /// Where the host's `/usr` (and `/bin`, `/lib`) is seen from inside.
 pub const ROOT: &str = "/run/host";
 
@@ -80,8 +82,11 @@ pub fn on_host(path: &Path) -> PathBuf {
 /// `--watch-bus` ends it when romforge's sandbox goes; signals sent to
 /// flatpak-spawn reach it. Arguments added after wrapping still reach the
 /// program (as given); environment and folder set after it don't.
-pub fn wrap(cmd: Command) -> Command {
+/// From romforge's AppImage, the AppImage's own environment is taken out
+/// ([`appimage`]).
+pub fn wrap(mut cmd: Command) -> Command {
     if !sandboxed() {
+        appimage::clean(&mut cmd);
         return cmd;
     }
     wrap_for_host(&cmd, None)
@@ -96,8 +101,9 @@ pub fn wrap(cmd: Command) -> Command {
 /// (`src/Utils/Process.cpp`). Without it Game Mode keeps romforge's own
 /// window in front. Outside a Flatpak the emulator is romforge's own
 /// child, below Steam's reaper already.
-pub fn wrap_game(cmd: Command) -> Command {
+pub fn wrap_game(mut cmd: Command) -> Command {
     if !sandboxed() {
+        appimage::clean(&mut cmd);
         return cmd;
     }
     let steam = steam_app_id().zip(reaper_on_host());
