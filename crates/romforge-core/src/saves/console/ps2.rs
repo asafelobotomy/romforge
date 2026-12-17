@@ -5,8 +5,8 @@
 //! save is a folder in the root, its `icon.sys` holding the title (two
 //! lines, Shift-JIS) and the Browser's background colours. Our own reader,
 //! from the ps2mc description (PLAN.md: `ps2mc` is too new to rely on).
-//! Read-only: shown, and a save exported as a `.psu` (the folder's entries
-//! and files, as uLaunchELF and mymc write it). The rotating 3D icons
+//! A save is exported as a `.psu` (the folder's entries and files, as
+//! uLaunchELF and mymc write it); [`write`] deletes and imports. The rotating 3D icons
 //! (`.icn`) aren't drawn yet.
 
 use super::{Card as Shown, Entry, mtime, text};
@@ -324,8 +324,8 @@ pub fn card(root: &std::path::Path, path: &std::path::Path, c: &Card) -> Shown {
     Shown {
         name: rel.to_string_lossy().into_owned(),
         path: path.to_path_buf(),
-        editable: false,
-        note: Some("Shown and exported (.psu); copying and deleting on PS2 cards isn't built yet.".into()),
+        editable: true,
+        note: None,
         entries,
         ..Shown::default()
     }
@@ -333,3 +333,4 @@ pub fn card(root: &std::path::Path, path: &std::path::Path, c: &Card) -> Shown {
 
 #[cfg(test)]
 pub(crate) mod tests;
+pub mod write;

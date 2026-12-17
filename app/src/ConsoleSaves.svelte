@@ -37,12 +37,12 @@
   // Where the picked save can be copied: the other cards (GCI folders for
   // GameCube) romforge may change.
   const targets = $derived(
-    view && card ? view.cards.filter((c) => c.path !== card.path && c.editable && (look !== "game_cube" || !c.path.endsWith(".raw"))) : [],
+    view && card ? view.cards.filter((c) => c.path !== card.path && c.editable) : [],
   );
   $effect(() => {
     if (!targets.some((t) => t.path === copyTo)) copyTo = targets[0]?.path ?? "";
   });
-  const importable = $derived((view?.cards ?? []).filter((c) => c.editable && (look === "ps1" || look === "game_cube")));
+  const importable = $derived((view?.cards ?? []).filter((c) => c.editable && (look === "ps1" || look === "ps2" || look === "game_cube")));
 
   function pick(c, e) {
     picked = { card: c.path, id: e.id };
@@ -98,7 +98,7 @@
   }
 
   async function importSave(target) {
-    const ext = look === "ps1" ? ["mcs"] : ["gci"];
+    const ext = look === "ps1" ? ["mcs"] : look === "ps2" ? ["psu"] : ["gci"];
     const file = await pickFile({ title: "Import a save", filters: [{ name: "Save file", extensions: ext }] });
     if (file) await change({ action: "import", file, card: target.path }, "import the save");
   }

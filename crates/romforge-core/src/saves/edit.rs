@@ -1,7 +1,7 @@
 //! Milestone 27, stage 4: copy, delete, export and import saves on the
 //! consoles' own views ([`super::console`]): a PS1 save between cards (the
-//! Memory Card screen's Copy), a GameCube save between GCI folders or out
-//! of a raw card, deleting one (a PS1 save's blocks marked deleted as the
+//! Memory Card screen's Copy), a PS2 save between cards, a GameCube save
+//! between GCI folders and raw cards, deleting one (a PS1 save's blocks marked deleted as the
 //! BIOS does, a GCI or a PSP save folder to the trash), exporting one
 //! (`.mcs`, `.gci`, `.psu`, a folder as a zip) and importing one (`.mcs` onto a
 //! card, `.gci` into a folder).
@@ -15,9 +15,11 @@
 
 use std::path::{Path, PathBuf};
 
-use super::console::gc::{Gci, raw::Raw};
-use super::console::{ps1, ps2, sorted};
+use super::console::gc::Gci;
+use super::console::sorted;
+use cards::CardFile;
 
+mod cards;
 pub mod journal;
 
 /// A change asked for.
@@ -69,17 +71,6 @@ fn inside(saves: &Path, p: &Path) -> bool {
             .any(|c| matches!(c, std::path::Component::ParentDir))
 }
 
-fn read_ps1(p: &Path) -> Result<(Vec<u8>, ps1::Card), String> {
-    let bytes = std::fs::read(p).map_err(|e| format!("can't read {}: {e}", p.display()))?;
-    let card =
-        ps1::Card::read(&bytes).ok_or_else(|| format!("{} is not a PlayStation memory card", p.display()))?;
-    Ok((bytes, card))
-}
-
-fn slot(id: &str) -> Result<usize, String> {
-    id.parse().map_err(|_| format!("no save {id:?} on the card"))
-}
-
 /// A GCI's file in a folder card (a name, never a path).
 fn gci_in(dir: &Path, id: &str) -> Result<PathBuf, String> {
     if id.contains('/')
@@ -92,21 +83,16 @@ fn gci_in(dir: &Path, id: &str) -> Result<PathBuf, String> {
     Ok(dir.join(id))
 }
 
-/// The save `id` of a GameCube card (a GCI folder or a raw card) as its
-/// `.gci` file's bytes.
-fn gc_save(card: &Path, id: &str) -> Result<Vec<u8>, String> {
+/// Save `id` of a card or folder as a file of its own: a GCI folder's
+/// `.gci`, else the card file's `.mcs`, `.psu` or `.gci`.
+fn save_file(card: &Path, id: &str) -> Result<Vec<u8>, String> {
     if card.is_dir() {
         let p = gci_in(card, id)?;
         let bytes = std::fs::read(&p).map_err(|e| format!("can't read {}: {e}", p.display()))?;
         Gci::read(&bytes).ok_or("not a GameCube save (.gci)")?;
         return Ok(bytes);
     }
-    let bytes = std::fs::read(card).map_err(|e| format!("can't read {}: {e}", card.display()))?;
-    let raw = Raw::read(&bytes).ok_or("not a GameCube memory card")?;
-    let i: usize = id.parse().map_err(|_| format!("no save {id:?} on the card"))?;
-    raw.gci(i)
-        .map(|g| g.file())
-        .ok_or_else(|| format!("no save {id:?} on the card"))
+    CardFile::open(card)?.export(id)
 }
 
 /// Putting the GCI `bytes` into folder `dir`: refused when a save with the
@@ -144,20 +130,10 @@ pub fn prepare(saves: &Path, action: &Action) -> Result<(Change, String), String
         return Err("only cards and folders in RomForge's Saves folder are changed".into());
     }
     match action {
-        Action::Copy { from, id, to } if to.is_dir() => {
-            let bytes = gc_save(from, id)?;
-            let change = gci_into(to, &bytes)?;
-            Ok((change, format!("Copy the save to {}", name(to))))
-        }
         Action::Copy { from, id, to } => {
-            let (_, source) = read_ps1(from)?;
-            let (bytes, card) = read_ps1(to)?;
-            editable(&card)?;
-            let (new, _) = card.copy_from(&source, slot(id)?)?;
-            Ok((
-                write(to, new.to_file(&bytes)),
-                format!("Copy the save to {}", name(to)),
-            ))
+            let file = save_file(from, id)?;
+            let change = into(to, &file)?;
+            Ok((change, format!("Copy the save to {}", name(to))))
         }
         Action::Delete { card, id } if card.is_dir() => {
             let p = if id.to_ascii_lowercase().ends_with(".gci") {
@@ -176,31 +152,35 @@ pub fn prepare(saves: &Path, action: &Action) -> Result<(Change, String), String
             ))
         }
         Action::Delete { card, id } => {
-            let (bytes, c) = read_ps1(card)?;
-            editable(&c)?;
-            let new = c.delete(slot(id)?)?;
-            Ok((
-                write(card, new.to_file(&bytes)),
-                format!("Delete the save from {}", name(card)),
-            ))
+            let c = CardFile::open(card)?;
+            let new = checked(&c, c.delete(id)?)?;
+            Ok((write(card, new), format!("Delete the save from {}", name(card))))
         }
         Action::Import { file, card } => {
             let bytes = std::fs::read(file).map_err(|e| format!("can't read {}: {e}", file.display()))?;
-            if card.is_dir() {
-                return Ok((
-                    gci_into(card, &bytes)?,
-                    format!("Put {} into {}", name(file), name(card)),
-                ));
-            }
-            let (old, c) = read_ps1(card)?;
-            editable(&c)?;
-            let (new, _) = c.import(&bytes)?;
             Ok((
-                write(card, new.to_file(&old)),
-                format!("Put {} onto {}", name(file), name(card)),
+                into(card, &bytes)?,
+                format!("Put {} into {}", name(file), name(card)),
             ))
         }
     }
+}
+
+/// Putting a save's own file into `card`: a GCI folder, or a card file.
+fn into(card: &Path, file: &[u8]) -> Result<Change, String> {
+    if card.is_dir() {
+        return gci_into(card, file);
+    }
+    let c = CardFile::open(card)?;
+    Ok(write(card, checked(&c, c.import(file)?)?))
+}
+
+/// The new card's bytes, once they read back as a card of the same kind.
+fn checked(c: &CardFile, new: Vec<u8>) -> Result<Vec<u8>, String> {
+    if !c.reads(&new) {
+        return Err("the changed card didn't read back: nothing changed".into());
+    }
+    Ok(new)
 }
 
 fn write(target: &Path, bytes: Vec<u8>) -> Change {
@@ -208,13 +188,6 @@ fn write(target: &Path, bytes: Vec<u8>) -> Change {
         target: target.to_path_buf(),
         bytes,
     }
-}
-
-fn editable(card: &ps1::Card) -> Result<(), String> {
-    if card.prefix != 0 {
-        return Err("a DexDrive or VGS card is only read: copy its saves to a raw card".into());
-    }
-    Ok(())
 }
 
 fn name(p: &Path) -> String {
@@ -241,20 +214,8 @@ pub fn plan(saves: &Path, action: &Action) -> EditPlan {
 /// (GameCube), else its folder as a zip. Written to `to` whole (beside it
 /// first). Reads only: no card changes.
 pub fn export(card: &Path, id: &str, to: &Path) -> Result<(), String> {
-    let file = if card.is_file() {
-        std::fs::read(card).unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let bytes = if ps1::Card::read(&file).is_some() {
-        let (_, c) = read_ps1(card)?;
-        c.export(slot(id)?)?
-    } else if file.starts_with(ps2::MAGIC) {
-        let c = ps2::Card::read(file).ok_or("not a PlayStation 2 memory card")?;
-        c.export_psu(id)
-            .ok_or_else(|| format!("no save {id:?} on the card"))?
-    } else if id.to_ascii_lowercase().ends_with(".gci") || card.is_file() {
-        gc_save(card, id)?
+    let bytes = if card.is_file() || id.to_ascii_lowercase().ends_with(".gci") {
+        save_file(card, id)?
     } else {
         if id.contains("..") || id.starts_with('/') || id.is_empty() {
             return Err(format!("no save {id:?} in the folder"));

@@ -93,11 +93,8 @@ impl Raw {
         Card {
             name: name.to_owned(),
             path: path.to_path_buf(),
-            editable: false,
-            note: Some(
-                "A raw card: shown and copied from, not changed. Its saves can be copied to a GCI folder."
-                    .into(),
-            ),
+            editable: true,
+            note: None,
             blocks: self.blocks,
             free: self.free,
             entries,
