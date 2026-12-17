@@ -141,6 +141,7 @@ fn download_then_fill_only_what_is_missing() {
     let mut opts = EnrichOptions::new(tmp.path().join("cache"));
     opts.art = vec![ArtKind::Boxart, ArtKind::Logo, ArtKind::Hero, ArtKind::Icon];
     opts.metadata_base = format!("{base}/none");
+    opts.softlist_base = opts.metadata_base.clone();
     opts.thumbnails_base = format!("{base}/none");
     opts.wikidata = None;
     opts.extdb = Some(dir.clone());

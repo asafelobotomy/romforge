@@ -236,6 +236,17 @@ pub fn enrich(
         &mut tally,
         &mut progress,
     )?;
+    if !opts.cancel.is_set() {
+        report.softlist_games = super::softlist::fill(
+            conn,
+            &opts.cache_dir,
+            &opts.softlist_base,
+            &have,
+            |s, g| game_roms(conn, s, g),
+            &mut halted_hosts.lock().unwrap_or_else(|e| e.into_inner()),
+            &mut report.errors,
+        )?;
+    }
     extdb_fill(conn, opts, &have, &ovgdb, &lbdb, &mut report)?;
     // Each step after the art stops at its next batch or game, keeping
     // what it saved.

@@ -25,7 +25,7 @@ pub const ADB: &str = "adb";
 pub fn rank(source: &str) -> u8 {
     match source {
         LIBRETRO => 1,
-        WIKIDATA | WIKIPEDIA | ADB => 2,
+        WIKIDATA | WIKIPEDIA | ADB | super::softlist::SOURCE => 2,
         SCREENSCRAPER => 3,
         IGDB => 4,
         "openvgdb" => 5,

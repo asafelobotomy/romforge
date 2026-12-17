@@ -3894,7 +3894,13 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    length (checked on the owner's machine). *Open:* decrypting PS3 ISOs in
    Convert (the region table's ends are documented nowhere; wants a real
    disc to test against), and SBI files following a game Cleanup renames.
-3. MAME software lists (11.5 above).
+3. *(built 2026-12-17)* MAME software lists (11.5 above): 49 systems'
+   lists in the table (`softlists`); Enrich fills publisher, date, serial
+   and native title by SHA1 for one-ROM games (`enrich/softlist.rs`,
+   source `mame`, Wikidata's place); Microvision's list is its DAT (the
+   DAT parser reads `<softwarelist>`). *Open:* parent/clone links for
+   1G1R and cartridge hardware (PCB, save type) in Details; multi-ROM
+   carts (NES, SNES splits) can't match a whole file.
 4. Switch metadata from blawar/titledb (MIT) by title ID.
 5. PCSX2's GameIndex (GPL-3.0, fetched at run time) and DuckStation's
    gamedb (CC BY-NC-ND 4.0: a user download, like LaunchBox), by serial.

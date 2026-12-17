@@ -128,6 +128,8 @@ pub struct EnrichOptions {
     pub refresh: bool,
     /// libretro-database's `metadat` URL ([`fetch::LIBRETRO_BASE`]).
     pub metadata_base: String,
+    /// Where MAME's software lists are (`<base>/<list>.xml`).
+    pub softlist_base: String,
     /// libretro-database's own DATs ([`fetch::LIBRETRO_DAT_BASE`]): DOS,
     /// ScummVM and PC-98 metadata.
     pub dats_base: String,
@@ -169,6 +171,7 @@ impl EnrichOptions {
             games: None,
             refresh: false,
             metadata_base: fetch::LIBRETRO_BASE.to_owned(),
+            softlist_base: fetch::SOFTLIST_BASE.to_owned(),
             dats_base: fetch::LIBRETRO_DAT_BASE.to_owned(),
             thumbnails_base: THUMBNAILS_BASE.to_owned(),
             wikidata: Some(crate::wikidata::ENDPOINT.to_owned()),
@@ -195,6 +198,9 @@ pub struct EnrichReport {
     pub wikidata: Option<crate::wikidata::WikidataReport>,
     /// Games given fields by the downloaded databases (OpenVGDB, LaunchBox).
     pub extdb_games: usize,
+    /// Games given fields by MAME's software lists.
+    #[serde(default)]
+    pub softlist_games: usize,
     pub errors: Vec<String>,
     /// Asked to stop: games not reached were left for the next run.
     #[serde(default)]

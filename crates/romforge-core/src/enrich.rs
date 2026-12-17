@@ -34,6 +34,7 @@ mod meta;
 pub(crate) mod metacache;
 pub mod regions;
 mod run;
+mod softlist;
 #[cfg(test)]
 mod tests;
 mod types;

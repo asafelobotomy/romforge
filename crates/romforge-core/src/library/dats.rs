@@ -171,7 +171,7 @@ pub(super) fn is_one_file(source: fetch::Source) -> bool {
     use fetch::Source::*;
     matches!(
         source,
-        NoIntro(_) | Redump(_) | Hacks(_) | Homebrew(_) | Libretro(_) | Url(_)
+        NoIntro(_) | Redump(_) | Hacks(_) | Homebrew(_) | Libretro(_) | Url(_) | SoftList(_)
     )
 }
 

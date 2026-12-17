@@ -27,7 +27,12 @@ pub enum Source {
     /// Retool's clone list for a DAT name and its group ("No-Intro" or
     /// "Redump"); stored in `clone_groups`.
     CloneList(&'static str, &'static str),
+    /// One of MAME's software lists (`hash/<name>.xml`, CC0), as the DAT of
+    /// a system that has no other ([`System::softlist_dat`]).
+    SoftList(&'static str),
 }
+
+pub const SOFTLIST_BASE: &str = "https://raw.githubusercontent.com/mamedev/mame/master/hash";
 
 pub const CLONELISTS_BASE: &str =
     "https://raw.githubusercontent.com/unexpectedpanda/retool-clonelists-metadata/main/clonelists";
@@ -47,6 +52,7 @@ impl Source {
             Source::Url(url) => Some(url.to_owned()),
             Source::Serials(name) => Some(libretro("serial", name)),
             Source::SerialDat(name) => Some(format!("{LIBRETRO_DAT_BASE}/{}.dat", percent_encode(name))),
+            Source::SoftList(name) => Some(format!("{SOFTLIST_BASE}/{}.xml", percent_encode(name))),
             Source::CloneList(name, group) => Some(format!(
                 "{CLONELISTS_BASE}/{}",
                 percent_encode(&format!("{name} ({group}).json"))
@@ -90,6 +96,7 @@ impl std::fmt::Display for Source {
             Source::Serials(n) => write!(f, "serials (libretro) {n}"),
             Source::SerialDat(n) => write!(f, "serials (libretro) {n} (GameTDB)"),
             Source::CloneList(n, g) => write!(f, "clone list (Retool) {n} ({g})"),
+            Source::SoftList(n) => write!(f, "MAME software list {n}"),
         }
     }
 }
@@ -111,6 +118,7 @@ pub fn sources(system: &System, extras: bool) -> Vec<Source> {
         .chain(system.tosec.iter().copied().map(Source::Tosec))
         .chain(system.dats.iter().copied().map(Source::Libretro))
         .chain(system.urls.iter().copied().map(Source::Url))
+        .chain(system.softlist_dat().iter().copied().map(Source::SoftList))
         .collect();
     // Clone lists for the system's No-Intro and Redump DATs, by DAT name
     // (PSP has both; a list that doesn't exist is skipped).

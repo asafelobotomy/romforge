@@ -11,6 +11,7 @@ pub fn parse(input: impl BufRead) -> Result<Dat, Error> {
     let mut text = String::new();
     let mut saw_root = false;
     let mut skip_machine = false;
+    let mut softlist = false;
     let mut buf = Vec::new();
 
     loop {
@@ -28,6 +29,39 @@ pub fn parse(input: impl BufRead) -> Result<Dat, Error> {
                         if dat.version.is_some() {
                             dat.name = "MAME".to_owned();
                             dat.description = Some("MAME's own list (-listxml)".to_owned());
+                        }
+                    }
+                    // MAME's software lists (`hash/*.xml`).
+                    (None, "softwarelist") => {
+                        saw_root = true;
+                        softlist = true;
+                        dat.name = attr(e, "description")?.or(attr(e, "name")?).unwrap_or_default();
+                        dat.homepage = Some("https://github.com/mamedev/mame/tree/master/hash".to_owned());
+                    }
+                    (Some("softwarelist"), "software") => dat.games.push(Game {
+                        name: attr(e, "name")?.unwrap_or_default(),
+                        cloneof: attr(e, "cloneof")?,
+                        ..Game::default()
+                    }),
+                    (Some("software"), "info") if attr(e, "name")?.as_deref() == Some("serial") => {
+                        if let (Some(g), Some(v)) = (dat.games.last_mut(), attr(e, "value")?) {
+                            g.serials.extend(split_serials(&v));
+                        }
+                    }
+                    // A ROM with no name continues the one before it
+                    // (`loadflag`), so isn't a file of its own.
+                    (Some("dataarea"), "rom") if softlist && attr(e, "name")?.is_some() => {
+                        let rom = Rom {
+                            name: attr(e, "name")?.unwrap_or_default(),
+                            size: attr(e, "size")?.and_then(|s| parse_size(&s)),
+                            crc32: hash_attr(e, "crc")?,
+                            md5: None,
+                            sha1: hash_attr(e, "sha1")?,
+                            status: attr(e, "status")?,
+                            disk: false,
+                        };
+                        if let Some(g) = dat.games.last_mut() {
+                            g.roms.push(rom);
                         }
                     }
                     (Some("header"), "clrmamepro") => dat.header_hint = attr(e, "header")?,
@@ -96,6 +130,11 @@ pub fn parse(input: impl BufRead) -> Result<Dat, Error> {
                     (Some("header"), "author") => dat.author = value,
                     (Some("header"), "homepage") => dat.homepage = value,
                     (Some("header"), "url") => dat.url = value,
+                    (Some("software"), "description") => {
+                        if let (Some(g), Some(v)) = (dat.games.last_mut(), value) {
+                            g.description = Some(v);
+                        }
+                    }
                     (Some("game" | "machine"), field) if !skip_machine => {
                         if let Some(g) = dat.games.last_mut() {
                             match field {
@@ -120,6 +159,9 @@ pub fn parse(input: impl BufRead) -> Result<Dat, Error> {
 
     if !saw_root {
         return Err(Error::Dat("not a Logiqx XML DAT (no <datafile>)".into()));
+    }
+    if softlist {
+        name_software(&mut dat);
     }
     Ok(dat)
 }
@@ -147,5 +189,36 @@ pub(super) fn parse_size(s: &str) -> Option<u64> {
     match s.strip_prefix("0x") {
         Some(hex) => u64::from_str_radix(hex, 16).ok(),
         None => s.parse().ok(),
+    }
+}
+
+/// A software list's games go by their titles (`description`), as other
+/// DATs' do, not MAME's short names; `cloneof` follows. A title two
+/// entries share keeps the short name after it.
+fn name_software(dat: &mut Dat) {
+    use std::collections::HashMap;
+    let mut count: HashMap<String, usize> = HashMap::new();
+    for g in &dat.games {
+        *count
+            .entry(g.description.clone().unwrap_or_default())
+            .or_default() += 1;
+    }
+    let names: HashMap<String, String> = dat
+        .games
+        .iter()
+        .map(|g| {
+            let title = match g.description.as_deref() {
+                Some(d) if count.get(d) == Some(&1) => d.to_owned(),
+                Some(d) => format!("{d} [{}]", g.name),
+                None => g.name.clone(),
+            };
+            (g.name.clone(), title)
+        })
+        .collect();
+    for g in &mut dat.games {
+        g.cloneof = g.cloneof.as_ref().and_then(|c| names.get(c).cloned());
+        if let Some(n) = names.get(&g.name) {
+            g.name = n.clone();
+        }
     }
 }

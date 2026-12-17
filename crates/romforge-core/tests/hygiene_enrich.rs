@@ -59,6 +59,7 @@ fn serve(answer: Handler) -> (String, Arc<Mutex<Vec<String>>>) {
 fn options(base: &str, cache: &Path) -> EnrichOptions {
     let mut opts = EnrichOptions::new(cache);
     opts.metadata_base = format!("{base}/none");
+    opts.softlist_base = opts.metadata_base.clone();
     opts.dats_base = format!("{base}/dat");
     opts.thumbnails_base = format!("{base}/none");
     opts.wikidata = None;

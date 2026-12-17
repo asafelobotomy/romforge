@@ -305,7 +305,16 @@ what the ones before it left; `enrich::fields` keeps the order):
    disc, whose header has no maker, or a game with no header read, the
    title's one ID in libretro's Wii U serial list, when it agrees with the
    header's code). Both are free, without a key, and come
-   before libretro's thumbnails.
+   before libretro's thumbnails. In the same place, MAME's
+   [software lists](https://github.com/mamedev/mame/tree/master/hash)
+   (CC0, the systems table's `softlists`), by the SHA1 and size of a game
+   of one ROM (a list's entry of several ROMs can't be one file of
+   yours): publisher, release date (`release`, else `year`), serial and
+   the native title (`alt_title`, only in another script). The lists are
+   fetched like libretro's metadata files and indexed in
+   `$ROMFORGE_CACHE/softlists.sqlite`, rebuilt for a list when it changes.
+   For a system with no other DAT (Microvision), `dat download` imports
+   its list as the DAT, each software named by its title.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
    that rate-limits or refuses its key isn't asked again in the run; nor

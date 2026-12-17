@@ -128,6 +128,10 @@ pub struct System {
     pub arcade: bool,
     /// DATs fetched from a fixed URL (`dat download`).
     pub urls: &'static [&'static str],
+    /// MAME's software lists for it (`hash/<name>.xml`, CC0): Enrich reads
+    /// publisher, release date, serial and the native title from them by
+    /// SHA1; for a system with no other DAT, the list is its DAT.
+    pub softlists: &'static [&'static str],
 }
 
 /// How a system's games are stored (`System::folders`).
@@ -190,6 +194,7 @@ const fn s(
         dats: &[],
         titles: &[],
         serial_dats: &[],
+        softlists: &[],
         folders: Folders::No,
         loose_sets: None,
         arcade: false,
@@ -346,6 +351,10 @@ impl System {
 
     const fn serial_dats(mut self, names: &'static [&'static str]) -> Self {
         self.serial_dats = names;
+        self
+    }
+    const fn softlists(mut self, names: &'static [&'static str]) -> Self {
+        self.softlists = names;
         self
     }
 
