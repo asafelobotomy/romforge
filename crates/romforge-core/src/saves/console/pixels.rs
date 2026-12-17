@@ -100,6 +100,25 @@ pub fn ps1_icon(frame: &[u8], palette: &[[u8; 4]; 16]) -> Option<Rgba> {
     Some(out)
 }
 
+/// A Dreamcast VMU colour: ARGB4444.
+pub fn argb4444(c: u16) -> [u8; 4] {
+    let four = |v: u16| ((v & 0xf) as u8) * 17;
+    [four(c >> 8), four(c >> 4), four(c), four(c >> 12)]
+}
+
+/// A Dreamcast VMU icon frame: 32 × 32, 4 bits a pixel (high nibble
+/// first), 512 bytes, with its 16-colour palette.
+pub fn vmu_icon(frame: &[u8], palette: &[[u8; 4]; 16]) -> Option<Rgba> {
+    let frame = frame.get(..512)?;
+    let mut out = Rgba::new(32, 32);
+    for (i, b) in frame.iter().enumerate() {
+        let (x, y) = ((i % 16) as u32 * 2, (i / 16) as u32);
+        out.set(x, y, palette[(b >> 4) as usize]);
+        out.set(x + 1, y, palette[(b & 0xf) as usize]);
+    }
+    Some(out)
+}
+
 /// The bytes an RGB5A3 picture of `w` × `h` takes.
 pub fn rgb5a3_len(w: u32, h: u32) -> usize {
     (w * h * 2) as usize
