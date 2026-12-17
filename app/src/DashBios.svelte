@@ -12,9 +12,6 @@
   let counts = $derived(BIOS_STATES.map(([s, label, tone, mark]) => ({ s, label, tone, mark, n: tiles.filter((p) => p.state === s).length })).filter((c) => c.n));
 </script>
 
-<article class="card">
-  <h3>BIOS check</h3>
-  <div class="body">
     {#if !bios}
       <p class="muted">Not checked yet: the BIOS page fetches the list of the files each emulator needs.</p>
     {:else if !tiles.length}
@@ -36,8 +33,6 @@
       </ul>
     {/if}
     <button class="link" onclick={open}>Open BIOS ▸</button>
-  </div>
-</article>
 
 <style>
   .muted { color: var(--muted); }

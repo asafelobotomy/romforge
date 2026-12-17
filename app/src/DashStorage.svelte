@@ -14,9 +14,6 @@
   let lit = $derived(used == null ? 0 : Math.round((20 * used) / storage.drive_size));
 </script>
 
-<article class="card">
-  <h3>Disk space</h3>
-  <div class="body">
     {#if used != null}
       <div class="meter" role="meter" aria-valuemin="0" aria-valuemax={storage.drive_size} aria-valuenow={used} aria-label="Drive used">
         {#each { length: 20 } as _, i}<span class:on={i < lit} class:full={lit >= 18}></span>{/each}
@@ -36,8 +33,6 @@
     {:else}
       <p class="muted">Nothing in the RomForge folder yet.</p>
     {/if}
-  </div>
-</article>
 
 <style>
   .muted { color: var(--muted); }

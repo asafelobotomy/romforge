@@ -248,6 +248,8 @@ fn main() {
             dashboard::news_feeds,
             dashboard::set_news_feeds,
             dashboard::news,
+            dashboard::dashboard_layout,
+            dashboard::set_dashboard_layout,
             cleanup::empty_trash,
             cleanup::scummvm_cached,
             cleanup::scummvm_unpack,

@@ -6,6 +6,8 @@
 
 use serde::Serialize;
 
+pub mod layout;
+
 use crate::cleanup::{CleanupPlan, Format};
 use crate::firmware::FirmwareReport;
 use crate::overview::{Overview, PlatformCount};

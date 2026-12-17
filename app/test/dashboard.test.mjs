@@ -30,3 +30,23 @@ test("scores show leading zeros like an arcade counter", async () => {
   assert.equal(score(12345), "12345");
   assert.equal(score(undefined), "000");
 });
+
+test("moving and resizing cards stays within each card's limits", async () => {
+  const { moved, resized, themeStyle } = await import("../src/dashboard.js");
+  const cards = ["a", "b", "c"].map((id) => ({ id, w: 1, h: 3 }));
+  assert.deepEqual(moved(cards, "a", "c").map((c) => c.id), ["b", "c", "a"]);
+  assert.deepEqual(moved(cards, "c", "a").map((c) => c.id), ["c", "a", "b"]);
+  assert.equal(moved(cards, "a", "nope"), cards);
+  const kind = { w: [1, 2, 1], h: [2, 4, 3] };
+  assert.deepEqual(resized({ id: "a", w: 1, h: 3 }, kind, 5, -5), { id: "a", w: 2, h: 2 });
+  assert.equal(themeStyle(null), "");
+  assert.equal(themeStyle({ "--fs-bg": "#111", "--fs-focus": "gold" }), "--bg: #111");
+  assert.match(themeStyle({ "--fs-shelf-back": "#0f380f", "--fs-focus": "#306230", "--fs-accent": "#9bbc0f" }), /--board-label: #9bbc0f/);
+});
+
+test("the scoreboard's labels are a colour that reads on it", async () => {
+  const { readable } = await import("../src/dashboard.js");
+  assert.equal(readable("#0f380f", ["#306230", "#8bac0f", "#ffd23f"]), "#8bac0f");
+  assert.equal(readable("#fff", ["#eee", "#000"]), "#000");
+  assert.equal(readable("#000", ["var(--x)", "#111"]), "#111", "none reads: the last");
+});

@@ -95,6 +95,19 @@ impl Library {
         })
     }
 
+    /// The Dashboard's cards and banner ([`crate::dashboard::layout`]).
+    pub fn dashboard_layout(&self) -> Result<crate::dashboard::layout::Layout, Error> {
+        Ok(crate::dashboard::layout::load(&self.conn)?)
+    }
+
+    /// Keep the Dashboard's layout; returns what was kept (cleaned).
+    pub fn set_dashboard_layout(
+        &self,
+        l: &crate::dashboard::layout::Layout,
+    ) -> Result<crate::dashboard::layout::Layout, Error> {
+        Ok(crate::dashboard::layout::save(&self.conn, l)?)
+    }
+
     /// The news feeds turned on ([`key::NEWS_FEEDS`]).
     pub fn news_feeds(&self) -> Result<Vec<&'static news::Feed>, Error> {
         Ok(news::chosen(row::get(&self.conn, key::NEWS_FEEDS)?.as_deref()))
