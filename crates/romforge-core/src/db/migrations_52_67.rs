@@ -46,4 +46,12 @@ pub(super) const MIGRATIONS_52_67: &[&str] = &[
         created_at TEXT NOT NULL,
         undone_at  TEXT
     );",
+    // 57: milestone 28: what RetroAchievements' Web API answered for the
+    // signed-in account (profile, games, a game's set, its leaderboards,
+    // a console's hashes), as romforge's own JSON, by what it is.
+    "CREATE TABLE cheevos_cache (
+        what       TEXT PRIMARY KEY,
+        body       TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL
+    );",
 ];

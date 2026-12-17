@@ -10,6 +10,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod art;
+mod cheevos;
 mod cleanup;
 mod companion;
 mod dats;
@@ -295,6 +296,14 @@ fn main() {
             firmware::firmware_import,
             firmware::firmware_undo,
             firmware::install_ps3_firmware,
+            cheevos::cheevos_overview,
+            cheevos::cheevos_sign_in,
+            cheevos::cheevos_sign_out,
+            cheevos::cheevos_set_options,
+            cheevos::cheevos_sync,
+            cheevos::cheevos_game,
+            cheevos::cheevos_recent,
+            cheevos::cheevos_picture,
             emulators::save_emulator_settings,
             emulators::user_emulators,
             emulators::add_emulator,

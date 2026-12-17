@@ -5,6 +5,7 @@
   import { artSrc } from "./lib.js";
   import { duration } from "./labels.js";
   import Splash from "./Splash.svelte";
+  import CheevosToasts from "./CheevosToasts.svelte";
   import { ui } from "./ui.svelte.js";
   import { accents, loadAccents } from "./accents.svelte.js";
 
@@ -31,6 +32,7 @@
   // The last game's art, for its exit splash.
   let lastArt = {};
   let exitTimer = null;
+  let toasts = $state(null); // RetroAchievements' unlocks after a game
   let now = $state(Date.now());
   let stopping = $state(false);
   let fallback = null;
@@ -111,6 +113,7 @@
         error = `${d.playing.emulator} closed straight away (${how}); check its setup in Emulator Settings.`;
       } else {
         note = `${d.playing.game}: played ${duration(d.seconds)}.`;
+        toasts?.after(d.seconds); // what it earned on RetroAchievements
       }
       ended?.();
     }).then((f) => (gone ? f() : (off = f)));
@@ -142,6 +145,7 @@
 
 <svelte:window onkeydown={() => splash?.kind === "exit" && (splash = null)} onpointerdown={() => splash?.kind === "exit" && (splash = null)} />
 {#if splash}<Splash {...splash} />{/if}
+<CheevosToasts bind:this={toasts} />
 
 {#if playing}
   <div class="playing" role="status">

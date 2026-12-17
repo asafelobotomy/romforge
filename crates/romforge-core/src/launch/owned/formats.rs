@@ -28,6 +28,10 @@ pub enum Format {
     /// Qt's INI (Azahar, Lime3DS, Citra): INI, and every key written also
     /// gets `key\default = false`, or Qt reads its default instead.
     QtIni,
+    /// A file that is one value and nothing else (PPSSPP's RetroAchievements
+    /// token): the value of its one key, the key's name unused; removing
+    /// it empties the file.
+    Whole,
 }
 
 mod flat;
@@ -81,6 +85,7 @@ pub fn merge(
             ini(text, &with_defaults(keys), &remove)
         }
         Format::Xml => xml(&xml::remove(text, remove), keys),
+        Format::Whole => keys.first().map(|(_, v)| v.clone()).unwrap_or_default(),
         Format::NestedYaml => nested_yaml::write(&nested_yaml::remove(text, remove), keys),
         _ => flat(format, text, keys, remove),
     })

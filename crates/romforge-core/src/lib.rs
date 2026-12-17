@@ -9,6 +9,7 @@ mod atomic;
 pub mod av;
 pub mod background;
 pub mod cache;
+pub mod cheevos;
 pub mod chunks;
 pub mod cleanup;
 pub mod controller;
@@ -147,6 +148,9 @@ pub enum Error {
     Cleanup(String),
     #[error("picture: {0}")]
     Image(String),
+    /// RetroAchievements (milestone 28), said as it is.
+    #[error("{0}")]
+    Cheevos(String),
     /// Stopped at a safe point because it was asked to ([`job::Cancel`]).
     #[error("stopped")]
     Cancelled,

@@ -149,6 +149,7 @@ fn main() -> Result<()> {
             }
         }
         Command::Threats(a) => cmd::threats::run(&mut lib, a)?,
+        Command::Achievements(a) => cmd::achievements::run(&mut lib, a)?,
         Command::Reset(a) => cmd::reset::run(&mut lib, a)?,
         c @ Command::Saves(_) => cmd::saves::run(&mut lib, c)?,
         c @ Command::Manual(_) => cmd::manual::run(&mut lib, c)?,

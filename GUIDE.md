@@ -1234,6 +1234,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Hotkeys and the radial menu | `hotkeys [EMULATOR…]` | Emulator Settings → Hotkeys |
 | Display, Playing and Fullscreen settings, music, bookshelf | `settings --language/--while-playing/--music-dir/--shelf-…` | Settings |
 | Moving old save states into `Saves/` | `saves merge-states [--apply \| --undo]`, `saves of GAME` | Saves |
+| RetroAchievements: sign in, sync, a game's set and leaderboards, options | `achievements`, `achievements sign-in/sign-out/sync/game ID/options` | Achievements |
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
 | Only your systems' DATs | `dat recognise [DIR]`, `dat download --mine` | DATs → Download DATs for my systems |
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
@@ -2065,6 +2066,69 @@ setting it follows:
 
 Any value uQ's file leaves out or gets wrong falls back to romforge's own
 colour. Without uQ (or with a broken file) nothing changes.
+
+## RetroAchievements
+
+The Achievements page (beside BIOS and DATs) and `romforge-cli achievements`
+show your RetroAchievements account: profile, points and rank, every game
+you have played with its progress, award and play time, recent unlocks,
+awards, and the games of your library that have a set, with what is left
+to earn. A game opens to its whole set (All, Earned, Not earned) and your
+leaderboard entries.
+
+**Signing in.** Two things, both optional but each needed for its half:
+
+- *Password, for your emulators.* Sent once to RetroAchievements
+  (`dorequest.php`, `login2`) for the sign-in token the emulators use;
+  romforge keeps the token, never the password. The CLI reads it from a
+  prompt or `--password-stdin`.
+- *Web API key, for the page.* From retroachievements.org, Settings,
+  Authentication. It reads your profile, games, unlocks, play time and
+  leaderboards (`API_GetUserSummary`, `API_GetUserCompletionProgress`,
+  `API_GetGameInfoAndUserProgress`, `API_GetUserGameLeaderboards`,
+  `API_GetUserAwards`, `API_GetUserRecentAchievements`, `API_GetGameList`).
+
+Both are kept in the database's settings (`cheevos_user`, `cheevos_token`,
+`cheevos_web_key`), never printed in logs. Sign out forgets them and signs
+the emulators out too.
+
+**Every game played from romforge counts.** Each time a game starts,
+romforge writes the account into the emulator it owns (as it writes every
+other setting), so the emulator signs in and unlocks go to the site:
+
+| Emulator | Where | Keys |
+|---|---|---|
+| RetroArch (every core) | `retroarch.cfg` | `cheevos_enable`, `cheevos_username`, `cheevos_token`, `cheevos_hardcore_mode_enable`, `cheevos_appearance_anchor`, `cheevos_unlock_sound_enable`, `cheevos_visibility_*` |
+| DuckStation | `settings.ini` `[Cheevos]` | `Enabled`, `Username`, `Token` (encrypted with the machine id, as DuckStation does), `ChallengeMode`, `Notifications`, `NotificationLocation`, `SoundEffects` |
+| PCSX2 | `inis/PCSX2.ini` `[Achievements]`, token in `inis/secrets.ini` | `Enabled`, `Username`, `Token`, `ChallengeMode`, `Notifications`, `NotificationPosition`, `SoundEffects` |
+| PPSSPP | `ppsspp.ini` `[Achievements]`, token in `PSP/SYSTEM/ppsspp_retroachievements.dat` | `AchievementsEnable`, `AchievementsUserName`, `AchievementsChallengeMode`, `AchievementsUnlockedPos`, `AchievementsSoundEffects` |
+| Dolphin | `Config/RetroAchievements.ini` `[Achievements]` | `Enabled`, `Username`, `ApiToken`, `HardcoreEnabled`, `SoundFeedback` |
+| Flycast | `emu.cfg` `[achievements]` | `Enabled`, `UserName`, `Token`, `HardcoreMode` |
+
+The other emulators romforge runs (mGBA, melonDS, Mednafen, Azahar,
+xemu, RPCS3, Cemu, MAME, ScummVM, DOSBox) don't speak to
+RetroAchievements; play those systems through RetroArch to earn
+achievements. An emulator of your own (`emulator add`) isn't touched.
+
+**Options** (Options on the page; `achievements options`): sign my
+emulators in (on), hardcore mode (off: unlocks count double, but save
+states, rewind and cheats are off), pop-ups when you earn one (on), where
+pop-ups appear (six corners and edges; Dolphin and Flycast keep their own
+place), a sound on unlocks (on), and hiding achievements you haven't
+earned (off; their title and description stay hidden on the page until
+earned, with Show to peek).
+
+**Toasts.** The emulator shows its own pop-up while you play; back in
+romforge, a toast for each achievement earned in that game appears where
+the options put pop-ups (`API_GetUserRecentAchievements` for the game's
+length).
+
+**Your library.** Sync also fetches, once a week, the hash lists of the
+consoles you have games for, and matches your files' MD5 (whole, or with
+the header stripped) against them, the way the emulators identify a game;
+disc games match through Wikidata's RetroAchievements id instead. The page
+caches what it fetched (`cheevos_cache`) so it opens offline, and pictures
+(icons, badges) are kept in the cache folder.
 
 ## Packages and building
 

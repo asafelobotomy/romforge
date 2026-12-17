@@ -56,6 +56,13 @@ owner_keys! {
     UNPACK_CACHE_DAYS = "unpack_cache_days",
     /// The fullscreen theme and each theme's options, as JSON.
     FS_THEME = "fs_theme",
+    /// RetroAchievements (milestone 28): the user name, the connect token
+    /// emulators sign in with, the Web API key the Achievements page reads
+    /// with, and the options, as JSON.
+    CHEEVOS_USER = "cheevos_user",
+    CHEEVOS_TOKEN = "cheevos_token",
+    CHEEVOS_WEB_KEY = "cheevos_web_key",
+    CHEEVOS = "cheevos",
 }
 
 /// The logo picker's old row (gone 2026-10-19): saving settings deletes it.

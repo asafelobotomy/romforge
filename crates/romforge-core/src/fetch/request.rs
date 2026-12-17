@@ -10,6 +10,9 @@ pub fn delay_for(host: &str) -> Duration {
         "datomatic.no-intro.org" => Duration::from_secs(5),
         // Wikimedia asks bots to keep requests serial and slow.
         "query.wikidata.org" | "www.wikidata.org" => Duration::from_secs(2),
+        // RetroAchievements' pictures come from a CDN: a page of badges
+        // shouldn't take a minute (its API keeps the second).
+        "media.retroachievements.org" => Duration::from_millis(100),
         _ => Duration::from_secs(1),
     }
 }

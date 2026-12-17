@@ -46,7 +46,7 @@ use patches::patch_rows;
 use platforms::finish;
 use rows::rows_of;
 
-fn game_id(system_id: Option<i64>, title: &str) -> String {
+pub(crate) fn game_id(system_id: Option<i64>, title: &str) -> String {
     match system_id {
         Some(s) => format!("g:{s}:{title}"),
         None => format!("g:-:{title}"),

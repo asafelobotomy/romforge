@@ -2,6 +2,7 @@
 
 mod always_run;
 mod art;
+mod cheevos;
 mod contents;
 mod dat_import;
 mod dat_lists;

@@ -357,6 +357,9 @@ pub enum Command {
     Oysterav(crate::cmd::oysterav::OysterAvArgs),
     /// Files the antivirus flagged on import, and what to do with them.
     Threats(crate::cmd::threats::ThreatsArgs),
+    /// RetroAchievements: sign in (your emulators too), sync, your
+    /// progress, a game's set, the options
+    Achievements(crate::cmd::achievements::AchievementsArgs),
     /// Wipe parts of romforge to start again: settings, library, games,
     /// dats, databases, metadata, bios, saves, emulators (or `all`).
     /// Lists what each holds unless --yes.
