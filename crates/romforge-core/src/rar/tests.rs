@@ -153,3 +153,26 @@ fn a_damaged_archive_is_an_error() {
     );
     assert!(r.is_err() || whole.iter().all(|d| *d == pattern()), "{r:?}");
 }
+
+#[test]
+fn a_set_s_volumes_are_found_by_their_names() {
+    assert_eq!(
+        volumes(&fixture("vol5.part1.rar")),
+        [fixture("vol5.part1.rar"), fixture("vol5.part2.rar")]
+    );
+    assert_eq!(
+        volumes(&fixture("vol4.rar")),
+        [fixture("vol4.rar"), fixture("vol4.r00")]
+    );
+    assert_eq!(volumes(&fixture("rar5.rar")), [fixture("rar5.rar")]);
+    let t = tempfile::tempdir().unwrap();
+    let names = ["G.RAR", "G.R00", "G.R01", "G.R03"];
+    for n in names {
+        std::fs::write(t.path().join(n), b"").unwrap();
+    }
+    let found: Vec<_> = volumes(&t.path().join("G.RAR"))
+        .into_iter()
+        .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(found, names[..3], "up to the first missing one");
+}

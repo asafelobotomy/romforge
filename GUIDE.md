@@ -182,7 +182,9 @@ for romforge runs them.
   each wanted member handed over through a small channel (`rar.rs`); a
   solid archive's other members are decoded and dropped. A volume set
   (`Game.part1.rar`, or `Game.rar` with `.r00`) is read from its first
-  volume, the others passed over. An encrypted RAR, or a member the
+  volume, the others passed over; it is stamped by every volume (sizes
+  added, the latest time: `Stamp::of_set`), so a change to any of them
+  reads the set again on the next scan. An encrypted RAR, or a member the
   reader can't decode, is that file's error with the reason; a member
   that fails its checksum is an error, never a short member. Patches,
   ScummVM games and Cleanup's sources can be in a RAR too. Play on a
@@ -815,8 +817,14 @@ list (MIT; only the list is fetched, never a BIOS file), against what is in
 for the others. A file is *accepted* when its size and SHA1 or MD5 are
 ones the emulator's code accepts; that says the emulator takes it, not
 that it is a verified dump. A file the emulator's profile lists with no
-hash borrows the hashes other profiles give a file of its name for the
-same system: a dump matching one is *accepted*, any other only *present*.
+hash borrows the hashes other profiles give a file of its name (or an
+alias of either) for the same system: a dump matching one is *accepted*,
+any other only *present*. With a size, it also borrows, for a dump of its
+own name only, the hashes other profiles give files of another name at
+that size for the same system (melonDS's `bios7.bin`, which DeSmuME knows
+as `biosnds7.rom`), except files some profile lists beside it as another
+file (a GBA BIOS, where an emulator loads both) and, for a regional file,
+those of other regions (`firmware/known.rs`, `FileReq::accepts_named`).
 A file a profile lists more than once (one entry per accepted version) is
 one line. Each system is a card with its platform icon: how many BIOS
 files its emulators load and in how many places, how many of those places
@@ -824,8 +832,8 @@ hold a file now, how many an import plan on screen would fill with a file
 matched by its hash, and how many emulators are ready. A card opens a
 dialog of every file: where it is now (at its place, or where the plan has
 it), where it goes, and how it matched (hash, or name only; `biosCards.js`).
-Drop folders, files, zips or 7z on the page (or `firmware
-import`): each file is matched by its contents and copied where every
+Drop folders, files, zips, 7z or RARs on the page (or `firmware
+import`; a RAR volume set is read from its first volume): each file is matched by its contents and copied where every
 emulator that wants it looks (where two dropped files are accepted at one
 place, the one of that place's name goes there); a file whose name fits but whose hash isn't
 known is placed only when you tick it (`--also NAME`; the page's **Select all**, overall

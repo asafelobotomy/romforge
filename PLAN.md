@@ -2178,12 +2178,16 @@ with and once without hashes) showed it as many lines, one accepted and
 the rest wrong: repeats are now one file; (3) where two dropped files were
 both accepted at one place, the first read won (`CM32LN_CONTROL.ROM` over
 the real `CM32L_CONTROL.ROM`): a file of the place's own name now does.
-Still open: a file whose name fits a hashless place and whose contents
-RetroBIOS knows only under another name (melonDS's `bios7.bin`, Flycast's
-`dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus GX's
-`bios_CD_U.bin`) stays name-only, since nothing in the list says the two
-names are one file; and the label "hash unknown" also covers a file whose
-hash is listed but differs.
+*(Fixed 2026-12-16.)* A file whose name fits a hashless place and whose
+contents RetroBIOS knows only under another name (melonDS's `bios7.bin`,
+Flycast's `dc_boot.bin`, ProSystem's `7800 BIOS (U).rom`, Genesis Plus
+GX's `bios_CD_U.bin`) was name-only. Known hashes now also follow
+`aliases`, and a hashless file with a size takes, for a dump of its own
+name only, the hashes of other names at that size on its system, except
+names some profile lists beside it as another file and other regions'
+(`firmware/known.rs`). Not tried on the real list or pack yet: the cloud
+can't reach RetroBIOS. Still open: the label "hash unknown" also covers a
+file whose hash is listed but differs.
 
 *Second audit (2026-11-24, after 0.22.0).* The three fixes hold on the
 same pack (1172 accepted, MT32 one line, `CM32L_CONTROL.ROM` wins). Two
@@ -3403,9 +3407,11 @@ format), checked against the DAT before the RAR goes to the trash.
 Fixtures in `fixtures/rar/` were made once with RARLAB's `rar` 7.23
 (RAR 5) and 6.24 (RAR 4, which 7.x no longer writes).
 
-**Open:** a volume set is stamped by its first volume only, so a changed
-later volume alone isn't read again until `--rehash`. BIOS import
-(`firmware/walk.rs`) doesn't open RARs yet.
+*(Fixed 2026-12-16.)* A volume set is stamped by all its volumes, so a
+changed later volume reads the set again (sets scanned before are read
+once more after the update). BIOS import (`firmware/walk.rs`) opens RARs
+and volume sets on disk, zips and 7z in them too; a RAR inside a zip is
+still a plain file.
 
 ## Code review follow-ups (2026-10-18)
 

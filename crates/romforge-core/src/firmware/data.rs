@@ -48,6 +48,13 @@ pub struct FileReq {
     /// accepted; another is still present, not wrong.
     pub known_sha1: Vec<String>,
     pub known_md5: Vec<String>,
+    /// For a file listed with a size and no hash: the hashes other
+    /// emulators list for its system under another name, at its size, where
+    /// no emulator lists the two names as two files (`known.rs`). A dump
+    /// matching one is accepted only under this file's name (melonDS's
+    /// `bios7.bin`, which DeSmuME knows as `biosnds7.rom`).
+    pub alike_sha1: Vec<String>,
+    pub alike_md5: Vec<String>,
     /// The RetroBIOS system it is for, when the profile covers several.
     pub system: Option<String>,
     /// An archive of several files (MAME-style BIOS zips).
@@ -90,6 +97,14 @@ impl FileReq {
                 || self.md5.contains(&d.md5)
                 || self.known_sha1.contains(&d.sha1)
                 || self.known_md5.contains(&d.md5))
+    }
+
+    /// `d`, a file of this one's name, is accepted: [`Self::accepts`], or a
+    /// dump other emulators know under another name (`alike_*`).
+    pub fn accepts_named(&self, d: &crate::hash::Digest) -> bool {
+        self.accepts(d)
+            || (self.size == Some(d.size)
+                && (self.alike_sha1.contains(&d.sha1) || self.alike_md5.contains(&d.md5)))
     }
 }
 

@@ -1,5 +1,6 @@
 //! Every file in what the user drops: a folder (all the way down), a file,
-//! or a zip / 7z (with zips and 7z inside it, one level), read as streams
+//! or a zip / 7z / RAR (with zips and 7z inside it, one level; a RAR volume
+//! set from its first volume), read as streams
 //! (house rule 7: no external tools, nothing extracted to disk). The same
 //! walk plans an import (hashing) and applies it (copying), so a member is
 //! found again by its [`SourceId`]. An archive that is itself a file an
@@ -127,6 +128,9 @@ impl Walker<'_, '_, '_> {
         match kind {
             Kind::Zip => self.zip(BufReader::new(std::fs::File::open(p)?), &id),
             Kind::SevenZ => self.seven(std::fs::File::open(p)?, &id),
+            // A later volume of a set is read with its first.
+            Kind::Rar if crate::rar::is_later_volume(p) => Ok(()),
+            Kind::Rar => self.rar(p, &id),
             Kind::Slice => {
                 self.skipped
                     .push((id.shown(), "a slice of a split zip: join the parts first".into()));
@@ -158,6 +162,31 @@ impl Walker<'_, '_, '_> {
             Kind::Zip => self.zip(Cursor::new(bytes), id),
             _ => self.seven(Cursor::new(bytes), id),
         }
+    }
+
+    /// A RAR (or the volume set it starts), its members as they are
+    /// decoded; zips and 7z in it are walked too.
+    fn rar(&mut self, p: &Path, id: &SourceId) -> Result<(), Error> {
+        crate::rar::for_each(
+            p,
+            |_, _| true,
+            |name, size, r| {
+                let c = child(id, name);
+                let result = if nested(id, name, size) {
+                    let mut bytes = Vec::with_capacity(size as usize);
+                    match r.read_to_end(&mut bytes) {
+                        Ok(_) => self.inner(bytes, &c),
+                        Err(e) => Err(Error::Io(e)),
+                    }
+                } else {
+                    (self.each)(&c, r, size)
+                };
+                if let Err(e) = result {
+                    self.skipped.push((c.shown(), e.to_string()));
+                }
+                Ok(true)
+            },
+        )
     }
 
     fn zip<R: Read + Seek>(&mut self, r: R, id: &SourceId) -> Result<(), Error> {
@@ -223,6 +252,9 @@ impl Walker<'_, '_, '_> {
 enum Kind {
     Zip,
     SevenZ,
+    /// On disk only: RAR is read from its path (a member that is a RAR is
+    /// a plain file).
+    Rar,
     /// `.zip.001`: none opens on its own.
     Slice,
     Plain,
@@ -234,6 +266,8 @@ fn kind(name: &str) -> Kind {
         Kind::Zip
     } else if lower.ends_with(".7z") {
         Kind::SevenZ
+    } else if lower.ends_with(".rar") || crate::rar::is_later_volume(Path::new(&lower)) {
+        Kind::Rar
     } else if lower
         .rsplit_once(".zip.")
         .is_some_and(|(_, n)| n.bytes().all(|b| b.is_ascii_digit()))
