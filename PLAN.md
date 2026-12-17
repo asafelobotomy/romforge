@@ -3736,8 +3736,15 @@ found about 65 items; they are fixed one area per PR, worst first.
   "Always run" box is "Don't ask again" in both modes. New built-in
   themes: High Contrast, Paperback and Arcade Night; Famicom, Mega Drive
   and Game Boy colour the bookshelf, and Game Boy's green tint reaches
-  the fanart and the shelves. Open: a ScummVM game still in its zip
-  can't play until Rename & Cleanup unpacks it, from the desktop only.
+  the fanart and the shelves.
+- Play on a ScummVM game still in its zip (2026-12-16, built): both modes
+  ask Unpack here (`cleanup::unpack_plan`, `How::Unpack`: in place, the
+  folder named as the archive), Unpack to cache (`cleanup/cached.rs`: a
+  copy marked with the archive's size and time, launched while it
+  matches) or Rename & Cleanup on that row (`app/src/unpack.js`).
+  Settings' `unpack_cache` (auto, keep, days + `unpack_cache_days`):
+  `cleanup::sweep_cache_in` at start and before each copy; launch touches
+  the copy's mark for "days".
 
 ## Later ideas (parked, do not build yet)
 

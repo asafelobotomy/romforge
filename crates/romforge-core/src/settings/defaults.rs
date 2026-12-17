@@ -35,6 +35,8 @@ impl Default for Settings {
             music_shuffle: true,
             fs_details: default_fs_details(),
             fs_bookshelf: Bookshelf::default(),
+            unpack_cache: default_unpack_cache(),
+            unpack_cache_days: default_list_age(),
         }
     }
 }
@@ -83,4 +85,37 @@ pub(super) fn list(choices: &[u32]) -> String {
 
 pub(super) fn default_true() -> bool {
     true
+}
+
+pub(super) fn default_unpack_cache() -> String {
+    "auto".into()
+}
+
+/// The choices for [`Settings::unpack_cache`].
+pub const UNPACK_CACHE: &[&str] = &["auto", "keep", "days"];
+
+/// [`Settings::unpack_cache`] checked (with its days, 1 to 3650).
+pub(super) fn unpack_cache(how: &str, days: u32) -> Result<String, Error> {
+    match how.trim() {
+        "" => Ok(default_unpack_cache()),
+        "days" if !(1..=3650).contains(&days) => Err(Error::Settings(format!(
+            "clear the unpack cache after {days} days: from 1 to 3650"
+        ))),
+        h if UNPACK_CACHE.contains(&h) => Ok(h.to_owned()),
+        h => Err(Error::Settings(format!(
+            "no unpack cache choice {h:?} (auto, keep or days)"
+        ))),
+    }
+}
+
+impl Settings {
+    /// What a sweep of the unpack cache keeps ([`Settings::unpack_cache`]).
+    pub fn unpack_cache_keep(&self) -> crate::cleanup::CacheKeep {
+        use crate::cleanup::CacheKeep;
+        match self.unpack_cache.as_str() {
+            "keep" => CacheKeep::All,
+            "days" => CacheKeep::Days(self.unpack_cache_days.max(1)),
+            _ => CacheKeep::Needed,
+        }
+    }
 }

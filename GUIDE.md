@@ -996,9 +996,19 @@ DOS and ScummVM games are folders of many files, so a folder is one game:
   A game still in the zip or 7z it came in is found by the list too (only
   the archive's index and the few bytes the MD5s cover are read, nothing is
   unpacked) and shows as one game, its files no longer listed as unknown.
-  ScummVM can't play from an archive, so it isn't playable until Rename &
-  Cleanup unpacks it into its folder (each file read back and checked, the
-  archive to the trash for undo; in place, beside the archive). ScummVM's
+  ScummVM can't play from an archive, so Play (desktop or fullscreen)
+  first asks how to unpack it: **Unpack here** (a folder beside the
+  archive, named as it is; journaled, the archive kept or trashed as
+  Rename & Cleanup's setting says, so Undo puts it back), **Unpack to
+  cache** (a copy under the cache's `scummvm/` folder, marked with the
+  archive's size and time; the archive stays, and Play starts the copy
+  until the archive changes) or **Rename & Cleanup** on that game alone
+  (into its folder, as the whole job does; each file read back and
+  checked, the archive to the trash for undo; in place, beside the
+  archive). Settings' **Unpack cache** says which copies go, checked when
+  romforge starts and before each new copy: automatically (the default)
+  a copy whose archive is gone or changed; never; or those, and any copy
+  not played for a number of days. ScummVM's
   own `--detect` only looks at folders, so a game of the engines its list
   leaves out is recognised by its engine's files, in a zip or 7z or a
   folder `--detect` hasn't named: SCUMM by its index file (`<id>.000`,

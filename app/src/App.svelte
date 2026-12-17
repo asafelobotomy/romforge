@@ -9,6 +9,7 @@
   import SearchDialog from "./SearchDialog.svelte";
   import NameDialog from "./NameDialog.svelte";
   import PlayPicker from "./PlayPicker.svelte";
+  import UnpackPicker from "./UnpackPicker.svelte";
   import PatchDialog from "./PatchDialog.svelte";
   import ArtPicker from "./ArtPicker.svelte";
   import ScanPreview from "./ScanPreview.svelte";
@@ -31,6 +32,7 @@
   import { fs, enter as enterFs, leave as leaveFs, toggle as toggleFs } from "./fullscreen/fs.svelte.js";
   import { desktopPad } from "./desktopKeys.js";
   import { playChoice, startGame } from "./play.js";
+  import { readyToPlay, unpacker } from "./unpack.js";
   import { edit, run as queue, reportTo } from "./jobs.svelte.js";
   import { remembered, remember } from "./sort.js";
   import { statusLabel } from "./labels.js";
@@ -116,6 +118,7 @@
   let biosNeeds = $state([]);
   let naming = $state(null);
   let playPicker = $state(null);
+  let unpackPicker = $state(null);
   let confirmUndo = $state(false);
 
   // `quiet`: a reload after an action, which keeps the action's error on
@@ -244,14 +247,12 @@
   async function forget() {
     error = "";
     const onWait = (why) => (note = `Forget ${why}`);
-    await edit("Forgetting the title…", "forget_identity", { rowId: selected }, { onWait }).then(
-      () => (note = "Forgotten: the files show as unknown again"),
-      (e) => (error = String(e)),
-    );
+    await edit("Forgetting the title…", "forget_identity", { rowId: selected }, { onWait }).then(() => (note = "Forgotten: the files show as unknown again"), (e) => (error = String(e)));
     await load();
   }
 
-  const playRow = (r, art) => startGame(r, art, { call, nowPlaying, setNote: (n) => (note = n) });
+  const { unpack, ask: askUnpack } = unpacker({ run, load, rows: () => lib.rows, say: (n) => (note = n) }, () => unpackPicker);
+  const playRow = async (r, art, ask = askUnpack) => startGame(await readyToPlay(r, call, ask), art, { call, nowPlaying, setNote: (n) => (note = n) });
   // Play: the selected game, or the version picked (PlayPicker).
   async function play() {
     const r = lib.rows.find((x) => x.id === selected);
@@ -276,9 +277,7 @@
   $effect(() => remember("games", listSort));
   // Headings start open; groups start closed.
   const isOpen = (key) => expanded[key] ?? key.includes("|");
-  function toggle(key) {
-    expanded[key] = !isOpen(key);
-  }
+  const toggle = (key) => (expanded[key] = !isOpen(key));
   let games = $derived(lib.rows.filter(isGame).length);
   // Sorted once per library or sort; the filter and the folds only cut
   // from it.
@@ -371,6 +370,7 @@
 
   <ImageViewer {detail} {row} />
   <PlayPicker bind:this={playPicker} bind:open={shown.play} {call} />
+  <UnpackPicker bind:this={unpackPicker} />
   <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => selected && open(selected, true)} />
 
   <div class="body">
@@ -391,7 +391,7 @@
   <JobsDialog bind:open={shown.jobs} />
 </div>
 <!-- Outside .app: none of the desktop's shared styles reach it. -->
-{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}
+{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} {unpack} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; }
