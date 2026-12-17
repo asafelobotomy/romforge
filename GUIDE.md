@@ -671,6 +671,48 @@ emulator wrote beside it when there is one). A game's Details shows a
 **Saves** line ("1 save, 2 states, last 3 days ago") that opens its card.
 Copies in `backup/` aren't listed.
 
+Four systems also have their console's own view, the tab's **Console
+view** (the cards of games are **By game**), drawn from the save files
+themselves (titles, icons and banners are your data; the frame is
+romforge's, never the console maker's art):
+
+- **PlayStation:** every memory card in `Saves/PlayStation/` (raw
+  128 KiB `.mcd`, `.mcr`, `.srm`; DexDrive `.gme` and VGS `.vgs`/`.mem`
+  read-only), as the Memory Card screen's 15 blocks in a 3 × 5 grid, each
+  save's icon animated (1 to 3 frames, 16 colours) and its Shift-JIS
+  title (`saves/console/ps1.rs`, our own parser, not `psxmem`).
+- **GameCube:** each region folder of GCIs (`Saves/GameCube/USA/`) and
+  each raw card (`MemoryCardA.USA.raw`, read-only): banner, animated
+  icon, the two-line comment, blocks (`saves/console/gc.rs`, `gc/raw.rs`;
+  RGB5A3 and CI8 in `pixels.rs`).
+- **PSP and PS3:** the XMB's Saved Data list from each folder's
+  `PARAM.SFO` and `ICON0.PNG` (`saves/console/sfo.rs`); PSP's are
+  `Saves/PSP/`, PS3's are RPCS3's `savedata/` (read-only here).
+- **Wii:** Data Management's banners, from `banner.bin` in Dolphin's NAND
+  (`saves/console/wii.rs`; read-only here).
+
+A save is linked to its game only by its serial or game code, when one
+DAT title on the system has it (rule 8). There, **Copy to** another card
+(GCI folder), **Delete…**, **Export…** (`.mcs`, `.gci`, a zip of the
+folder), **Import into…** (`.mcs` onto a PS1 card, `.gci` into a folder)
+and **Undo** (`saves/edit.rs`): a plan first; only cards and folders in
+`Saves/` change, never while an emulator of the system runs; a PS1
+delete marks the save's blocks deleted, as the BIOS does; a card is
+written beside itself, read back and compared before it replaces the
+old one, which goes to the trash with anything deleted; each change is
+journaled (`save_edits`) for undo. A PS1 copy is refused, as the BIOS
+refuses it, when a save of the same name is on the target card; a GCI
+when the folder has the same game's save of that name.
+
+```bash
+romforge-cli saves cards PlayStation
+romforge-cli saves copy PlayStation ~/RomForge/Saves/PlayStation/a.mcd 0 ~/RomForge/Saves/PlayStation/b.mcd   # the plan; --apply
+romforge-cli saves delete GameCube ~/RomForge/Saves/GameCube/USA 01-GALE-SuperSmashBros.gci --apply
+romforge-cli saves export ~/RomForge/Saves/PlayStation/a.mcd 0 ~/ff7.mcs
+romforge-cli saves import PlayStation ~/ff7.mcs ~/RomForge/Saves/PlayStation/b.mcd --apply
+romforge-cli saves undo-edit PlayStation
+```
+
 ```bash
 romforge-cli home create ~        # creates ~/RomForge; an existing library moves in
 romforge-cli home show

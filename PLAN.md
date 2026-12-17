@@ -2904,7 +2904,7 @@ sources (licences and keys checked against house rule 10).
 - The Cover Project, GameFAQs (no API, bots blocked);
 - GiantBomb (API unclear since its 2025 sale).
 
-## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu waits, below), stages 3 and 4 not built)
+## Saves (milestone 27; researched 2026-10-25; stages 1 and 2 built 2026-10-25 to 2026-11-16 (xemu waits, below); stages 3 and 4 built for PS1, GameCube, PSP, PS3 and Wii 2026-12-17, the other views open)
 
 A **Saves** page in the sidebar, above DATs, with one tab per system
 that has saves. Each tab shows that system's in-game saves (SRAM, memory
@@ -3023,6 +3023,22 @@ check per system (still open; stage 2's list matches by file name, so it
 doesn't depend on it) and, where needed, a per-core folder for those
 systems only.
 
+*(Checked 2026-12-17, from the libretro forum's save-compatibility tests
+and the cores' save names.)* They agree, as one `.srm`, for NES (Mesen,
+FCEUmm, Nestopia), SNES (Snes9x, bsnes), Game Boy and Color (Gambatte,
+SameBoy; mGBA untested there), GBA (mGBA, VBA-M), Genesis and Master
+System (Genesis Plus GX, PicoDrive), N64 (Mupen64Plus-Next, ParaLLEl:
+the same packed file of EEPROM, four Controller Paks, SRAM and Flash) and
+PS1 (Beetle, SwanStation, PCSX ReARMed: card 1 as a raw 128 KiB `.srm`).
+Saturn's cores don't share a name (Beetle's `.bkr`/`.bcr`, Yabause's
+`.srm`), so they don't clash. **The Nintendo DS is the one clash:** melonDS
+and DeSmuME both write `<game>.srm` and neither reads the other's.
+Decided: DeSmuME (the second core) gets its own folder,
+`Saves/Nintendo DS/desmume/`, set at its start; melonDS keeps the system
+folder. To build, with a gather for DeSmuME saves already there. RTC
+games on Game Boy (Pokémon Gold) add the clock differently per core: to
+see on real saves.
+
 ### Stage 2: the index and a plain list
 
 **Built 2026-11-06 (41d5e0e):** `saves::index` and `Library::list_saves`
@@ -3120,6 +3136,20 @@ first:
 Each format is its own core module (rule 11), and each view its own
 small component.
 
+**Built 2026-12-17 (1 to 3 and 9):** `saves::console` (`ps1`, `gc` and
+`gc/raw`, `sfo`, `wii`, `pixels`, `text`), `Library::console_saves`, the
+tab's **Console view** (`ConsoleSaves.svelte`, `ConsoleCard.svelte`,
+`SaveIcon.svelte`) and `saves cards <system>`. PS1: our own parser, every
+card in `Saves/PlayStation/` (raw, and DexDrive/VGS read-only), 3 × 5
+blocks with animated icons and Shift-JIS titles. GameCube: GCI folders
+and raw cards (read-only), banner, icon frames at their own speeds,
+comment. PSP and PS3: `PARAM.SFO` and `ICON0.PNG` (PS3 from RPCS3's tree,
+read-only). Wii: `banner.bin` in Dolphin's NAND (read-only). Each linked
+to its game by serial or game code only. **Not yet:** 4 to 8 and 10 to
+11 (Dreamcast VMUs, N64 and Saturn, the cartridge shelf, 3DS and Wii U,
+ScummVM, PS2, Xbox); PSP and PS3's `PIC1.PNG` background is read but not
+drawn (a path outside the art roots for PS3).
+
 ### Stage 4: copy, delete, back up
 
 The PS1 screen's Copy, Copy All and Delete, and the same for the other
@@ -3130,13 +3160,32 @@ trash, a card rewritten only after the new one reads back right, and
 never while its emulator is running. Save sync (Launcher stage 4)
 builds on the same index.
 
+**Built 2026-12-17:** `saves::edit` (plan, `prepare`, `export`) and
+`saves::edit::journal` (`save_edits`, migration 56; its paths heal with
+the folder), the console view's Copy to, Delete, Export, Import and Undo,
+and `saves copy|delete|import|export|undo-edit`. PS1: copy between raw
+cards (refused, as the BIOS refuses, when the name is on the target),
+delete (blocks marked deleted, 0xA1 to 0xA3, as the BIOS does), `.mcs`
+out and in. GameCube: a GCI between region folders or out of a raw
+card, delete to the trash, `.gci` out and in (refused when the folder has
+that game's save of that name). PSP: delete a folder, export as a zip.
+PS3 and Wii: export only (their trees are the emulators'). Refused while
+any emulator of the system runs (RetroArch when a core plays it). **Not
+yet:** writing into a raw GameCube card, importing a zip into PSP.
+
 **Open:**
 - Whether Dolphin's whole NAND or only its `title/` folder goes in
   `Saves/Wii/` (the NAND also holds the Wii Menu).
-- Per-game memory cards: DuckStation's per-title cards are its default;
-  PCSX2's folder cards would make PS2 saves browsable one game at a
-  time, but change how existing cards load.
-- Which of `psxmem` and `ps2mc` to use or to write ourselves.
+- *(Decided 2026-12-17.)* Per-game memory cards: DuckStation keeps its
+  per-title cards (its default); the PS1 view shows every card in
+  `Saves/PlayStation/`, shared or per game. PCSX2 keeps its file cards
+  (`Mcd001.ps2`): folder cards would change how existing cards load, and
+  the PS2 view will read the card files itself.
+- *(Decided 2026-12-17.)* Our own parsers: PS1 is built
+  (`saves/console/ps1.rs`; the directory is a few fixed frames, and
+  `psxmem` adds nothing). `ps2mc` is too new and little used (one
+  release, no repository): the PS2 card's file system and `icon.sys`
+  get our own module too, from the ps2mc and ps2icon descriptions.
 - *(Decided 2026-11-03.)* Dolphin's NAND stays where it is, and only its
   `title/<high>/<low>/data/` save folders are backed up (already so, in
   `launch/owned/save_trees.rs`); the Wii Menu's own files are never copied.
