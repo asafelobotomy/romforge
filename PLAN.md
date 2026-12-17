@@ -3205,10 +3205,18 @@ Still open:
 - *(Done 2026-11-19.)* **`uqctl integrations check uq/` in CI** now
   builds uqctl from the uQ tag v0.3.14 (it ran from a bare commit until
   the tag existed) and the check is clean.
-- **The AppImage** has no provider: a launcher provider needs an installed
-  service file, which an AppImage can't add.
-- **Games the provider starts** run in the bus's own cgroup rather than a
-  scope of their own (romforge runs no `systemd-run`, house rule 7).
+- *(Built 2026-12-16.)* **The AppImage** carries the provider as a kit
+  (the binary, its libraries and loader) that Settings → uQ search copies
+  into the user's data folder with a service file of the user's own;
+  started by the bus through the kit's loader, so it runs on an older
+  glibc, with `--app=` the AppImage for the ring. CI starts the copy on
+  Ubuntu through the bus. Not yet tried on a real uQ desktop.
+- *(Built 2026-12-16.)* **Games the provider starts** get a scope of their
+  own, `app-romforge-<app id>-<pid>.scope` in `app.slice`, asked of
+  systemd over D-Bus (`StartTransientUnit`, no `systemd-run`), named so
+  uqd reads the app id; uQ's provider guide now says so (uQ PR). Tested
+  against a stand-in systemd only; to check with `systemd-cgls` on a real
+  session.
   *(Built 2026-11-19.)* They have the hotkeys and the radial menu too: the
   provider reads the pad and does the chords with the core's `Watcher`
   (the app uses the same one), and draws the ring by running the app as

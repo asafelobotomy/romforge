@@ -1849,6 +1849,29 @@ characters or more.
   match get no rows; an id that isn't `g:`/`m:`/`f:`, is over 512 bytes,
   holds a control character or isn't an offered row is `InvalidArgs`, as
   is any other action. Nothing from the bus reaches a shell or a path.
+- Scope: the bus started the provider, so a game it starts would run in
+  the bus's cgroup (`dbus.service`). Right after the start it asks
+  systemd's user manager, on the same bus, for a scope of the game's own
+  (`StartTransientUnit` with its pid, `scope.rs`; no `systemd-run`):
+  `app-romforge-<app id>-<pid>.scope` in `app.slice`, the app id the
+  emulator's Flatpak id, else its name (`romforge_core::uq::scope`), the
+  name uQ reads an app from. A failed call is ROMFORGE-008 on stderr and
+  the game plays on where it was.
+
+**Without a package (the AppImage).** Settings → uQ search (and
+`romforge-cli uq-search add`) writes the provider as the user's own files
+(`romforge_core::uq::user_provider`): a copy in
+`~/.local/share/romforge/provider/`, `uq/launcher/romforge.provider` and
+`dbus-1/services/org.romforge.Provider.service` under the data folder,
+both marked as romforge's, never next to a package's. The AppImage carries
+the provider as a kit, `$APPDIR/romforge-provider/` (`app.conf`): the
+binary and `lib/`, every library it loads with the loader, from the build,
+so the copy runs on a glibc older than Arch's after the AppImage is gone.
+The service file starts the copy as `lib/ld-linux-x86-64.so.2
+--library-path lib romforge-provider --app=$APPIMAGE`; the library path
+is the provider's only, not its games'. The app brings the copy up to date
+when it starts if the AppImage's provider changed or the AppImage moved.
+The AppImage workflow starts the copy that way on Ubuntu, through the bus.
 
 **Hotkeys and the radial menu for those games.** The chords' logic is the
 core's `hotkeys::Watcher` (`hotkeys/watch.rs`): fed the pad's events and the
@@ -1862,7 +1885,8 @@ provider as `romforge-app --overlay=EMULATOR` (`app/src-tauri/src/companion.rs`)
 no main window, no library, only the overlay window and the commands it may
 call. It is sent the ring's events as one JSON `HotkeyEvent` per line on its
 standard input and quits when that closes, which the provider does when the
-game ends. The app is found as `$ROMFORGE_APP`, else `romforge-app` or
+game ends. The app is found as `--app=PATH` (the AppImage's service file
+names the AppImage), else `$ROMFORGE_APP`, else `romforge-app` or
 `romforge` beside the provider, else on `PATH`; without it the game and its
 chords work and only the ring is missing (said on stderr). Where there is
 no layer-shell the ring is a small (600 px) window in the middle of the
