@@ -274,5 +274,50 @@ pub fn serial_for(
         })?
         .filter_map(|r| r.ok().flatten())
         .collect();
-    Ok(ids.into_iter().find(|id| kinds.contains(&id.kind)))
+    let id = ids.into_iter().find(|id| kinds.contains(&id.kind));
+    let wiiu = crate::systems::SYSTEMS
+        .iter()
+        .any(|s| s.id == system_id && s.ident.contains(&"wiiu"));
+    if wiiu && kinds.contains(&"wiiu") {
+        return wiiu_id(conn, system_id, title, id);
+    }
+    Ok(id)
+}
+
+/// GameTDB names Wii U files by game code and maker (`ARPE01`). A disc's
+/// header has the code alone, and a game whose files no DAT matched has
+/// no header read at all; the serial lists (libretro's Wii U list, from
+/// GameTDB) give the title's whole ID. Taken only when it is the title's
+/// one such ID and agrees with the header's code, if there is one.
+fn wiiu_id(
+    conn: &Connection,
+    system_id: i64,
+    title: &str,
+    id: Option<crate::ident::GameId>,
+) -> Result<Option<crate::ident::GameId>, Error> {
+    let code = id
+        .as_ref()
+        .and_then(|i| i.serial.as_deref())
+        .map(crate::dat::serial_key);
+    if code.as_ref().is_some_and(|c| c.len() == 6) {
+        return Ok(id);
+    }
+    let mut stmt = conn.prepare_cached(
+        "SELECT DISTINCT key FROM serials WHERE system_id = ?1 AND title = ?2 AND length(key) = 6",
+    )?;
+    let mut full: Vec<String> = stmt
+        .query_map(params![system_id, title], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    if let Some(c) = &code {
+        full.retain(|k| k.starts_with(c.as_str()));
+    }
+    let [one] = full.as_slice() else {
+        return Ok(id);
+    };
+    let mut id = id.unwrap_or(crate::ident::GameId {
+        kind: "wiiu",
+        ..Default::default()
+    });
+    id.serial = Some(one.clone());
+    Ok(Some(id))
 }

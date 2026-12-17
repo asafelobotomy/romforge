@@ -112,7 +112,7 @@ fn main() {
             std::thread::spawn(move || {
                 let root = romforge_core::cleanup::cache_root();
                 if let Err(e) = romforge_core::cleanup::sweep_cache_in(&root, keep) {
-                    eprintln!("romforge: [ROMFORGE-008] unpack cache: {e}");
+                    eprintln!("romforge: [ROMFORGE-009] unpack cache: {e}");
                 }
             });
         }
@@ -321,6 +321,11 @@ fn main() {
             saves::merge_states_plan,
             saves::merge_states,
             saves::undo_merge_states,
+            saves::console_saves,
+            saves::save_edit_plan,
+            saves::save_edit,
+            saves::undo_save_edit,
+            saves::export_save,
             emulators::restore_save,
             emulators::undo_restore_save,
             emulators::emulator_cores,

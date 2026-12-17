@@ -127,6 +127,13 @@ fn serve(busy: Arc<AtomicBool>) -> (String, Arc<Mutex<Vec<String>>>) {
                         lit("Test Saga")
                     ),
                     format!(
+                        r#"{{"g":{},"p":{},"v":{},"vLabel":{}}}"#,
+                        uri("Q100"),
+                        r#"{"type":"uri","value":"http://www.wikidata.org/prop/direct/P1733"}"#,
+                        lit("12345"),
+                        lit("12345")
+                    ),
+                    format!(
                         r#"{{"g":{},"p":{},"v":{}}}"#,
                         uri("Q100"),
                         lit("series_ordinal"),
@@ -139,6 +146,18 @@ fn serve(busy: Arc<AtomicBool>) -> (String, Arc<Mutex<Vec<String>>>) {
                         lit("Test GB (video game)")
                     ),
                 ]
+            } else if query.contains("pq:P2868") {
+                // Its remake, on GOG.
+                vec![format!(
+                    r#"{{"g":{},"r":{},"rLabel":{},"how":{},"gog":{},"roles":{},"date":{}}}"#,
+                    uri("Q100"),
+                    uri("Q150"),
+                    lit("Test GB Remake"),
+                    lit("based"),
+                    lit("game/test_gb_remake"),
+                    lit("http://www.wikidata.org/entity/Q4393107"),
+                    lit("2020-01-01T00:00:00Z")
+                )]
             } else if query.contains("wdt:P154") {
                 vec![format!(
                     r#"{{"e":{},"logo":{}}}"#,
@@ -275,6 +294,32 @@ fn matches_fills_and_lists_the_series() {
     assert!(!d.series[0].in_library);
     let moby = d.links.iter().find(|l| l.label == "MobyGames").unwrap();
     assert!(moby.direct && moby.url == "https://www.mobygames.com/game/4242/");
+    // On Steam itself, on GOG as a remake.
+    let stores: Vec<(&str, &str, &str)> = d
+        .stores
+        .iter()
+        .map(|l| (l.store.as_str(), l.kind.as_str(), l.url.as_str()))
+        .collect();
+    assert_eq!(
+        stores,
+        [
+            ("steam", "original", "https://store.steampowered.com/app/12345/"),
+            ("gog", "remake", "https://www.gog.com/en/game/test_gb_remake"),
+        ]
+    );
+    let row = v.rows.iter().find(|r| r.title == "Test GB").unwrap();
+    let badges: Vec<(&str, &[String])> = row
+        .stores
+        .iter()
+        .map(|b| (b.store.as_str(), &b.kinds[..]))
+        .collect();
+    assert_eq!(
+        badges,
+        [
+            ("steam", &["original".to_owned()][..]),
+            ("gog", &["remake".to_owned()][..])
+        ]
+    );
     let wiki = d.links.iter().find(|l| l.label == "Wikipedia").unwrap();
     assert_eq!(wiki.url, "https://en.wikipedia.org/wiki/Test_GB_(video_game)");
 

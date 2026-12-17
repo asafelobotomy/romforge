@@ -3,9 +3,13 @@
 //! pointed is set at its start (`launch/owned/saves.rs`); the saves it made
 //! before, in the places it used until now, come in with [`gather`]; the
 //! saves that must stay elsewhere get copies with [`backup`]; [`index`] lists
-//! what is in `Saves/` and which game each belongs to.
+//! what is in `Saves/` and which game each belongs to; [`console`] reads
+//! them as each console showed them, and [`edit`] copies, deletes, exports
+//! and imports them there.
 
 pub mod backup;
+pub mod console;
+pub mod edit;
 pub mod gather;
 pub mod index;
 pub mod page;

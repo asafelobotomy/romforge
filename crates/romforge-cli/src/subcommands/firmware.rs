@@ -20,7 +20,7 @@ pub enum FirmwareCommand {
         #[arg(long)]
         all: bool,
     },
-    /// Put BIOS files from folders, files, zips or 7z where each emulator
+    /// Put BIOS files from folders, files, zips, 7z or RARs where each emulator
     /// finds them, matched by contents (shows the plan unless --apply)
     Import {
         #[arg(required = true)]

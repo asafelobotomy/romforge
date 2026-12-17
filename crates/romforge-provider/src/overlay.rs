@@ -26,7 +26,7 @@ pub const BACKEND_ENV: &str = "ROMFORGE_OVERLAY_BACKEND";
 /// How long the app gets to quit once its pipe is closed.
 const QUIT_WITHIN: Duration = Duration::from_secs(3);
 
-fn is_program(p: &Path) -> bool {
+pub fn is_program(p: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     p.metadata()
         .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)

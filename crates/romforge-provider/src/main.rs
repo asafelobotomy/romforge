@@ -25,20 +25,29 @@ fn idle() -> Duration {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
+    let mut app = None;
     match std::env::args().nth(1).as_deref() {
+        // The AppImage's service file names the AppImage, which isn't on
+        // `PATH`, for the radial menu (romforge_core::uq::user_provider).
+        Some(a) if a.starts_with("--app=") => app = Some(std::path::PathBuf::from(&a["--app=".len()..])),
         Some("--version" | "-V") => {
             println!("romforge-provider {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
         Some("--help" | "-h") => {
-            println!("Usage: romforge-provider [--version]\n");
+            println!("Usage: romforge-provider [--version | --app=ROMFORGE_APP]\n");
             println!("Serves romforge's games to uQ's launcher on the session bus.");
             println!("The bus starts it when the launcher opens; it exits when idle.");
             return ExitCode::SUCCESS;
         }
         _ => {}
     }
-    let games = Arc::new(Games::new(romforge_core::db_path()));
+    let mut games = Games::new(romforge_core::db_path());
+    // Gone since (an AppImage moved and not started again): look as usual.
+    if let Some(app) = app.filter(|a| romforge_provider::overlay::is_program(a)) {
+        games = games.with_app(Some(app));
+    }
+    let games = Arc::new(games);
     let touched = Arc::new(Notify::new());
     let provider = Provider {
         games: games.clone(),

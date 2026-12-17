@@ -12,6 +12,7 @@ pub mod games;
 pub mod notify;
 pub mod overlay;
 pub mod provider;
+pub mod scope;
 
 pub use games::Games;
 pub use provider::{BUS_NAME, INTERFACE, PATH, Provider};

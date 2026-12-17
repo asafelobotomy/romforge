@@ -35,6 +35,7 @@ pub use plays::*;
 mod sandbox;
 mod session;
 pub use session::*;
+mod merged;
 mod refuse;
 mod start;
 use start::*;

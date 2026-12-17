@@ -182,7 +182,9 @@ for romforge runs them.
   each wanted member handed over through a small channel (`rar.rs`); a
   solid archive's other members are decoded and dropped. A volume set
   (`Game.part1.rar`, or `Game.rar` with `.r00`) is read from its first
-  volume, the others passed over. An encrypted RAR, or a member the
+  volume, the others passed over; it is stamped by every volume (sizes
+  added, the latest time: `Stamp::of_set`), so a change to any of them
+  reads the set again on the next scan. An encrypted RAR, or a member the
   reader can't decode, is that file's error with the reason; a member
   that fails its checksum is an error, never a short member. Patches,
   ScummVM games and Cleanup's sources can be in a RAR too. Play on a
@@ -298,9 +300,11 @@ what the ones before it left; `enrich::fields` keeps the order):
    request at a time, which romforge keeps to. For GameCube, Wii, Wii U,
    DS and 3DS games, [GameTDB](https://www.gametdb.com), by the ID in the game's
    header: covers larger than libretro's, the whole cover, the 3D box and
-   the disc or cartridge label (3DS: no 3D box; Wii U: only from a WUA or
-   title folder, whose `meta.xml` gives the maker code GameTDB names files
-   by). Both are free, without a key, and come
+   the disc or cartridge label (3DS: no 3D box; Wii U: GameTDB names files by game code and
+   maker, `ARPE01`, which a WUA's or title folder's `meta.xml` gives; for a
+   disc, whose header has no maker, or a game with no header read, the
+   title's one ID in libretro's Wii U serial list, when it agrees with the
+   header's code). Both are free, without a key, and come
    before libretro's thumbnails.
 3. With keys, ScreenScraper (by the ROM's hashes), then SteamGridDB and
    IGDB (by title). Each answer has 90 seconds and 32 MB at most. A source
@@ -671,6 +675,48 @@ emulator wrote beside it when there is one). A game's Details shows a
 **Saves** line ("1 save, 2 states, last 3 days ago") that opens its card.
 Copies in `backup/` aren't listed.
 
+Four systems also have their console's own view, the tab's **Console
+view** (the cards of games are **By game**), drawn from the save files
+themselves (titles, icons and banners are your data; the frame is
+romforge's, never the console maker's art):
+
+- **PlayStation:** every memory card in `Saves/PlayStation/` (raw
+  128 KiB `.mcd`, `.mcr`, `.srm`; DexDrive `.gme` and VGS `.vgs`/`.mem`
+  read-only), as the Memory Card screen's 15 blocks in a 3 × 5 grid, each
+  save's icon animated (1 to 3 frames, 16 colours) and its Shift-JIS
+  title (`saves/console/ps1.rs`, our own parser, not `psxmem`).
+- **GameCube:** each region folder of GCIs (`Saves/GameCube/USA/`) and
+  each raw card (`MemoryCardA.USA.raw`, read-only): banner, animated
+  icon, the two-line comment, blocks (`saves/console/gc.rs`, `gc/raw.rs`;
+  RGB5A3 and CI8 in `pixels.rs`).
+- **PSP and PS3:** the XMB's Saved Data list from each folder's
+  `PARAM.SFO` and `ICON0.PNG` (`saves/console/sfo.rs`); PSP's are
+  `Saves/PSP/`, PS3's are RPCS3's `savedata/` (read-only here).
+- **Wii:** Data Management's banners, from `banner.bin` in Dolphin's NAND
+  (`saves/console/wii.rs`; read-only here).
+
+A save is linked to its game only by its serial or game code, when one
+DAT title on the system has it (rule 8). There, **Copy to** another card
+(GCI folder), **Delete…**, **Export…** (`.mcs`, `.gci`, a zip of the
+folder), **Import into…** (`.mcs` onto a PS1 card, `.gci` into a folder)
+and **Undo** (`saves/edit.rs`): a plan first; only cards and folders in
+`Saves/` change, never while an emulator of the system runs; a PS1
+delete marks the save's blocks deleted, as the BIOS does; a card is
+written beside itself, read back and compared before it replaces the
+old one, which goes to the trash with anything deleted; each change is
+journaled (`save_edits`) for undo. A PS1 copy is refused, as the BIOS
+refuses it, when a save of the same name is on the target card; a GCI
+when the folder has the same game's save of that name.
+
+```bash
+romforge-cli saves cards PlayStation
+romforge-cli saves copy PlayStation ~/RomForge/Saves/PlayStation/a.mcd 0 ~/RomForge/Saves/PlayStation/b.mcd   # the plan; --apply
+romforge-cli saves delete GameCube ~/RomForge/Saves/GameCube/USA 01-GALE-SuperSmashBros.gci --apply
+romforge-cli saves export ~/RomForge/Saves/PlayStation/a.mcd 0 ~/ff7.mcs
+romforge-cli saves import PlayStation ~/ff7.mcs ~/RomForge/Saves/PlayStation/b.mcd --apply
+romforge-cli saves undo-edit PlayStation
+```
+
 ```bash
 romforge-cli home create ~        # creates ~/RomForge; an existing library moves in
 romforge-cli home show
@@ -771,8 +817,14 @@ list (MIT; only the list is fetched, never a BIOS file), against what is in
 for the others. A file is *accepted* when its size and SHA1 or MD5 are
 ones the emulator's code accepts; that says the emulator takes it, not
 that it is a verified dump. A file the emulator's profile lists with no
-hash borrows the hashes other profiles give a file of its name for the
-same system: a dump matching one is *accepted*, any other only *present*.
+hash borrows the hashes other profiles give a file of its name (or an
+alias of either) for the same system: a dump matching one is *accepted*,
+any other only *present*. With a size, it also borrows, for a dump of its
+own name only, the hashes other profiles give files of another name at
+that size for the same system (melonDS's `bios7.bin`, which DeSmuME knows
+as `biosnds7.rom`), except files some profile lists beside it as another
+file (a GBA BIOS, where an emulator loads both) and, for a regional file,
+those of other regions (`firmware/known.rs`, `FileReq::accepts_named`).
 A file a profile lists more than once (one entry per accepted version) is
 one line. Each system is a card with its platform icon: how many BIOS
 files its emulators load and in how many places, how many of those places
@@ -780,8 +832,8 @@ hold a file now, how many an import plan on screen would fill with a file
 matched by its hash, and how many emulators are ready. A card opens a
 dialog of every file: where it is now (at its place, or where the plan has
 it), where it goes, and how it matched (hash, or name only; `biosCards.js`).
-Drop folders, files, zips or 7z on the page (or `firmware
-import`): each file is matched by its contents and copied where every
+Drop folders, files, zips, 7z or RARs on the page (or `firmware
+import`; a RAR volume set is read from its first volume): each file is matched by its contents and copied where every
 emulator that wants it looks (where two dropped files are accepted at one
 place, the one of that place's name goes there); a file whose name fits but whose hash isn't
 known is placed only when you tick it (`--also NAME`; the page's **Select all**, overall
@@ -1022,7 +1074,11 @@ systems" names (`settings --arcade-first "MAME 2003-Plus"`, key
 2003-Plus, FBNeo): its rows are planned in that order, and once one has
 taken the set's own zip the other's row is covered by it
 (`cleanup/plan/arcade.rs`). Picking the other row in Import puts it there
-instead. Box art comes from libretro's MAME and FBNeo thumbnails, by
+instead. Play starts a set by its name: MAME with `-rompath` and the set,
+a RetroArch core with the set's zip. A clone in a merged set has no zip of
+its own, so the core is given `<set>.zip` beside its parent's, a file that
+need not exist: the MAME and FBNeo cores take the set's name from the path
+and find its ROMs in the parent's zip (`launch/merged.rs`). Box art comes from libretro's MAME and FBNeo thumbnails, by
 description; genre, year, players, manufacturer and the history from the
 Arcade Database at Enrich (see "Metadata and art").
 
@@ -1384,7 +1440,28 @@ Refresh (`Library::auto_identify_after_scan`); the count is the report's
 country, director, composer, the series in order, age ratings (PEGI, ESRB,
 CERO, USK), release dates by region, the original title, and IDs that make
 the Links tab point at each game's own MobyGames, RetroAchievements,
-Wikipedia, IGDB and HowLongToBeat page. The overview comes from the
+Wikipedia, IGDB and HowLongToBeat page.
+
+**Steam and GOG badges.** A game that can be bought on PC today gets a
+Steam or GOG badge in the list (beside its name; in the picture views, a
+corner of its picture), and Details shows each store page under its
+name and in the Links tab. The game itself counts when its Wikidata item
+has a Steam application ID (P1733) or GOG application ID (P2725): a PC
+port is the same item. So do its remakes, remasters and editions, items
+of their own that Enrich finds per 40 games
+(`wikidata/stores.rs`): those "based on" it (P144), whose statement's
+"subject has role" (P2868) says remake (Q4393107) or remaster
+(Q65963104); its "derivative works" (P4969) and "editions" (P629); and
+items that only "follow" it (P155/P156) when their title says remaster,
+remake, HD or edition (sequels follow too). One linked by the first three
+with no role or telling title is a "new version" (Oddworld: New 'n'
+Tasty!). They are kept as one `pc_releases` field (JSON); an ID the
+game's own item shares with one of them (Day of the Tentacle carries its
+Remastered's) is shown as that one's. A badge's tooltip says which:
+"Steam: the original, remake". Run Enrich again to badge games enriched
+before.
+
+The overview comes from the
 summary of the game's Wikipedia article, the one Wikidata links (never a
 title search), in Settings' "Descriptions in" language when that Wikipedia
 has it, else English; Details credits it ("from Wikipedia (CC BY-SA
@@ -1838,6 +1915,29 @@ characters or more.
   match get no rows; an id that isn't `g:`/`m:`/`f:`, is over 512 bytes,
   holds a control character or isn't an offered row is `InvalidArgs`, as
   is any other action. Nothing from the bus reaches a shell or a path.
+- Scope: the bus started the provider, so a game it starts would run in
+  the bus's cgroup (`dbus.service`). Right after the start it asks
+  systemd's user manager, on the same bus, for a scope of the game's own
+  (`StartTransientUnit` with its pid, `scope.rs`; no `systemd-run`):
+  `app-romforge-<app id>-<pid>.scope` in `app.slice`, the app id the
+  emulator's Flatpak id, else its name (`romforge_core::uq::scope`), the
+  name uQ reads an app from. A failed call is ROMFORGE-008 on stderr and
+  the game plays on where it was.
+
+**Without a package (the AppImage).** Settings → uQ search (and
+`romforge-cli uq-search add`) writes the provider as the user's own files
+(`romforge_core::uq::user_provider`): a copy in
+`~/.local/share/romforge/provider/`, `uq/launcher/romforge.provider` and
+`dbus-1/services/org.romforge.Provider.service` under the data folder,
+both marked as romforge's, never next to a package's. The AppImage carries
+the provider as a kit, `$APPDIR/romforge-provider/` (`app.conf`): the
+binary and `lib/`, every library it loads with the loader, from the build,
+so the copy runs on a glibc older than Arch's after the AppImage is gone.
+The service file starts the copy as `lib/ld-linux-x86-64.so.2
+--library-path lib romforge-provider --app=$APPIMAGE`; the library path
+is the provider's only, not its games'. The app brings the copy up to date
+when it starts if the AppImage's provider changed or the AppImage moved.
+The AppImage workflow starts the copy that way on Ubuntu, through the bus.
 
 **Hotkeys and the radial menu for those games.** The chords' logic is the
 core's `hotkeys::Watcher` (`hotkeys/watch.rs`): fed the pad's events and the
@@ -1851,7 +1951,8 @@ provider as `romforge-app --overlay=EMULATOR` (`app/src-tauri/src/companion.rs`)
 no main window, no library, only the overlay window and the commands it may
 call. It is sent the ring's events as one JSON `HotkeyEvent` per line on its
 standard input and quits when that closes, which the provider does when the
-game ends. The app is found as `$ROMFORGE_APP`, else `romforge-app` or
+game ends. The app is found as `--app=PATH` (the AppImage's service file
+names the AppImage), else `$ROMFORGE_APP`, else `romforge-app` or
 `romforge` beside the provider, else on `PATH`; without it the game and its
 chords work and only the ring is missing (said on stderr). Where there is
 no layer-shell the ring is a small (600 px) window in the middle of the
@@ -2027,6 +2128,9 @@ its own Commons terms; many are trademarks), else from
 [Simple Icons](https://simpleicons.org)
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/); the marks
 are their owners' trademarks); all downloaded by the app, never shipped.
+The Steam and GOG badges (`app/src/StoreBadges.svelte`) are Simple
+Icons' marks too (CC0, release 16.41.0), trademarks of Valve and CD
+PROJEKT, shown only to say where a game is sold.
 romforge's own platform glyphs, for platforms with neither, are CC0. Arcade games' pictures, videos, facts and manuals:
 scraping using the [Arcade Database](https://adb.arcadeitalia.net) by
 motoschifo, with its history text © arcade-history.com; GameCube, Wii,

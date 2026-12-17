@@ -1,6 +1,6 @@
 <script>
   import { TextLayer } from "pdfjs-dist";
-  import { asTextContent, pageWords } from "./ocr.js";
+  import { asTextContent, pageWords, smooth } from "./ocr.js";
 
   // One page of a manual (milestone 26): the page drawn by pdf.js, its
   // text layer over it (invisible, selectable: what highlights and search
@@ -13,6 +13,7 @@
   let { doc, n, roomW, roomH, fit, zoom, marks = [], query = "", mode = "select", color = "yellow", rowId = null, ocrLang = null, onscan, onerror, onmark, onopen } = $props();
 
   const COLORS = ["yellow", "red", "green", "blue"];
+  const MAX_PIXELS = 2 ** 25;
   let frame = $state(null);
   let canvas = $state(null);
   let textBox = $state(null);
@@ -42,12 +43,16 @@
     const base = p.getViewport({ scale: 1 });
     const scale = (how === "width" ? w / base.width : Math.min(w / base.width, h / base.height)) * z;
     const view = p.getViewport({ scale });
+    // At the screen's density, but never past MAX_PIXELS (as pdf.js's own
+    // viewer): zoomed far in, the canvas is stretched a little instead of
+    // using hundreds of MB.
     const dpr = window.devicePixelRatio || 1;
-    const sharp = p.getViewport({ scale: scale * dpr });
+    const room = Math.sqrt(MAX_PIXELS / (view.width * view.height));
+    const sharp = p.getViewport({ scale: scale * Math.min(dpr, room) });
     canvas.width = Math.floor(sharp.width);
     canvas.height = Math.floor(sharp.height);
     size = { w: Math.floor(view.width), h: Math.floor(view.height) };
-    task = p.render({ canvas, viewport: sharp });
+    task = p.render({ canvasContext: smooth(canvas), viewport: sharp });
     try {
       await task.promise;
     } catch {
@@ -93,8 +98,13 @@
   $effect(() => markHits(query));
 
   // A rectangle on the screen as fractions of the page.
+  // Clipped to the page: a selection's boxes can reach a little past it,
+  // and the library refuses a mark outside its page.
   function frac(r, box) {
-    return [(r.left - box.left) / box.width, (r.top - box.top) / box.height, r.width / box.width, r.height / box.height];
+    const clip = (v) => Math.min(Math.max(v, 0), 1);
+    const [x0, y0] = [clip((r.left - box.left) / box.width), clip((r.top - box.top) / box.height)];
+    const [x1, y1] = [clip((r.right - box.left) / box.width), clip((r.bottom - box.top) / box.height)];
+    return [x0, y0, x1 - x0, y1 - y0];
   }
 
   function selected() {
@@ -105,7 +115,7 @@
     const range = sel.getRangeAt(0);
     if (!textBox.contains(range.commonAncestorContainer)) return;
     const box = frame.getBoundingClientRect();
-    const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1).map((r) => frac(r, box));
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1).map((r) => frac(r, box)).filter(([, , w, h]) => w > 0 && h > 0);
     const end = range.getBoundingClientRect();
     if (!rects.length || !sel.toString().trim()) return;
     open({ kind: "highlight", text: sel.toString(), rects, x: end.right - box.left, y: end.bottom - box.top });
@@ -119,7 +129,8 @@
 
   function down(e) {
     if (mode === "select" && e.button === 0) textBox?.classList.add("selecting");
-    if (mode !== "area" || e.button !== 0 || pending) return;
+    // A pin is clicked, not drawn over (the capture would take its click).
+    if (mode !== "area" || e.button !== 0 || pending || e.target.closest(".pin")) return;
     const b = frame.getBoundingClientRect();
     drag = { x0: e.clientX - b.left, y0: e.clientY - b.top, x1: e.clientX - b.left, y1: e.clientY - b.top };
     frame.setPointerCapture(e.pointerId);
@@ -148,8 +159,27 @@
     window.getSelection()?.removeAllRanges();
   }
 
+  // The note box takes the keys as soon as it shows: Escape cancels, Ctrl
+  // or ⌘ + Enter saves.
+  // The box is brought into view first: a note at the foot of a page fitted
+  // to the width would otherwise open below the view.
+  function focus(el) {
+    el.closest(".pop")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    el.focus({ preventScroll: true });
+  }
+  function popKeys(e) {
+    e.stopPropagation();
+    if (e.key === "Escape") cancel();
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !(pending.kind === "area" && !note.trim())) save();
+    else return;
+    e.preventDefault();
+  }
+
   const pct = (v) => `${(v * 100).toFixed(3)}%`;
 </script>
+
+<!-- A drag that selected text and ended off the page still ends selecting. -->
+<svelte:window onpointerup={() => textBox?.classList.remove("selecting")} />
 
 <div
   class="frame"
@@ -170,6 +200,11 @@
         <div class="mark {m.kind} {m.color}" style:left={pct(x)} style:top={pct(y)} style:width={pct(w)} style:height={pct(h)}></div>
       {/each}
     {/each}
+    {#if pending}
+      {#each pending.rects as [x, y, w, h]}
+        <div class="mark {pending.kind} {pick}" style:left={pct(x)} style:top={pct(y)} style:width={pct(w)} style:height={pct(h)}></div>
+      {/each}
+    {/if}
   </div>
   <div class="textLayer" bind:this={textBox}></div>
   {#if reading}<span class="reading">Reading the scan…</span>{/if}
@@ -181,11 +216,11 @@
     <div class="drag" style:left="{Math.min(drag.x0, drag.x1)}px" style:top="{Math.min(drag.y0, drag.y1)}px" style:width="{Math.abs(drag.x1 - drag.x0)}px" style:height="{Math.abs(drag.y1 - drag.y0)}px"></div>
   {/if}
   {#if pending}
-    <div class="pop" style:left="{Math.min(pending.x, size.w - 250)}px" style:top="{Math.min(pending.y + 6, size.h - 150)}px" role="dialog" aria-label="Save a mark" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onmouseup={(e) => e.stopPropagation()}>
+    <div class="pop" style:left="{Math.max(0, Math.min(pending.x, size.w - 250))}px" style:top="{Math.max(0, Math.min(pending.y + 6, size.h - 150))}px" role="dialog" aria-label="Save a mark" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onmouseup={(e) => e.stopPropagation()} onkeydown={popKeys}>
       <div class="dots">
-        {#each COLORS as c}<button class="dot {c}" class:on={pick === c} aria-label={c} onclick={() => (pick = c)}></button>{/each}
+        {#each COLORS as c}<button class="dot {c}" class:on={pick === c} aria-label={c} aria-pressed={pick === c} title={c[0].toUpperCase() + c.slice(1)} onclick={() => (pick = c)}></button>{/each}
       </div>
-      <textarea bind:value={note} rows="2" placeholder={pending.kind === "area" ? "Your note on this part of the page" : "A note (optional)"}></textarea>
+      <textarea use:focus bind:value={note} rows="2" aria-label="Note" placeholder={pending.kind === "area" ? "Your note on this part of the page" : "A note (optional)"}></textarea>
       <div class="acts">
         <button onclick={cancel}>Cancel</button>
         <button class="primary" onclick={save} disabled={pending.kind === "area" && !note.trim()}>{pending.kind === "area" ? "Save note" : "Highlight"}</button>
@@ -230,10 +265,12 @@
      own rules, the part romforge needs). */
   .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; z-index: 2; transform-origin: 0 0; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
   .textLayer :global(span), .textLayer :global(br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; user-select: text; }
-  .textLayer > :global(:not(.markedContent)), .textLayer :global(.markedContent span:not(.markedContent)) { --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+  .textLayer > :global(:not(.markedContent)), .textLayer :global(.markedContent span:not(.markedContent)) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
   .textLayer :global(.markedContent) { display: contents; }
   .textLayer :global(span.hit) { background: #3b5ab055; border-radius: var(--radius-tiny); }
   .textLayer :global(::selection) { background: #3b5ab055; color: transparent; }
-  .textLayer :global(.endOfContent) { display: block; position: absolute; inset: 100% 0 0; user-select: none; cursor: default; }
+  /* Under the text (pdf.js's z-index 0 against the spans' 1): while
+     selecting it covers the page, and a drag must still start on the text. */
+  .textLayer :global(.endOfContent) { display: block; position: absolute; inset: 100% 0 0; z-index: 0; user-select: none; cursor: default; }
   .textLayer:global(.selecting) :global(.endOfContent) { top: 0; }
 </style>

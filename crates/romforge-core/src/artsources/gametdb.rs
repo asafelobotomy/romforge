@@ -184,4 +184,28 @@ mod tests {
         assert_eq!(f.art[0].url, "https://art.gametdb.com/wiiu/coverHQ/US/ARPE01.jpg");
         assert!(lookup(&Bases::default(), &wiiu("ARPE")).unwrap().art.is_empty());
     }
+
+    /// A Wii U game with no header read (or a disc's, without the maker)
+    /// takes its whole ID from the serial list, when the list has one.
+    #[test]
+    fn wii_u_ids_come_from_the_serial_list() {
+        let conn = crate::db::open_in_memory().unwrap();
+        let wiiu = crate::systems::by_key("Wii U").unwrap();
+        for (title, serial) in [
+            ("Mario Kart 8 (USA)", "AMKE01"),
+            ("Two (Europe)", "ATWP01"),
+            ("Two (Europe)", "ATWP52"),
+        ] {
+            conn.execute(
+                "INSERT INTO serials (system_id, title, serial, key, source) VALUES (?1, ?2, ?3, ?3, 'libretro-dat')",
+                rusqlite::params![wiiu.id, title, serial],
+            )
+            .unwrap();
+        }
+        let id = |t: &str| crate::artsources::serial_for(&conn, wiiu.id, t, &["wiiu"]).unwrap();
+        let mk8 = id("Mario Kart 8 (USA)").unwrap();
+        assert_eq!((mk8.kind, mk8.serial.as_deref()), ("wiiu", Some("AMKE01")));
+        assert!(id("Two (Europe)").is_none(), "two makers: no guess");
+        assert!(id("Other (USA)").is_none());
+    }
 }

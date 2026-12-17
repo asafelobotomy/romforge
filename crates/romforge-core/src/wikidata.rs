@@ -14,8 +14,9 @@
 //!
 //! For matched games: developer, publisher, country of origin, director,
 //! composer, designer, genre, game modes, the series and its ordinal, IDs
-//! for MobyGames, IGDB, HowLongToBeat and RetroAchievements, and the English
-//! Wikipedia article. Then every member of those series, in order, for the
+//! for MobyGames, IGDB, HowLongToBeat, RetroAchievements, Steam and GOG,
+//! the remakes, remasters and editions on Steam or GOG ([`stores`]), and
+//! the English Wikipedia article. Then every member of those series, in order, for the
 //! Series tab.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -29,6 +30,7 @@ mod images;
 mod matching;
 mod run;
 mod series;
+mod stores;
 mod wikipedia;
 pub use wikipedia::{LICENCE, WIKIPEDIA, descriptions};
 #[cfg(test)]
@@ -39,6 +41,7 @@ pub use images::*;
 pub use matching::*;
 pub use run::*;
 use series::*;
+pub use stores::*;
 
 pub const ENDPOINT: &str = "https://query.wikidata.org/sparql";
 
@@ -101,6 +104,8 @@ pub const ID_FIELDS: &[(&str, &str)] = &[
     ("P5794", "igdb_slug"),
     ("P2816", "hltb_id"),
     ("P11393", "retroachievements_id"),
+    (STEAM_PROP, "steam_appid"),
+    (GOG_PROP, "gog_id"),
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]

@@ -36,6 +36,7 @@ pub(crate) fn bare_row(id: String, system_id: Option<i64>, title: &str, status: 
         pictures: BTreeMap::new(),
         box_aspect: 72,
         box_size: [0; 3],
+        stores: Vec::new(),
         packed: false,
         likely_system: None,
         unmatched: false,

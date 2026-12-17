@@ -92,25 +92,53 @@ fn systems<'a>(p: &'a Profile, f: &'a FileReq) -> Vec<&'a str> {
     }
 }
 
+/// A file's names, lower case: its own and its aliases.
+fn names(f: &FileReq) -> impl Iterator<Item = String> + '_ {
+    std::iter::once(&f.name)
+        .chain(&f.aliases)
+        .map(|n| n.to_ascii_lowercase())
+}
+
+type Hashes = (Option<u64>, Vec<String>, Vec<String>);
+
 /// Give each file without a hash the hashes other profiles list for its
-/// name on one of its systems, where the sizes agree.
+/// name (or an alias of either) on one of its systems, where the sizes
+/// agree; then [`alike`].
 fn share(profiles: &mut [Profile]) {
-    type Hashes = (Option<u64>, Vec<String>, Vec<String>);
     let mut known: HashMap<(String, String), Vec<Hashes>> = HashMap::new();
     for p in profiles.iter() {
         for f in p.files.iter().filter(|f| hashed(f) && !f.archive) {
             for sys in systems(p, f) {
-                known
-                    .entry((sys.to_owned(), f.name.to_ascii_lowercase()))
-                    .or_default()
-                    .push((f.size, f.sha1.clone(), f.md5.clone()));
+                for n in names(f) {
+                    known.entry((sys.to_owned(), n)).or_default().push((
+                        f.size,
+                        f.sha1.clone(),
+                        f.md5.clone(),
+                    ));
+                }
             }
         }
+    }
+    let others = Others::new(profiles);
+    let mut alike_of = Vec::new();
+    for (pi, p) in profiles.iter().enumerate() {
+        for (fi, f) in p
+            .files
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| !hashed(f) && !f.archive)
+        {
+            alike_of.push((pi, fi, others.alike(p, f)));
+        }
+    }
+    for (pi, fi, (sha1, md5)) in alike_of {
+        let f = &mut profiles[pi].files[fi];
+        add(&mut f.alike_sha1, &sha1);
+        add(&mut f.alike_md5, &md5);
     }
     for p in profiles.iter_mut() {
         let ids: Vec<String> = p.systems.clone();
         for f in p.files.iter_mut().filter(|f| !hashed(f) && !f.archive) {
-            let name = f.name.to_ascii_lowercase();
             let sys: Vec<&str> = match &f.system {
                 Some(s) => vec![s.as_str()],
                 None => ids.iter().map(String::as_str).collect(),
@@ -118,19 +146,89 @@ fn share(profiles: &mut [Profile]) {
             let mut sha1 = Vec::new();
             let mut md5 = Vec::new();
             for s in sys {
-                let Some(list) = known.get(&(s.to_owned(), name.clone())) else {
-                    continue;
-                };
-                for (size, s1, m5) in list {
-                    if f.size.is_none() || size.is_none() || f.size == *size {
-                        add(&mut sha1, s1);
-                        add(&mut md5, m5);
+                for n in names(f).collect::<Vec<_>>() {
+                    for (size, s1, m5) in known.get(&(s.to_owned(), n)).into_iter().flatten() {
+                        if f.size.is_none() || size.is_none() || f.size == *size {
+                            add(&mut sha1, s1);
+                            add(&mut md5, m5);
+                        }
                     }
                 }
             }
             add(&mut f.known_sha1, &sha1);
             add(&mut f.known_md5, &md5);
         }
+    }
+}
+
+/// What RetroBIOS knows of each system's hashed files by size, and which
+/// names some profile lists as two different files.
+struct Others<'a> {
+    /// (system, size) → hashed files of that size.
+    by_size: HashMap<(&'a str, u64), Vec<&'a FileReq>>,
+    /// (system, name) → (profile, file) listing it.
+    listed: HashMap<(&'a str, String), Vec<(usize, usize)>>,
+}
+
+impl<'a> Others<'a> {
+    fn new(profiles: &'a [Profile]) -> Others<'a> {
+        let mut by_size: HashMap<(&str, u64), Vec<&FileReq>> = HashMap::new();
+        let mut listed: HashMap<(&str, String), Vec<(usize, usize)>> = HashMap::new();
+        for (pi, p) in profiles.iter().enumerate() {
+            for (fi, f) in p.files.iter().enumerate().filter(|(_, f)| !f.archive) {
+                for sys in systems(p, f) {
+                    if let (true, Some(size)) = (hashed(f), f.size) {
+                        by_size.entry((sys, size)).or_default().push(f);
+                    }
+                    for n in names(f) {
+                        listed.entry((sys, n)).or_default().push((pi, fi));
+                    }
+                }
+            }
+        }
+        Others { by_size, listed }
+    }
+
+    /// Whether one profile lists `a` and `b` on `sys` as two files.
+    fn apart(&self, sys: &str, a: &str, b: &str) -> bool {
+        let (Some(la), Some(lb)) = (
+            self.listed.get(&(sys, a.to_owned())),
+            self.listed.get(&(sys, b.to_owned())),
+        ) else {
+            return false;
+        };
+        la.iter().any(|(p, i)| lb.iter().any(|(q, j)| p == q && i != j))
+    }
+
+    /// The hashes `f` (sized, no hash) borrows from files of other names on
+    /// its systems at its size: none one profile lists beside it as another
+    /// file, and, for a regional file, only those of one of its regions.
+    fn alike(&self, p: &'a Profile, f: &'a FileReq) -> (Vec<String>, Vec<String>) {
+        let (mut sha1, mut md5) = (Vec::new(), Vec::new());
+        let Some(size) = f.size else {
+            return (sha1, md5);
+        };
+        let own: Vec<String> = names(f).collect();
+        let regional = |o: &FileReq| {
+            f.regions.is_empty()
+                || o.regions
+                    .iter()
+                    .any(|r| f.regions.iter().any(|g| g.eq_ignore_ascii_case(r)))
+        };
+        for sys in systems(p, f) {
+            for o in self.by_size.get(&(sys, size)).into_iter().flatten() {
+                let theirs: Vec<String> = names(o).collect();
+                if theirs.iter().any(|n| own.contains(n))
+                    || !regional(o)
+                    || theirs.iter().any(|n| own.iter().any(|m| self.apart(sys, m, n)))
+                {
+                    continue;
+                }
+                add(&mut sha1, &o.sha1);
+                add(&mut md5, &o.md5);
+            }
+        }
+        (sha1, md5)
     }
 }
 

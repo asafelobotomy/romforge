@@ -1,4 +1,5 @@
 <script>
+  import StoreBadges from "./StoreBadges.svelte";
   import { thumbSrc } from "./lib.js";
   import { listLabel } from "./listLabel.js";
   import { flagged, markOf } from "./labels.js";
@@ -127,6 +128,7 @@
                 {#if src}<img class="art" {src} alt="" loading="lazy" decoding="async" onload={loaded} onerror={broken} />{/if}
                 {#if logo}<img class="logo" src={logo} alt="" loading="lazy" onerror={broken} />{/if}
                 {#if flagged.has(r.status)}<span class="mark" aria-hidden="true">{markOf(r.status)}</span>{/if}
+                {#if r.stores?.length}<span class="onpc"><StoreBadges stores={r.stores} size={12} /></span>{/if}
               </button>
               {#if r.main && r.versions > 1}
                 <button class="more" onclick={() => toggle(r.group)} aria-expanded={isOpen(r.group)} title="{r.versions - 1} more: other regions, editions, translations, hacks and patches">
@@ -165,6 +167,7 @@
   /* A 3D render has its own shadow and see-through edges. */
   .box3d .pic { box-shadow: none; }
   .box3d .pic:hover { box-shadow: none; }
+  .onpc { z-index: 2; position: absolute; left: 4px; bottom: 4px; padding: 2px 4px; border-radius: var(--radius-tiny); background: #000b; --store-ink: #fff; line-height: 0; }
   .mark { z-index: 2; position: absolute; top: 4px; right: 4px; min-width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #000b; color: #fff; font-size: 0.7rem; line-height: 1.2rem; text-align: center; }
   .more { position: absolute; top: 4px; left: 4px; padding: 0 0.4rem; height: 1.25rem; border: none; border-radius: var(--radius-small); background: #000b; color: #fff; font-size: 0.72rem; z-index: 1; }
 
