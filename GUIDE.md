@@ -2189,9 +2189,23 @@ file lacks, one Qt still marks `\default=true`, or melonDS's `-1`):
 | melonDS | nothing (`-1`) | SDL joystick numbers of an Xbox layout (Steam's virtual pad); D-pad on hat 0 or the left stick |
 | PPSSPP, Flycast, mGBA, xemu, MAME, ScummVM | a gamepad already (SDL's) | nothing |
 | RetroArch | its autoconfig profiles (the Flatpak's and Steam's have Steam's virtual pad) | nothing |
-| Dolphin, RPCS3, Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | not yet: their bindings name the pad itself (its name or SDL's GUID) |
+| Dolphin, RPCS3, Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | on a Steam Deck, the Deck's controller (below); elsewhere nothing yet, as their bindings name the pad itself |
 
 Citra's last build has no `maptype`, so it isn't given one.
+
+On a Steam Deck (DMI vendor Valve, product Jupiter or Galileo) the five
+whose bindings name the pad get the Deck's controller as Steam Input
+presents it (`launch/controls/pads/deck.rs`): Dolphin's GameCube pad and
+Wii Remote with Nunchuk on `SDL/0/Steam Deck Controller`, RPCS3's evdev
+handler on `Microsoft X-Box 360 pad 0`, Cemu's `controller0.xml` (SDL
+`0_030079f6de280000ff11000001000000`), the yuzu line's `player_0_*` (SDL
+GUID `03000000de280000ff11000001000000`) and Ryujinx's Player1 (SDL3
+`0-00000003-28de-0000-ff11-000001000000`). These names, GUIDs and
+bindings are the ones EmuDeck ships for the Deck (its `configs/`). A
+device and its bindings are written together, only while the device is
+still the emulator's keyboard default; Cemu's file only when there is
+none, Ryujinx's Player1 only once Ryujinx has written its `Config.json`
+(its first start is still on the keyboard).
 
 **On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
 romforge looks; Flatpak emulators from Discover are found as Flatpaks.

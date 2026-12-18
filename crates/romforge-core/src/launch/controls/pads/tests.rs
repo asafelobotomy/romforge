@@ -26,7 +26,7 @@ fn pcsx2_and_duckstation_get_a_pad_where_they_have_none() {
     )
     .unwrap();
     let mut p = with_file(&ini, Format::Ini);
-    pad("pcsx2", &mut p);
+    pad("pcsx2", t.path(), &mut p);
     prepare(&p).unwrap();
     let text = std::fs::read_to_string(&ini).unwrap();
     assert!(text.contains("Cross = Keyboard/Return"), "{text}");
@@ -38,7 +38,7 @@ fn pcsx2_and_duckstation_get_a_pad_where_they_have_none() {
     assert_eq!(std::fs::read_to_string(&ini).unwrap(), text, "filled only once");
 
     let mut other = with_file(&ini, Format::Ini);
-    pad("dolphin", &mut other);
+    pad("dolphin", t.path(), &mut other);
     assert!(other.fill.is_empty());
 }
 
@@ -55,7 +55,7 @@ fn azahar_binds_any_pad_over_its_keyboard_defaults() {
     )
     .unwrap();
     let mut p = with_file(&qt, Format::QtIni);
-    pad("azahar", &mut p);
+    pad("azahar", t.path(), &mut p);
     prepare(&p).unwrap();
     let text = std::fs::read_to_string(&qt).unwrap();
     let line = |k: &str| {
@@ -71,7 +71,7 @@ fn azahar_binds_any_pad_over_its_keyboard_defaults() {
     assert!(!text.contains("engine:keyboard"), "{text}");
 
     let mut citra = with_file(&t.path().join("citra-emu/qt-config.ini"), Format::QtIni);
-    pad("citra", &mut citra);
+    pad("citra", t.path(), &mut citra);
     assert!(citra.fill.is_empty(), "Citra has no maptype:all");
 }
 
@@ -82,7 +82,7 @@ fn melonds_gets_an_xbox_layout_where_its_bindings_are_unset() {
     std::fs::create_dir_all(toml.parent().unwrap()).unwrap();
     std::fs::write(&toml, "[Instance0.Joystick]\nA = -1\nStart = 9\n").unwrap();
     let mut p = with_file(&toml, Format::Toml);
-    pad("melonds", &mut p);
+    pad("melonds", t.path(), &mut p);
     prepare(&p).unwrap();
     let text = std::fs::read_to_string(&toml).unwrap();
     assert!(text.contains("A = 1"), "{text}");

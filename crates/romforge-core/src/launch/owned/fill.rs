@@ -1,6 +1,7 @@
 //! Keys romforge sets only where the user hasn't: a key the file doesn't
 //! have, one Qt marks as still its default (`key\default=true`), or one
-//! whose value is the emulator's own "nothing" (melonDS's `-1`).
+//! whose value is the emulator's own "nothing" (melonDS's `-1`, a
+//! keyboard device).
 
 use super::formats::{self, Format};
 use super::{ConfigWrite, read_config};
@@ -12,6 +13,36 @@ use crate::Error;
 pub struct Fill {
     pub write: ConfigWrite,
     pub unset: Vec<String>,
+    /// Keys one by one (`None`), or all of them, the rest of the file
+    /// kept, when this key is unset: a device and its bindings go
+    /// together.
+    pub guard: Option<String>,
+    /// How the file is written.
+    pub how: How,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub enum How {
+    /// Into the file's keys ([`formats::merge`]).
+    Keys,
+    /// The whole file, the one key's value, when there is none yet.
+    Missing,
+    /// Ryujinx's `Config.json`: the first key's value (a JSON object) as
+    /// Player1's `input_config` entry where Player1 has none or the
+    /// keyboard's; nothing before Ryujinx has written the file.
+    RyujinxInput,
+}
+
+impl Fill {
+    /// Keys one by one into `write`'s file.
+    pub fn keys(write: ConfigWrite, unset: &[&str]) -> Fill {
+        Fill {
+            write,
+            unset: unset.iter().map(|u| (*u).to_owned()).collect(),
+            guard: None,
+            how: How::Keys,
+        }
+    }
 }
 
 /// The `[Section]key`s Qt marks as still their default.
@@ -34,6 +65,17 @@ fn qt_defaults(text: &str) -> Vec<String> {
 /// Write `f`'s keys that the file leaves unset.
 pub(super) fn apply(f: &Fill) -> Result<(), Error> {
     let w = &f.write;
+    match f.how {
+        How::Missing => {
+            let value = w.keys.first().map(|(_, v)| v.as_str()).unwrap_or_default();
+            if read_config(&w.path)?.trim().is_empty() && !value.is_empty() {
+                crate::atomic::write(&w.path, value.as_bytes())?;
+            }
+            return Ok(());
+        }
+        How::RyujinxInput => return super::fill_json::ryujinx(w),
+        How::Keys => {}
+    }
     let old = read_config(&w.path)?;
     let there = formats::read(w.format, &old);
     let defaults = if w.format == Format::QtIni {
@@ -47,7 +89,11 @@ pub(super) fn apply(f: &Fill) -> Result<(), Error> {
                 .iter()
                 .any(|(t, v)| t == k && !f.unset.iter().any(|u| u == v.trim_matches('"')))
     };
-    let keys: Vec<(String, String)> = w.keys.iter().filter(|(k, _)| !set(k)).cloned().collect();
+    let keys: Vec<(String, String)> = match &f.guard {
+        Some(g) if set(g) => Vec::new(),
+        Some(_) => w.keys.clone(),
+        None => w.keys.iter().filter(|(k, _)| !set(k)).cloned().collect(),
+    };
     if !keys.is_empty() {
         crate::atomic::write(&w.path, formats::merge(w.format, &old, &keys, &[])?.as_bytes())?;
     }
@@ -59,15 +105,15 @@ mod tests {
     use super::*;
 
     fn fill(path: &std::path::Path, format: Format, keys: &[(&str, &str)], unset: &[&str]) -> Fill {
-        Fill {
-            write: ConfigWrite {
+        Fill::keys(
+            ConfigWrite {
                 path: path.to_path_buf(),
                 format,
                 keys: keys.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect(),
                 remove: Vec::new(),
             },
-            unset: unset.iter().map(|u| (*u).into()).collect(),
-        }
+            unset,
+        )
     }
 
     #[test]

@@ -18,8 +18,9 @@
 //!   Steam Input's virtual pad on a Deck and most pads through Steam; the
 //!   D-pad is hat 0, or the left stick.
 //!
-//! Only what the user hasn't set is written ([`Fill`]). The guide button
-//! stays Steam's.
+//! Emulators whose bindings name the pad itself get the Steam Deck's
+//! controller on a Deck ([`deck`]). Only what the user hasn't set is
+//! written ([`Fill`]). The guide button stays Steam's.
 
 use crate::launch::owned::{ConfigWrite, Fill, Prepare};
 
@@ -98,7 +99,10 @@ const DS_JOYSTICK: &[(&str, u32)] = &[
 
 /// What `emulator` (its settings name) needs filled in for the first pad,
 /// added to `p` beside the settings file romforge writes for it.
-pub(in crate::launch) fn pad(emulator: &str, p: &mut Prepare) {
+pub(in crate::launch) fn pad(emulator: &str, dir: &std::path::Path, p: &mut Prepare) {
+    if deck::on_deck() {
+        deck::deck(emulator, dir, p);
+    }
     let file = |suffix: &str| {
         p.writes
             .iter()
@@ -141,16 +145,18 @@ pub(in crate::launch) fn pad(emulator: &str, p: &mut Prepare) {
         }
         _ => return,
     };
-    p.fill.push(Fill {
-        write: ConfigWrite {
+    p.fill.push(Fill::keys(
+        ConfigWrite {
             path,
             format,
             keys,
             remove: Vec::new(),
         },
-        unset: unset.iter().map(|u| (*u).to_owned()).collect(),
-    });
+        unset,
+    ));
 }
+
+mod deck;
 
 #[cfg(test)]
 mod tests;
