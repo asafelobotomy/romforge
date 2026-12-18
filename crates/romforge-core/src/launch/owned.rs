@@ -24,7 +24,8 @@ pub use formats::Format;
 pub(crate) use formats::{merge, read};
 mod azahar;
 pub(crate) mod files;
-mod fill;
+pub(crate) mod fill;
+mod fill_json;
 mod gamedata;
 pub mod move_in;
 pub(super) mod per_game;
@@ -165,7 +166,7 @@ pub(super) fn owned(
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
                     super::controls::bind(name, options.hotkeys, &mut p.writes);
-                    super::controls::pads::pad(name, &mut p);
+                    super::controls::pads::pad(name, &dir, &mut p);
                     let p = with_settings(with_cheevos(p, name, &dir, options), &dir, options);
                     (dir, p)
                 })
