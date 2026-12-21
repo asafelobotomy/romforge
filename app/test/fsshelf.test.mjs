@@ -55,6 +55,9 @@ test("the bookcase's favourites and lately played shelves, when asked for", () =
   assert.deepEqual(s.map((x) => x.key), ["fav", "recent", "p:SNES"]);
   assert.deepEqual(s[1].games.map((r) => r.title), ["SNES 3", "SNES 0"], "latest first");
   assert.deepEqual(bookcase(games, none, { favourites: true, recent: true }, "SNES", key).map((x) => x.key), ["p:SNES"], "empty ones left out");
+  const on = (platform) => bookcase(games, marks, { favourites: true, recent: true }, "x", key, platform).map((x) => x.key);
+  assert.deepEqual(on("*fav"), ["recent", "p:SNES"], "Favourites has no favourites shelf");
+  assert.deepEqual(on("*most"), ["fav", "p:SNES"], "Most played has no lately played shelf");
 });
 
 test("Start → Bookshelf changes a choice at once and stays on it", () => {

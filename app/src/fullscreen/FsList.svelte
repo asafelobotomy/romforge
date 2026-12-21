@@ -58,15 +58,17 @@
 </div>
 
 <style>
-  .list { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 2vw; min-height: 0; height: 100%; }
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: var(--row-h); align-content: start; min-width: 0; }
+  /* One row, as tall as the list: the box art never grows it (past the
+     help bar), nor a long title its column (under the art). */
+  .list { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); grid-template-rows: minmax(0, 1fr); gap: 2vw; min-height: 0; height: 100%; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: var(--row-h); align-content: start; min-width: 0; }
   .row { display: flex; align-items: center; gap: 1vw; width: 100%; height: 100%; padding: 0 1.2vw; border: 0; border-radius: calc(var(--fs-radius) * 0.6); background: none; color: var(--fs-text); font-family: var(--fs-title-font); font-size: calc(2.3vh * var(--fs-scale)); text-align: left; cursor: pointer; overflow: hidden; }
   .row span[data-fs-title] { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row.sel { background: var(--fs-accent); color: var(--fs-accent-text); }
   .row.focus { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
   .star { color: inherit; }
   .year { color: inherit; opacity: 0.7; font-size: 0.85em; }
-  .art { margin: 0; display: grid; place-items: center; min-height: 0; }
+  .art { margin: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; }
   .art img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); filter: drop-shadow(0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
   .art img.icon { max-width: 40%; filter: none; }
   .placeholder { display: grid; place-items: center; width: 70%; aspect-ratio: var(--fs-card-ratio); padding: 2vh; border-radius: var(--fs-radius); background: var(--fs-panel); border: 1px solid var(--fs-line); font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; text-align: center; }

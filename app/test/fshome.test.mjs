@@ -34,6 +34,9 @@ test("shelves: lately played, favourites, then all, empty rows left out", () => 
   assert.deepEqual(s[0].games.map((r) => r.title), ["Metroid", "Zelda"], "latest first");
   assert.deepEqual(s[1].games.map((r) => r.title), ["Mario"]);
   assert.equal(s[2].games.length, 3);
+  const keys = (k) => shelvesFor(all, m, "x", k).map((x) => x.key);
+  assert.deepEqual(keys("*fav"), ["recent", "all"], "Favourites doesn't repeat itself");
+  assert.deepEqual(keys("*recent"), ["fav", "all"], "nor Recently played");
 });
 
 test("titles sort numbers by value, as the desktop's list does", () => {

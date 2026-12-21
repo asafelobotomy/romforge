@@ -2014,14 +2014,21 @@ or 8 MB in all, variables not named `--fs-…`.
 - **Favourites, Recently played, Most played:** X (or F) toggles a game's
   favourite; play time comes from the games romforge started (runs over
   10 s). These are kept per game in the library (`user_games`), apart from
-  what Enrich gathers, so a refresh never touches them.
+  what Enrich gathers, so a refresh never touches them. A game
+  unfavourited while Favourites is shown stays there (☆) until another
+  platform is picked, so neither the focus nor the platform jumps away.
+  Shelves and the bookshelf leave out the row that would repeat the
+  platform picked (no Favourites row on Favourites, no Recently played
+  row on Recently or Most played).
 - **Search:** Start → Search, or `/` on a keyboard. The d-pad moves over
   the on-screen keys, A types, Y a space, B deletes (and leaves when the
   line is empty), Start (or down off the last row) goes to the results.
   Every word must be in a title; titles starting with what you typed come
   first. On a keyboard the letters type, Backspace deletes, Enter or Tab
   goes to the results, and Escape goes from the results back to typing,
-  else out of the search.
+  else out of the search. The results are two columns: left and right
+  along them, up and down a row (up off the first row back to the keys).
+  B on a result's page goes back to the search, as it was.
 - **uQ's on-screen keyboard** (`romforge_core::uq::osk`): on
   [uQ](https://github.com/asafelobotomy/uq) with its controller service
   (`uqpad`), the search opens uQ's keyboard instead of its own when uQ
@@ -2043,7 +2050,8 @@ or 8 MB in all, variables not named `--fs-…`.
   quit first, as the desktop's Stop does.
 - **Mouse and touch:** everything is also a click: the help bar's buttons
   do what they name, and a click beside a menu closes it. The shoulders
-  jump five items in a long menu.
+  jump five items in a long menu; Start closes a menu as B does. The help
+  bar stays readable over a menu and a box taken off the shelf.
 - **Attract mode and screensaver** (Settings → Display; off by default):
   after 3, 5 or 10 minutes untouched, games are shown in turn with their
   fanart or box art (typing a search counts as use); 10 or 30 minutes

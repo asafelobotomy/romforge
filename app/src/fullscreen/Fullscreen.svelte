@@ -16,15 +16,14 @@
   import { theme, loadThemes, pickTheme, followTheme } from "./theme.svelte.js";
   import { SHOWN } from "./fsdetails.js";
   import { knowFsInfo } from "./fsinfo.js";
-  import { helpBar } from "./fshelp.js";
   import FsGame from "./FsGame.svelte";
   import FsMenu from "./FsMenu.svelte";
   import FsHelp from "./FsHelp.svelte";
   import FsSearch from "./FsSearch.svelte";
   import FsAttract from "./FsAttract.svelte";
   import FsPlaying from "./FsPlaying.svelte";
-  import { idle, poke, setIdle, pauseIdle } from "./attract.svelte.js";
-  import { music, startMusic, stopMusic, nextTrack, toggleMusic, setVolume, pauseMusic } from "./music.svelte.js";
+  import { idle, poke, followIdle } from "./attract.svelte.js";
+  import { music, nextTrack, toggleMusic, setVolume } from "./music.svelte.js";
   import { gameKey, gamesFor, shelvesFor, virtualPlatforms } from "./fshome.js";
   import { bookcase, SHELF } from "./fsshelf.js";
   import { marks, loadMarks, isFavourite, toggleFavourite } from "./marks.svelte.js";
@@ -65,12 +64,21 @@
     return () => off.then((f) => f());
   });
   let all = $derived(lib.rows.filter((r) => isGame(r) && r.system));
-  let platforms = $derived([...virtualPlatforms(all, marks), ...lib.platforms.filter((p) => p.system && p.games)]);
+  // A favourite unmarked while Favourites is shown stays there (☆) until
+  // another platform is picked: the focus doesn't jump, nor the platform go.
+  let unmarked = $state(new Set());
+  let listed = $derived(unmarked.size ? { ...marks, favourites: new Set([...marks.favourites, ...unmarked]) } : marks);
+  let platforms = $derived([...virtualPlatforms(all, listed), ...lib.platforms.filter((p) => p.system && p.games)]);
   let pIndex = $derived(Math.max(0, platforms.findIndex((p) => p.system === platformKey)));
   // By the platform's key, not the list's object: a favourite toggled
   // makes `platforms` anew without changing which one is shown.
   let pKey = $derived(platforms[pIndex]?.system ?? "*");
-  let games = $derived(gamesFor(pKey, all, marks, sort));
+  let games = $derived(gamesFor(pKey, all, listed, sort));
+  $effect(() => void (pKey !== "*fav" && unmarked.size && (unmarked = new Set())));
+  function favourite(g) {
+    if (pKey === "*fav" && isFavourite(g)) unmarked = new Set(unmarked).add(gameKey(g));
+    toggleFavourite(g);
+  }
   // The settings read once on opening (Settings → Display, Start →
   // Details, Start → Bookshelf: the details shown of the focused game and
   // how the bookshelf stands them), and the core's lists (settings_info).
@@ -91,7 +99,7 @@
   let pName = $derived(platforms[pIndex]?.name ?? "All games");
   let layout = $derived(theme.applied?.layout ?? "grid");
   let shelves = $derived(
-    layout === "shelves" ? shelvesFor(games, marks, pName) : layout === "bookshelf" ? bookcase(games, marks, shelfPrefs, pName, gameKey) : [],
+    layout === "shelves" ? shelvesFor(games, marks, pName, pKey) : layout === "bookshelf" ? bookcase(games, marks, shelfPrefs, pName, gameKey, pKey) : [],
   );
   let game = $derived(games.find((r) => r.id === gameId) ?? shelves[0]?.games[0] ?? games[0] ?? null);
   let gIndex = $derived(Math.max(0, games.indexOf(game)));
@@ -168,7 +176,7 @@
     playVersion: (g, v, always) => void (always ? invoke("set_always_run", { rowId: g.id, version: v.id }).catch(() => {}) : Promise.resolve()).then(() => start(v)),
     alwaysRun: (g) => later("Version to play", "Looking…", () => invoke("always_run", { rowId: g.id }).then((k) => alwaysRunMenu(act, g, k))),
     forgetAlwaysRun: (g) => void invoke("set_always_run", { rowId: g.id, version: null }).catch(() => {}),
-    favourite: (g) => void toggleFavourite(g),
+    favourite: (g) => void favourite(g),
     search: () => void (screen = "search"),
     music: () => (music.tracks.length ? music : null),
     nextTrack: () => nextTrack(),
@@ -217,30 +225,17 @@
       ? [
           ...(canStart(game) ? [{ id: "play", label: "Play", primary: true, run: () => choose(game) }] : []),
           ...(versionsOf(game).length ? [{ id: "versions", label: "Versions", run: () => (menu = optionsMenu(act, game, versionsOf(game))) }] : []),
-          { id: "favourite", label: isFavourite(game) ? "★ Favourite" : "☆ Favourite", run: () => toggleFavourite(game) },
+          { id: "favourite", label: isFavourite(game) ? "★ Favourite" : "☆ Favourite", run: () => favourite(game) },
           ...(game.can_play ? [{ id: "emulator", label: "Emulator…", run: () => (menu = act.emulator(game)) }] : []),
-          { id: "back", label: "Back", run: () => (screen = "home") },
+          { id: "back", label: "Back", run: () => (screen = from) },
         ]
       : [],
   );
 
   const pressMenu = (i) => (menu = menu?.items[i]?.run() ?? null);
 
-  // Attract mode and the screensaver (Settings; off unless set there).
-  $effect(() => {
-    Promise.all([invoke("start_options_now").catch(() => ({})), settings]).then(([o, s]) => {
-      const attract = o?.attract_seconds ? o.attract_seconds * 1000 : (s?.attract_minutes ?? 0) * 60000;
-      setIdle(attract, (s?.screensaver_minutes ?? 0) * 60000);
-    });
-    return () => pauseIdle(true);
-  });
-  $effect(() => pauseIdle(!!playing));
-  // Music while the mode is open, quiet while a game runs.
-  $effect(() => {
-    startMusic();
-    return () => stopMusic();
-  });
-  $effect(() => pauseMusic(!!playing));
+  // Attract mode, the screensaver and music (attract.svelte.js).
+  followIdle(settings, () => playing);
   // Woken on a game: it is the one focused.
   function wokeOn(g) {
     if (!g) return;
@@ -259,19 +254,24 @@
   let input = $state("pad");
   let keyboard = $state("romforge");
   let searchOn = $state("keys");
-  // A search result: its platform, and its page.
+  // A game's page, and where its Back goes ("home", or "search" for a
+  // search's result, which comes back with its query and results).
+  let from = $state("home");
+  function openPage(back = "home") {
+    from = back;
+    screen = "game";
+    button = 0;
+  }
   function openFound(g) {
     platformKey = "*";
     gameId = g.id;
-    screen = "game";
-    button = 0;
+    openPage("search");
   }
 
   // The box taken out: on to the game's page.
   function openBox() {
     boxOpen = false;
-    screen = "game";
-    button = 0;
+    openPage();
   }
 
   function pickShelf(row, col) {
@@ -290,7 +290,8 @@
     if (poke()) return wokeOn(attractGame);
     if (screen === "search" && !menu && !playing) return finder?.pad(action);
     if (menu) {
-      if (action === "back") menu = null;
+      // B closes it, and Start too (it opened Start's).
+      if (action === "back" || action === "menu") menu = null;
       else if (action === "accept") pressMenu(menu.index);
       else menu.index = menuMove(menu.index, menu.items.length, action);
       return;
@@ -302,11 +303,11 @@
       return void (menu = mainMenu(act, { sort, art }));
     }
     if (screen === "game") {
-      if (action === "back") screen = "home";
+      if (action === "back") screen = from;
       else if (action === "accept") buttons[button]?.run();
       else if (action === "north") menu = optionsMenu(act, game, versionsOf(game));
       else if (action === "context") menu = contextMenu(act, game, versionsOf(game));
-      else if (action === "west") toggleFavourite(game);
+      else if (action === "west") favourite(game);
       else if (action === "left" || action === "right") {
         // Along the shelf it is on (the shelf layouts), else the games.
         const order = shelves[sRow]?.games ?? games;
@@ -316,7 +317,7 @@
       } else button = listMove(button, buttons.length, action === "up" ? "left" : action === "down" ? "right" : action);
       return;
     }
-    if (action === "west" && focus === "grid") return void toggleFavourite(game);
+    if (action === "west" && focus === "grid") return void favourite(game);
     if (boxOpen) {
       if (action === "left" || action === "right") boxTurn += action === "left" ? -1 : 1;
       else if (action === "back") boxOpen = false;
@@ -331,14 +332,13 @@
       gameId = null;
       shelfRow = 0;
     }
-    if (r.game !== undefined) gameId = games[r.game]?.id ?? null;
+    // A platform picked: its first game (the first shelf's on shelves).
+    if (r.game !== undefined && r.platform === undefined) gameId = games[r.game]?.id ?? null;
     if (r.shelf) pickShelf(r.shelf.row, r.shelf.col);
     if (r.focus) focus = r.focus;
     if (r.intent === "open" && layout === "bookshelf") ((boxOpen = true), (boxTurn = 0));
-    else if (r.intent === "open") {
-      screen = "game";
-      button = 0;
-    } else if (r.intent === "options") menu = optionsMenu(act, game, versionsOf(game));
+    else if (r.intent === "open") openPage();
+    else if (r.intent === "options") menu = optionsMenu(act, game, versionsOf(game));
     else if (r.intent === "context") menu = contextMenu(act, focus === "grid" ? game : null, focus === "grid" ? versionsOf(game) : []);
     else if (r.intent === "leave") menu = ask("Back to desktop?", leave);
   }
@@ -348,13 +348,8 @@
     return () => (fs.pad = null);
   });
 
-  // Quit's chord, from romforge's hotkeys table.
-  let quitChord = $state("");
-  invoke("hotkeys_view", { emulators: [] })
-    .then((v) => (quitChord = v.quit_chord))
-    .catch(() => {});
-
-  let help = $derived(helpBar({ menu, screen, buttons, button, quitChord, boxOpen, focus, layout, fav: isFavourite(game), keyboard, searchOn, playing: playing && !ui.splash, keys: !fs.padSeen }));
+  // What the help bar names (fshelp.js; FsHelp adds Quit's chord).
+  let help = $derived({ menu, screen, buttons, button, boxOpen, focus, layout, fav: isFavourite(game), keyboard, searchOn, playing: playing && !ui.splash, keys: !fs.padSeen });
 </script>
 
 <svelte:window
@@ -368,7 +363,7 @@
     // wakes it does nothing else.
     if (poke()) return void (e.preventDefault(), wokeOn(attractGame));
     if (screen === "search" && !menu && !playing) return finder?.key(e);
-    if (e.key === "/" && !menu) return void (e.preventDefault(), (screen = "search"));
+    if (e.key === "/" && !menu && !playing) return void (e.preventDefault(), (screen = "search"));
     const a = keyAction(e.key);
     if (!a) return;
     e.preventDefault();
@@ -386,11 +381,11 @@
       pick={(i) => ((gameId = games[i].id), (focus = "grid"))} pickShelf={(r, c) => (pickShelf(r, c), (focus = "grid"))} open={() => handle("accept")} />
   {:else if screen === "search"}
     <header class="top" data-fs-wordmark><Wordmark height="3.2vh" /></header>
-    <FsSearch bind:this={finder} {all} {input} bind:keyboard bind:on={searchOn} open={openFound} close={() => (screen = "home")} />
+    <FsSearch bind:this={finder} {all} {input} resume={from === "search"} bind:keyboard bind:on={searchOn} open={openFound} close={() => (screen = "home")} />
   {:else if game}
     <FsGame {game} {detail} {buttons} focus={button} press={(i) => buttons[i]?.run()} />
   {/if}
-  <FsHelp items={help} pad={fs.padSeen} press={handle} />
+  <FsHelp shown={help} pad={fs.padSeen} press={handle} />
   {#if boxOpen && layout === "bookshelf" && screen === "home" && game}
     <FsBox {game} {detail} turn={boxTurn} accent={accents[game.system]} turnBy={(d) => (boxTurn += d)} close={() => (boxOpen = false)} open={openBox} />
   {/if}

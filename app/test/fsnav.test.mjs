@@ -1,7 +1,7 @@
 // The fullscreen mode's focus moves (node --test app/test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carouselMove, gridMove, homeAction, keyAction, listMove, shelfMove } from "../src/fullscreen/fsnav.js";
+import { carouselMove, gridMove, homeAction, keyAction, listMove, resultMove, shelfMove } from "../src/fullscreen/fsnav.js";
 
 test("the carousel wraps round", () => {
   assert.equal(carouselMove(0, 4, "left"), 3);
@@ -118,4 +118,19 @@ test("keys stand in for the pad", () => {
   assert.equal(keyAction(" "), "context");
   assert.equal(keyAction("PageDown"), "page_down");
   assert.equal(keyAction("x"), null);
+});
+
+test("the search's results move by row and column", () => {
+  // 5 results in two columns: 0 1 / 2 3 / 4.
+  const r = (i, a) => resultMove(i, 5, a);
+  assert.equal(r(0, "down"), 2, "down is the one below, not beside");
+  assert.equal(r(1, "down"), 3);
+  assert.equal(r(3, "down"), 4, "onto the short last row");
+  assert.equal(r(4, "down"), 4);
+  assert.equal(r(2, "up"), 0);
+  assert.equal(r(0, "right"), 1);
+  assert.equal(r(1, "right"), 2, "on to the next row");
+  assert.equal(r(0, "left"), 0);
+  assert.equal(r(3, "last"), 4);
+  assert.equal(resultMove(0, 0, "down"), 0);
 });
