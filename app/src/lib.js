@@ -33,3 +33,12 @@ export function thumbSrc(path, cssHeight) {
   const h = Math.ceil((cssHeight * (window.devicePixelRatio || 1)) / 60) * 60;
   return `${src}?h=${h}`;
 }
+
+// A picture drawn as large as the screen (the fullscreen mode's fanart, a
+// game's page): its thumbnail at the window's height, so a 4K fanart or a
+// scan isn't decoded whole on every focus; anything else (a video snap,
+// a manual) as it is.
+export function screenSrc(path) {
+  if (!path || !/\.(png|jpe?g|webp)$/i.test(path)) return artSrc(path);
+  return thumbSrc(path, window.innerHeight || 1080);
+}

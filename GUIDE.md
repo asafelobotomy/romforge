@@ -1835,7 +1835,16 @@ disk as they come into view. The picture views (Box art, 3D box, Banner)
 load thumbnails at the size they draw, made on first view and kept in
 `~/.cache/romforge/thumbs` (JPEG, or PNG for pictures with see-through
 parts; made again when a picture changes, and safe to delete); Details
-shows the full pictures.
+shows the full pictures. A few worker threads answer `art://` (half the
+cores, two to four), newest request first, so the pictures now in view
+come before those scrolled past. The fullscreen mode draws fanart, a
+game's page and attract mode from thumbnails at the window's height
+(`screenSrc` in `lib.js`), loads the focused game's fanart and details
+only once the focus rests (150 ms), asks for one thumbnail size per game
+in each layout (the focused one's, so moving the focus doesn't fetch it
+again), shadows flat box art with `box-shadow` (a `drop-shadow` filter
+only for 3D boxes), keeps the fanart on a layer of its own, and leaves
+the desktop page underneath undrawn while it is open.
 
 The toolbar shows romforge's wordmark, pixel lettering drawn as SVG
 (`app/src/Wordmark.svelte`); the app's icon is "ROM" on an anvil, 32×32

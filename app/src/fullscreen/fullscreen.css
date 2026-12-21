@@ -51,6 +51,8 @@
   object-fit: cover;
   opacity: var(--fs-backdrop-opacity, 0.18);
   pointer-events: none;
+  /* A layer of its own: the games moving over it don't draw it again. */
+  will-change: transform;
 }
 [data-fs-root][data-fs-screen="game"] {
   grid-template-rows: minmax(0, 1fr) auto;
