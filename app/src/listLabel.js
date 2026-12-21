@@ -106,6 +106,9 @@ export function listLabel(r, flags = true) {
   if (r?.main || !r?.category) return clean;
 
   switch (r.category) {
+    case "disc":
+      // Another disc of the same release: its number says it all.
+      return n?.disc ? `💿 Disc ${n.disc}` : clean;
     case "region": {
       const line = [regionLine(n, flags), langLine(n, flags), ...bits(n)].filter(Boolean).join(" ");
       return line || clean;

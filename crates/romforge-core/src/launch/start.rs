@@ -14,6 +14,10 @@ pub(super) fn start(
     let Some(first) = files.first() else {
         return Err(Error::Launch(format!("no file for {game}")));
     };
+    // A disc's companions beside it (`.ccd`, `.sub`, `.sbi`) are never
+    // what starts: the image is (or its sheet, below).
+    let companion = |f: &&(PathBuf, String)| crate::disc::is_companion(&f.0.to_string_lossy());
+    let first = files.iter().find(|f| !companion(f)).unwrap_or(first);
 
     // The file to start: an archive (as a whole), a sheet, a CHD, else the
     // first file.

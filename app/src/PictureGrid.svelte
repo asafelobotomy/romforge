@@ -131,7 +131,7 @@
                 {#if r.stores?.length}<span class="onpc"><StoreBadges stores={r.stores} size={12} /></span>{/if}
               </button>
               {#if r.main && r.versions > 1}
-                <button class="more" onclick={() => toggle(r.group)} aria-expanded={isOpen(r.group)} title="{r.versions - 1} more: other regions, editions, translations, hacks and patches">
+                <button class="more" onclick={() => toggle(r.group)} aria-expanded={isOpen(r.group)} title="{r.versions - 1} more: other discs, regions, editions, translations, hacks and patches">
                   {isOpen(r.group) ? "▾" : "▸"} {r.versions - 1}
                 </button>
               {/if}

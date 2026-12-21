@@ -910,7 +910,9 @@ parent game, else the title without tags; translations and hacks with
 their base game), showing the original release from the first of your
 **Preferred regions** (Settings; default USA, World, Europe, Japan), never
 a translation or hack. ▸ expands it to its other versions under headings
-that fold on their own: **Other regions**, **Editions** (special editions,
+that fold on their own: **Other discs** (the other discs of a multi-disc
+release, which Redump lists as games of their own: the first disc is the
+row, so the game is listed once), **Other regions**, **Editions** (special editions,
 re-releases, demos and betas), **Translations**, **Hacks**, and
 **Patches** (the patch files a scan found, as Translations and Hacks). A
 game you have translations or hacks of but not its original is listed by
@@ -1665,7 +1667,16 @@ why and the others are still named. `romforge-cli search accept ROW...`
 does the same. Suggestions also follow the other names a game goes by: with the
 LaunchBox database downloaded, "Takeshi's Challenge" leads to the DAT's
 "Takeshi no Chousenjou (Japan)", asked only when no DAT title is alike.
-An unknown cue sheet and the tracks it names are one row, and an unknown
+An unknown cue, GDI or cdrdao TOC sheet and the tracks it names are one
+row. A disc's companions beside it join the row of the file with the same
+name (`disc/sheets.rs` `COMPANIONS`: CloneCD's `.ccd` and `.sub` with its
+`.img`, Alcohol's `.mds` with its `.mdf`, a LibCrypt `.sbi` or `.lsd` with
+the disc), whether that file is identified or not; Play still starts the
+image. An `.m3u` playlist (its lines read at scan into `sheet_files`)
+joins an identified game's first listed disc, so Play starts the
+playlist, or else takes the unknown discs it lists into its own row
+(`view/discsets.rs`). The scan reads `.toc`, `.mdf`, `.m3u` and those
+companions on every platform (`disc::DISC_PARTS`). An unknown
 file shows the platform its extension points to ("SNES?") as a hint, never
 a match.
 

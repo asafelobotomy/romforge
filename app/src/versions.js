@@ -1,8 +1,9 @@
 // A game's versions under their headings, as the list, the picture views
-// and Details' Versions tab show them: other regions, editions,
+// and Details' Versions tab show them: other discs, other regions, editions,
 // translations, hacks, and patch files apart (as translations and hacks).
 
 const CATS = [
+  ["disc", "Other discs"],
   ["region", "Other regions"],
   ["edition", "Editions"],
   ["translation", "Translations"],
@@ -37,6 +38,7 @@ export function versionLines(group, others, isOpen, depth = 1) {
 }
 
 const KIND = {
+  disc: "Other disc",
   region: "Other region",
   edition: "Edition",
   translation: "Translation",

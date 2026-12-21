@@ -85,7 +85,7 @@
             class="twisty"
             onclick={() => toggle(r.group)}
             aria-expanded={isOpen(r.group)}
-            title="{r.versions - 1} more: other regions, editions, translations, hacks and patches"
+            title="{r.versions - 1} more: other discs, regions, editions, translations, hacks and patches"
           >{isOpen(r.group) ? "▾" : "▸"}</button>
         {/if}
         {@const plat = platformIcon(r)}

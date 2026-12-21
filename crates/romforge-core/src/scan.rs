@@ -207,7 +207,9 @@ pub(crate) fn wanted(name: &str, opts: &ScanOptions) -> bool {
     // Patches are listed apart, to pair with their games.
     !name.ends_with(crate::layout::DETAILS_SUFFIX)
         && !crate::patch::is_patch_name(name)
-        && (opts.all_files || systems::is_rom_extension(&ext_of(name)))
+        && (opts.all_files
+            || systems::is_rom_extension(&ext_of(name))
+            || crate::disc::DISC_PARTS.contains(&ext_of(name).as_str()))
 }
 
 /// An archive member worth hashing: not one of the files cleanup and

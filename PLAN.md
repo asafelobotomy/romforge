@@ -4001,6 +4001,36 @@ were never hashed as it.
   GBA (filled with `0x00` or `0xFF`, no header says which or how far).
 - WIA, and RVZ with bzip2/LZMA, aren't read (Dolphin writes zstd RVZ).
 
+## A game's files as one game (asked for and built 2026-12-21)
+
+Asked: "make sure romforge can correctly display, sort and recognise
+multiple files that all relate to a single rom, e.g. .bin and .cue or
+ScummVM files". Already there: a matched disc's cue and tracks are one
+game (the DAT lists them together), unknown cue/GDI sheets join their
+tracks, ScummVM and DOS folders and archives are one row each, import
+writes `.m3u` playlists and Play starts them.
+
+**Built:**
+- Scan: `.toc`, `.mdf`, `.m3u`, `.ccd`, `.sub`, `.mds`, `.sbi`, `.lsd`
+  read on every platform (`.mdf` images weren't hashed at all, `.m3u`
+  only for PC-88). A playlist's lines go in `sheet_files`; cdrdao TOC
+  sheets are parsed (`FILE`/`DATAFILE`).
+- Library: companions join the file of the same name, a playlist its
+  discs (`view/discsets.rs`); a multi-disc release is one game, its other
+  discs under **Other discs** (`Category::Disc`) instead of Other regions.
+- Launch never starts a companion.
+
+**Open:**
+- Organize and cleanup move a game's DAT files only: a `.sbi` or the
+  user's own `.m3u` stays behind in the old folder (the `.sbi` should
+  follow the disc, renamed after it, CHD too).
+- Launch doesn't start from `.ccd`/`.mds`/`.toc` (DuckStation and
+  Beetle read some; which emulator reads which not checked).
+- No external tools (house rule 7): CloneCD and Alcohol images aren't
+  converted to CHD (chdman reads cue, toc, gdi, nrg, iso). A native
+  `.ccd` -> `.cue` writer would let them convert.
+- Unknown discs named "(Disc N)" with no playlist stay one row each.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes

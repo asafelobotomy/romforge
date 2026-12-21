@@ -114,22 +114,14 @@ pub(super) fn folder_games(
     Ok(())
 }
 
-/// An unknown cue (or GDI) sheet and the unknown tracks it names beside it
+/// An unknown cue (GDI or TOC) sheet and the unknown tracks it names beside it
 /// are one row (a patched disc, say), so Search names them together.
 pub(super) fn unknown_sheets(
     conn: &Connection,
     files: &[FileRec],
     rows: &mut BTreeMap<String, GameRow>,
 ) -> Result<(), Error> {
-    let place = |f: &FileRec| -> (String, String) {
-        let (path, name) = if f.member.is_empty() {
-            ("", f.path.as_str())
-        } else {
-            (f.path.as_str(), f.member.as_str())
-        };
-        let (dir, base) = name.rsplit_once('/').unwrap_or(("", name));
-        (format!("{path}#{dir}"), base.to_lowercase())
-    };
+    use super::discsets::{is_playlist, place};
     let by_id: HashMap<i64, &FileRec> = files.iter().map(|f| (f.id, f)).collect();
     let sheets: Vec<(i64, String)> = conn
         .prepare(
@@ -141,7 +133,12 @@ pub(super) fn unknown_sheets(
         let (Some(sheet), Ok(listed)) = (by_id.get(&id), serde_json::from_str::<Vec<String>>(&listed)) else {
             continue;
         };
-        let (at, _) = place(sheet);
+        let (at, base) = place(sheet);
+        // Playlists join their discs once these are whole
+        // (`discsets::disc_sets`).
+        if is_playlist(&base) {
+            continue;
+        }
         let wanted: BTreeSet<String> = listed.iter().map(|n| n.to_lowercase()).collect();
         let tracks: Vec<String> = rows
             .iter()

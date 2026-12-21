@@ -155,6 +155,7 @@ pub(super) fn group_versions(conn: &Connection, rows: &mut Vec<GameRow>, listing
         })
         .unwrap_or(best);
         let main_title = rows[best].name.title.clone();
+        let main_release = release_of(&rows[best].title);
         for &i in &idx {
             let category = (listing && i != best).then(|| match base_of(&rows[i]) {
                 Some((_, rel)) => match (rows[i].status, rel) {
@@ -163,6 +164,9 @@ pub(super) fn group_versions(conn: &Connection, rows: &mut Vec<GameRow>, listing
                     (_, Relation::Translation) => Category::Translation,
                     (_, Relation::Hack) => Category::Hack,
                 },
+                None if main_release.is_some() && release_of(&rows[i].title) == main_release => {
+                    Category::Disc
+                }
                 None if is_edition(&rows[i].title) => Category::Edition,
                 None => Category::Region,
             });
@@ -268,6 +272,13 @@ fn add_missing_from_dats(
         }
     }
     Ok(())
+}
+
+/// A multi-disc release's title without its "(Disc N)" group: the discs
+/// of one release share it ("Final Fantasy VII (USA)"). `None` for a title
+/// that names no disc.
+fn release_of(title: &str) -> Option<String> {
+    crate::cleanup::disk_of(title).map(|(_, _, base)| base)
 }
 
 /// Words that make a release a special edition or re-release.

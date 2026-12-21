@@ -33,7 +33,7 @@
 
 <ViewSwitch bind:mode={ui.versionsMode} label="View versions as" centered />
 {#if vrows.length <= 1}
-  <p class="hint">No other version of this game in your library: other regions, editions, translations, hacks and patches show here.</p>
+  <p class="hint">No other version of this game in your library: other discs, regions, editions, translations, hacks and patches show here.</p>
 {:else}
   <p class="meta">{vrows.filter((v) => !v.head).length} versions · pick one to show it</p>
   {#if always}
