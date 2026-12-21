@@ -119,6 +119,7 @@ impl Library {
                     row::remove(&tx, k)?;
                 }
                 row::remove_prefixed(&tx, key::EMU_PREFIX)?;
+                row::remove_prefixed(&tx, key::PLATFORM_EMULATOR)?;
                 tx.commit()?;
             }
             Part::Library => {
@@ -205,6 +206,7 @@ impl Library {
                     n += u64::from(row::get(&self.conn, k)?.is_some());
                 }
                 n + row::count_prefixed(&self.conn, key::EMU_PREFIX)?
+                    + row::count_prefixed(&self.conn, key::PLATFORM_EMULATOR)?
             }
             Part::Library => count("SELECT count(*) FROM files")?,
             Part::Dats => count("SELECT count(*) FROM dats")?,

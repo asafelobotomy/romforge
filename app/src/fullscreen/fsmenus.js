@@ -174,7 +174,7 @@ export function storeMenu(act, available) {
 // one of the installed ones for its platform, kept for that game.
 export function emulatorMenu(act, game, { picked, choices }) {
   const items = [
-    { label: `${picked ? "" : "✓ "}romforge's choice`, run: () => act.setEmulator(game, null) },
+    { label: `${picked ? "" : "✓ "}The platform's emulator`, run: () => act.setEmulator(game, null) },
     ...choices.map((name) => ({ label: `${picked === name ? "✓ " : ""}${name.replace(/^retroarch:/, "RetroArch: ")}`, run: () => act.setEmulator(game, name) })),
   ];
   return { title: `${displayTitle(game)}: emulator`, index: Math.max(0, choices.indexOf(picked) + 1), items };

@@ -50,6 +50,19 @@ pub enum EmulatorCommand {
         #[arg(long, conflicts_with = "emulator")]
         clear: bool,
     },
+    /// The emulator a platform's games start in: romforge's recommendation
+    /// (the best one installed) unless you pick one. No platform: every
+    /// platform with games; a platform alone: its emulators
+    Default {
+        /// A platform (`SNES`, `PlayStation`, ...)
+        system: Option<String>,
+        /// One of its emulators (`emulator list --all`)
+        #[arg(requires = "system")]
+        emulator: Option<String>,
+        /// Use romforge's recommendation again
+        #[arg(long, requires = "system", conflicts_with = "emulator")]
+        clear: bool,
+    },
     /// The RetroArch cores romforge's platforms use, and what the libretro
     /// buildbot has
     Cores {

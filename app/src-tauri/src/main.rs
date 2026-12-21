@@ -365,6 +365,8 @@ fn main() {
             marks::set_favourite,
             marks::game_emulator,
             marks::set_game_emulator,
+            marks::platform_emulators,
+            marks::set_platform_emulator,
             marks::play_choice,
             marks::always_run,
             marks::set_always_run,

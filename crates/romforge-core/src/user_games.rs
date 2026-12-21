@@ -6,7 +6,7 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::Error;
-use crate::launch::{Env, Played, play_summary, status};
+use crate::launch::{Env, Played, play_summary};
 
 const FAVOURITE: &str = "favourite";
 const EMULATOR: &str = "emulator";
@@ -74,11 +74,8 @@ pub fn set_emulator(
 /// The installed emulators that play `system`, in the order romforge
 /// tries them.
 pub fn emulator_choices(conn: &Connection, env: &Env, system: &str) -> Result<Vec<String>, Error> {
-    Ok(status(conn, env)?
-        .into_iter()
-        .filter(|e| e.found.is_some() && e.systems.iter().any(|s| s == system))
-        .map(|e| e.name)
-        .collect())
+    let s = crate::systems::by_key(system).ok_or_else(|| Error::UnknownSystem(system.to_owned()))?;
+    crate::launch::installed_for(conn, env, s)
 }
 
 /// The favourites, and every game's play time.

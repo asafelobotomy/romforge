@@ -1,10 +1,11 @@
-//! `favourite`, `art`, `hotkeys` and `emulator pick`: what the fullscreen
-//! mode and the game details let you set for a game.
+//! `favourite`, `art`, `hotkeys`, `emulator pick` and `emulator default`:
+//! what the fullscreen mode and the game details let you set for a game,
+//! and the emulator a platform's games start in.
 
 use anyhow::{Context, Result, bail};
 
 use romforge_core::enrich::{ArtKind, EnrichOptions, default_cache_dir};
-use romforge_core::{Library, hotkeys};
+use romforge_core::{Library, hotkeys, launch};
 
 use crate::args::Command;
 use crate::subcommands::{EmulatorCommand, FavouriteCommand};
@@ -162,7 +163,53 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 }
             }
         }
+        Command::Emulator(EmulatorCommand::Default {
+            system,
+            emulator,
+            clear,
+        }) => platform_default(lib, system, emulator, clear)?,
         _ => unreachable!(),
+    }
+    Ok(())
+}
+
+/// `emulator default`: show or set a platform's emulator.
+fn platform_default(
+    lib: &Library,
+    system: Option<String>,
+    emulator: Option<String>,
+    clear: bool,
+) -> Result<()> {
+    if let Some(system) = &system
+        && (emulator.is_some() || clear)
+    {
+        lib.set_platform_emulator(system, emulator.as_deref())?;
+    }
+    let all = match &system {
+        Some(s) => vec![lib.platform_emulator(s)?],
+        None => lib.platform_emulators()?,
+    };
+    for p in &all {
+        let uses = p.uses.as_deref().map_or_else(
+            || {
+                format!(
+                    "nothing installed; recommended: {}",
+                    p.recommended.as_deref().map_or("-".into(), launch::label)
+                )
+            },
+            launch::label,
+        );
+        let how = match (&p.picked, &p.uses) {
+            (Some(k), Some(u)) if k == u => "your pick",
+            (Some(_), _) => "your pick isn't installed: recommended",
+            (None, _) => "recommended",
+        };
+        println!("{:<24} {uses} ({how})", p.system);
+        if system.is_some() {
+            for e in &p.installed {
+                println!("  {e}");
+            }
+        }
     }
     Ok(())
 }

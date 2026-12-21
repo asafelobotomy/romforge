@@ -92,6 +92,9 @@ pub const FIRMWARE_INDEX: &str = "firmware_index";
 pub const LIST_CHECKED: &str = "list:checked:";
 /// `tosec:done:<system>:<name>`: a TOSEC DAT set imported whole.
 pub const TOSEC_DONE: &str = "tosec:done:";
+/// `platform_emulator:<system>`: the emulator the user picked for a
+/// platform (`launch/default.rs`); Reset's "Settings" wipes it.
+pub const PLATFORM_EMULATOR: &str = "platform_emulator:";
 /// `http:<url>`: the ETag or Last-Modified kept for a download.
 pub const HTTP_VALIDATOR: &str = "http:";
 
@@ -108,7 +111,13 @@ mod tests {
         for k in [LOGO, NEEDS_IDENTIFY, HOME_ROOT, FIRMWARE_INDEX] {
             assert!(!OWNER.contains(&k), "{k}");
         }
-        for p in [EMU_PREFIX, LIST_CHECKED, TOSEC_DONE, HTTP_VALIDATOR] {
+        for p in [
+            EMU_PREFIX,
+            PLATFORM_EMULATOR,
+            LIST_CHECKED,
+            TOSEC_DONE,
+            HTTP_VALIDATOR,
+        ] {
             assert!(!OWNER.iter().any(|k| k.starts_with(p)), "{p}");
         }
     }

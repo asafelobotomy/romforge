@@ -376,6 +376,8 @@ nothing new, except what a newer romforge learnt to ask for
 romforge-cli emulator list --all
 romforge-cli launch "Super Mario World" --dry-run
 romforge-cli launch "Silent Hill" -e duckstation
+romforge-cli emulator default                      # each platform's emulator
+romforge-cli emulator default SNES retroarch:bsnes # pick one (--clear: the recommendation)
 romforge-cli emulator add bsnes --system SNES --program bsnes --args "--fullscreen {rom}"
 ```
 
@@ -418,6 +420,17 @@ emulator's own windowed flag, since most remember fullscreen from
 before. Azahar has no such mode: stopping a game from its own menu goes
 back to its game list, so quit with romforge's Quit, Stop, or by closing
 its window.
+**Each platform has an emulator by default** (Emulator Settings → Global,
+**Emulator for each platform**; `emulator default`): romforge's
+recommendation is the first one installed in the order above (an emulator
+you added, the platform's standalone emulators best first, then RetroArch's
+cores best first), so whatever is installed, there is one; with nothing
+installed it names what Install for my games would get. Pick another and
+Play uses it (kept in `settings` as `platform_emulator:<system>`); if it
+is uninstalled, or can't start a game (an archive, a missing BIOS), the
+recommendation starts it and the launch says why yours was passed over. A
+game's own pick (the fullscreen mode's Emulator menu, `emulator pick`)
+comes before the platform's (`launch/default.rs`).
 Emulators you add come first. A ROM in a zip/7z goes to RetroArch as the
 archive; standalone emulators only get archives if they read them
 (`--archives`), since romforge never extracts. A disc starts from its sheet.
@@ -1402,6 +1415,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Favourites and play time | `favourite add/remove/list` | the fullscreen mode |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
 | The emulator a game always uses | `emulator pick GAME [NAME \| --clear]` | the fullscreen mode's Emulator menu |
+| The emulator a platform's games use | `emulator default [SYSTEM [NAME \| --clear]]` | Emulator Settings → Global, Emulator for each platform |
 | Picking a game's art | `art GAME KIND [--pick N]` | Details → the art picker |
 | The fullscreen theme | `themes show`, `themes use ID …` | Settings → Display → Themes |
 | Hotkeys and the radial menu | `hotkeys [EMULATOR…]` | Emulator Settings → Hotkeys |
