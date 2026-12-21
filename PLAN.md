@@ -1348,8 +1348,9 @@ themes. Researched online the same day (sources below); decided:
    actions.)* The other emulators, chosen by the owner: a virtual
    keyboard (`/dev/uinput`, `launch/controls/uinput.rs`) presses each
    emulator's own keyboard hotkeys (`launch/controls/keys.rs`, read in
-   source), for the chords and the ring alike; on wherever Steam's udev
-   rule allows it, the old routes where it doesn't. DuckStation and
+   source), for the chords and the ring alike; on wherever a udev rule
+   allows it (Steam's, or the one romforge's AUR and .deb packages
+   install), the old routes where it doesn't. DuckStation and
    PCSX2 get keys written instead of chords; Dolphin, PPSSPP, mGBA,
    melonDS, Flycast, the Citra line, RPCS3, Cemu, xemu and MAME use their
    defaults. Still open: tried on a real desktop and in Game Mode; the
