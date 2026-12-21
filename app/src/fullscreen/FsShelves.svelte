@@ -63,11 +63,13 @@
           {#each s.games.slice(first, first + fit(tileH)) as g, k (g.id)}
             {@const c = first + k}
             {@const sel = on && c === col}
-            {@const src = thumbSrc(picture(g), tileH)}
+            <!-- At the focused row's size in every row: moving up or down
+                 doesn't fetch and decode every picture again. -->
+            {@const src = thumbSrc(picture(g), big)}
             <button class="card" class:focus={focused && sel} data-fs-card={g.id} data-fs-selected={sel ? "" : undefined} data-fs-art={src ? undefined : "missing"} onclick={() => (sel ? open() : pick(r, c))} aria-label={fav.has(gameKey(g)) ? `${listLabel(g)}, favourite` : listLabel(g)}>
               {#if fav.has(gameKey(g))}<span class="star" data-fs-fav aria-hidden="true">★</span>{/if}
               {#if src}
-                <img {src} alt="" loading="lazy" decoding="async" />
+                <img {src} class:cut={art === "box3d"} alt="" loading="lazy" decoding="async" />
               {:else if theme.applied?.fallback === "platform" && icons[g.system]}
                 <span class="placeholder"><img class="icon" src={artSrc(icons[g.system])} alt="" /></span>
               {:else}
@@ -90,10 +92,14 @@
   .n { color: var(--fs-muted); font-weight: 400; }
   .strip { display: flex; gap: var(--gap); height: var(--tile-h); padding: 0 0.6vh; }
   .card { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; flex: none; width: calc(var(--tile-h) * var(--fs-card-ratio)); height: 100%; padding: 0; border: 0; border-radius: var(--fs-radius); background: none; cursor: pointer; }
-  .card img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); filter: drop-shadow(0 0.6vh 1vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
+  .card img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); box-shadow: 0 0.6vh 1vh color-mix(in srgb, var(--fs-shadow) 75%, transparent); }
+  /* A box-shadow (cheap to draw) under box art, which fills its box; a
+     drop-shadow (redrawn through a filter) only where the art has a shape
+     of its own (3D boxes). */
+  .card img.cut { box-shadow: none; filter: drop-shadow(0 0.6vh 1vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
   .card.focus { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.4vh; }
   .placeholder { display: grid; place-items: center; width: 100%; height: 100%; padding: 0.8vh; border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font-size: calc(1.8vh * var(--fs-scale)); font-weight: 600; text-align: center; overflow: hidden; }
-  .placeholder .icon { max-width: 60%; filter: none; }
+  .placeholder .icon { max-width: 60%; filter: none; box-shadow: none; }
   .star { position: absolute; top: 0.4vh; right: 0.4vh; z-index: 1; color: var(--fs-accent); font-size: calc(2.2vh * var(--fs-scale)); text-shadow: 0 0 0.6vh var(--fs-shadow); }
   .none { margin: 6vh 0; text-align: center; color: var(--fs-muted); font-size: calc(2.4vh * var(--fs-scale)); }
 </style>

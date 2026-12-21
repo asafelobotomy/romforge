@@ -54,7 +54,7 @@
 
 <style>
   .page { position: relative; height: 100%; overflow: hidden; }
-  .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: blur(0.4vh); }
+  .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: blur(0.4vh); will-change: transform; }
   .page :global(video.fs-video) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0.32; animation: fs-video-in 0.8s ease-out; }
   @keyframes fs-video-in { from { opacity: 0; } }
   .body { position: relative; display: grid; grid-template-columns: minmax(0, 34vw) minmax(0, 1fr); gap: 4vw; height: 100%; padding: 4vh 5vw; align-items: center; }

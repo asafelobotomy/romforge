@@ -370,8 +370,8 @@
   <PlayPicker bind:this={playPicker} bind:open={shown.play} {call} />
   <UnpackPicker bind:this={unpackPicker} />
   <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => selected && open(selected, true)} />
-
-  <div class="body">
+  <!-- Not drawn under the fullscreen mode, which covers it (no repaints behind it). -->
+  <div class="body" style:visibility={fs.on ? "hidden" : null}>
     <Sidebar {lib} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
 
     {#if view === "library"}

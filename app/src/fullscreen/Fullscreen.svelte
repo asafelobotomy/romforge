@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { artSrc } from "../lib.js";
+  import { screenSrc } from "../lib.js";
   import { isGame } from "../listing.js";
   import { justBack, ui } from "../ui.svelte.js";
   import FsToast from "./FsToast.svelte";
@@ -108,15 +108,18 @@
   let sCol = $derived(Math.max(0, shelves[sRow]?.games.findIndex((r) => r.id === game?.id) ?? 0));
   const versionsOf = (g) => (g?.group ? lib.rows.filter((r) => r.group === g.group && r.id !== g.id && !r.head) : []);
 
-  // The focused game's details (facts, art), a moment after the focus stops.
+  // The focused game's details (facts, art) and fanart (`rested`), a
+  // moment after the focus stops: none loaded for games scrolled past.
   let detail = $state(null);
+  let rested = $state(null);
   $effect(() => {
     const id = game?.id;
-    if (!id) return;
+    if (!id) return void (rested = null);
     const t = setTimeout(async () => {
+      rested = game;
       const d = await invoke("game_detail", { id }).catch(() => null);
       if (!d || game?.id !== id) return;
-      d.art = Object.fromEntries(Object.entries(d.art ?? {}).map(([k, p]) => [k, artSrc(p)]));
+      d.art = Object.fromEntries(Object.entries(d.art ?? {}).map(([k, p]) => [k, screenSrc(p)]));
       detail = d;
     }, 150);
     return () => clearTimeout(t);
@@ -128,7 +131,7 @@
   let dark = $derived(system.dark);
   // The wheel and hero rows are led by the game's fanart: theirs is always on.
   const ART_LED = ["wheel", "hero", "hero-bottom"];
-  let backdrop = $derived(screen === "home" && (ART_LED.includes(layout) || shown.includes("backdrop")) ? artSrc(game?.pictures?.hero) : null);
+  let backdrop = $derived(screen === "home" && (ART_LED.includes(layout) || shown.includes("backdrop")) ? screenSrc(rested?.pictures?.hero) : null);
   // The bookshelf: the box taken off it (Accept), turned a quarter at a
   // time; Accept again opens the game's page, B puts it back.
   let boxOpen = $state(false);
@@ -217,7 +220,7 @@
   function start(g) {
     if (!canStart(g)) return;
     const p = g.pictures ?? {};
-    play(g, { box3d: artSrc(p.box3d), boxart: artSrc(p.boxart), platform: g.system_name }, () => null);
+    play(g, { box3d: screenSrc(p.box3d), boxart: screenSrc(p.boxart), platform: g.system_name }, () => null);
   }
 
   let buttons = $derived(
