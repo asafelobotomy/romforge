@@ -136,6 +136,16 @@ fn sdl_name_is_slot_0_of_steams_file() {
     let info = "[slot 1]\nname=Other\n[slot 0]\nVID=0x054c\nPID=0x0ce6\nname=PS5 Controller\ntype=PS5\n";
     assert_eq!(slot0_name(info).as_deref(), Some("PS5 Controller"));
     assert_eq!(slot0_name("[slot 0]\nname=\n"), None);
+    // As SDL reads it: "[Slot 0]" is no header, so its name stays slot 1's.
+    assert_eq!(slot0_name("[slot 1]\n[Slot 0]\nname=X\n"), None);
+    assert_eq!(
+        slot0_name("[slot0]\r\nname=Steam Deck\r\n").as_deref(),
+        Some("Steam Deck")
+    );
+    assert_eq!(
+        slot0_name("[slot 0]\nname=A\nname=B\n[slot 1]\nname=C\n").as_deref(),
+        Some("B")
+    );
     assert_eq!(slot0_name(""), None);
 }
 

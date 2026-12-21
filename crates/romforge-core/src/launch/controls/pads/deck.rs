@@ -115,20 +115,38 @@ pub(super) fn steam_pad_0(devices: &str) -> bool {
     })
 }
 
-/// The `name` of `[slot 0]` in Steam's `SteamVirtualGamepadInfo` file.
+/// The `name` of `[slot 0]` in Steam's `SteamVirtualGamepadInfo` file,
+/// read as SDL reads it (`SDL_steam_virtual_gamepad.c`), so it is the
+/// name SDL reports: a header is `sscanf("[slot %d]")` (lower case; any
+/// other line opening with `[` is no header), a key is exactly `name`,
+/// its value is taken as it is, and a later `name` wins.
 pub(super) fn slot0_name(info: &str) -> Option<String> {
-    let mut in_slot0 = false;
-    for line in info.lines().map(str::trim) {
-        if line.starts_with('[') {
-            in_slot0 = line == "[slot 0]";
-        } else if in_slot0
+    let mut slot = None;
+    let mut name = None;
+    for line in info.split(['\r', '\n']) {
+        if let Some(n) = slot_header(line) {
+            if slot == Some(0) {
+                break;
+            }
+            slot = Some(n);
+        } else if slot == Some(0)
             && let Some(v) = line.strip_prefix("name=")
-            && !v.trim().is_empty()
         {
-            return Some(v.trim().to_owned());
+            name = Some(v.to_owned());
         }
     }
-    None
+    name.filter(|n| !n.is_empty())
+}
+
+/// The number in a `[slot N]` header as C's `sscanf("[slot %d]")` reads it:
+/// white space where the pattern has a space, an optional sign, digits.
+fn slot_header(line: &str) -> Option<i64> {
+    let rest = line.strip_prefix("[slot")?.trim_start();
+    let end = rest
+        .char_indices()
+        .find(|&(i, c)| !(c.is_ascii_digit() || (i == 0 && (c == '-' || c == '+'))))
+        .map_or(rest.len(), |(i, _)| i);
+    rest[..end].parse().ok()
 }
 
 mod data;
