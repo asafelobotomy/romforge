@@ -133,7 +133,7 @@ pub fn plan(conn: &Connection, env: &Env, query: &str, emulator: Option<&str>) -
         .filter(|f| f.0 == game && f.1 == system_key)
         .map(|f| (f.2.clone(), f.3.clone()))
         .collect();
-    start(conn, env, game, system_key, &files, emulator)
+    begin(conn, env, game, system_key, &files, emulator)
 }
 
 /// Work out how to start one row of the library (as [`crate::view`] lists
@@ -222,7 +222,7 @@ pub fn plan_row_in(
     {
         return Ok(spec);
     }
-    start(conn, env, &row.title, &system, &files, emulator)
+    begin(conn, env, &row.title, &system, &files, emulator)
 }
 
 /// An existing file that no library row owns, started by its extension's
@@ -250,5 +250,39 @@ fn loose_file(
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| query.to_string());
-    start(conn, env, &title, system.key, &[(path, String::new())], emulator).map(Some)
+    begin(conn, env, &title, system.key, &[(path, String::new())], emulator).map(Some)
+}
+
+/// [`start`] with the platform's emulator the user picked, unless one is
+/// asked for; if it has gone or can't start this game, romforge's
+/// recommendation, saying why the pick was passed over.
+fn begin(
+    conn: &Connection,
+    env: &Env,
+    game: &str,
+    system_key: &str,
+    files: &[(PathBuf, String)],
+    emulator: Option<&str>,
+) -> Result<LaunchSpec, Error> {
+    let Some(mine) = emulator
+        .is_none()
+        .then(|| platform_picked(conn, system_key))
+        .transpose()?
+        .flatten()
+    else {
+        return start(conn, env, game, system_key, files, emulator);
+    };
+    match start(conn, env, game, system_key, files, Some(&mine)) {
+        Ok(spec) => Ok(spec),
+        Err(e) => {
+            let mut spec = start(conn, env, game, system_key, files, None)?;
+            let why = match e {
+                Error::Launch(m) => m,
+                e => e.to_string(),
+            };
+            spec.skipped
+                .insert(0, format!("{} (your pick for {system_key}): {why}", label(&mine)));
+            Ok(spec)
+        }
+    }
 }

@@ -25,6 +25,7 @@ mod open;
 mod overview;
 mod oysterav;
 mod patching;
+mod platform_emulators;
 mod reset;
 mod save_console;
 mod save_list;

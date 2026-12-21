@@ -1,5 +1,6 @@
 //! The fullscreen mode's extras (stage 2, step 6): favourites, play time
-//! for Recently played and Most played, and the emulator picked per game.
+//! for Recently played and Most played, and the emulator picked per game
+//! (and per platform).
 
 use romforge_core::user_games::Marks;
 
@@ -70,4 +71,27 @@ pub async fn always_run(
 #[tauri::command]
 pub async fn set_always_run(db: tauri::State<'_, Db>, row_id: String, version: Option<String>) -> Res<()> {
     edit(&db, move |lib| lib.set_always_run(&row_id, version.as_deref())).await
+}
+
+/// Each platform's emulator: romforge's recommendation, the one picked,
+/// and the installed ones (the platforms with games).
+#[tauri::command]
+pub async fn platform_emulators(
+    db: tauri::State<'_, Db>,
+) -> Res<Vec<romforge_core::launch::PlatformEmulator>> {
+    read(&db, |lib| lib.platform_emulators()).await
+}
+
+/// Pick `name` for a platform's games, or none for romforge's
+/// recommendation.
+#[tauri::command]
+pub async fn set_platform_emulator(
+    db: tauri::State<'_, Db>,
+    system: String,
+    name: Option<String>,
+) -> Res<()> {
+    edit(&db, move |lib| {
+        lib.set_platform_emulator(&system, name.as_deref())
+    })
+    .await
 }
