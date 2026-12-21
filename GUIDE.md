@@ -2335,9 +2335,10 @@ The Flatpak looks for host programs in `/usr/games` too (Debian's MAME,
 ScummVM and Mednafen), and can read disks mounted under `/run/media`
 (SteamOS, Bazzite, Fedora, Arch), `/media` (Debian, Ubuntu, Mint) and
 `/mnt`. The in-game hotkeys' virtual keyboard needs `/dev/uinput` to be
-writable, which Steam's udev rules give (the `steam-devices` package on
-Fedora and Debian, `steam` or `game-devices-udev` on Arch); handheld
-distributions have them already.
+writable: the .deb, .rpm and AUR packages install romforge's own udev
+rule for it, Steam's rules give it too (`steam-devices`), and handheld
+distributions have them already; for the Flatpak and the AppImage without
+Steam, see [Desktop app](#desktop-app).
 
 ## On the uQ desktop
 
