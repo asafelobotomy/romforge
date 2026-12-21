@@ -2239,8 +2239,7 @@ file lacks, one Qt still marks `\default=true`, or melonDS's `-1`):
 | melonDS | nothing (`-1`) | SDL joystick numbers of an Xbox layout (Steam's virtual pad); D-pad on hat 0 or the left stick |
 | PPSSPP, Flycast, mGBA, xemu, MAME, ScummVM | a gamepad already (SDL's) | nothing |
 | RetroArch | its autoconfig profiles (the Flatpak's and Steam's have Steam's virtual pad) | nothing |
-| Dolphin, RPCS3 | keyboard | wherever Steam Input's virtual pad is (any handheld or desktop under Steam), that pad (below) |
-| Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | on a Steam Deck, the Deck's controller (below); elsewhere nothing yet, as their bindings name the pad by an SDL GUID |
+| Dolphin, RPCS3, Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | wherever Steam Input's virtual pad is (a Steam Deck, any other handheld or a desktop under Steam), that pad (below); elsewhere nothing yet, as their bindings name the pad itself |
 
 Citra's last build has no `maptype`, so it isn't given one.
 
@@ -2255,7 +2254,21 @@ under the name Steam gives SDL: `name` in `[slot 0]` of the file the
 presents a handheld's pad as a DualSense. Without that file Dolphin is
 left alone (except on a Deck).
 
-On a Steam Deck (DMI vendor Valve, product Jupiter or Galileo) all five
+Cemu, the yuzu line and Ryujinx name the pad by SDL GUID, and the GUIDs
+EmuDeck took on the Deck are Steam's virtual pad's, not the Deck's: SDL
+builds a GUID from the evdev device alone (bus, vendor, product, version
+and, since SDL 2.26, a CRC-16 of the evdev name; SDL2's
+`linux/SDL_sysjoystick.c`), never from Steam's file. Cemu's
+`030079f6de280000ff11000001000000` is bus 3, the CRC of `Microsoft
+X-Box 360 pad 0` (f679), 28de, 11ff, version 1; yuzu zeroes the CRC
+(`sdl_driver.cpp` `GetGUID`), and so does Ryujinx's id. A test rebuilds
+them from those values. So these three get Steam's pad on any machine
+whose first virtual pad in `/proc/bus/input/devices` has exactly
+`Version=0001` and that name; Ryujinx's shown name is Steam's (`PS5
+Controller (0)`).
+
+On a Steam Deck (DMI vendor Valve, product Jupiter or Galileo), Steam
+running or not, all five
 whose bindings name the pad get the Deck's controller as Steam Input
 presents it (`launch/controls/pads/deck.rs`): Dolphin's GameCube pad and
 Wii Remote with Nunchuk on `SDL/0/Steam Deck Controller`, RPCS3's evdev

@@ -4041,7 +4041,9 @@ Built:
 - Pads: Dolphin and RPCS3 get Steam Input's virtual pad wherever it is
   (any handheld or desktop under Steam), Dolphin under the SDL name Steam
   gives it (`SteamVirtualGamepadInfo`, slot 0). Cemu, the yuzu line and
-  Ryujinx stay Deck-only.
+  Ryujinx too wherever Steam's first virtual pad has the version and
+  evdev name their GUIDs were built from (researched from SDL's and
+  yuzu's source: the GUIDs are Steam's virtual pad's, not the Deck's).
 - An .rpm (Fedora, openSUSE) beside the .deb in each release; its
   libraries required by file name.
 - Steam found in `~/.steam/debian-installation` and the Snap's folder;
@@ -4052,9 +4054,8 @@ Still open (needs hardware, or a decision):
 
 - Not tried on a non-Deck handheld: the SDL name Steam reports there
   (Bazzite presents most handhelds' pads as a DualSense).
-- Cemu, the yuzu line and Ryujinx off the Deck: their SDL GUIDs for
-  Steam's virtual pad (the yuzu line's and Ryujinx's in EmuDeck's Deck
-  files carry no name checksum, so they may hold everywhere; unproven).
+- Ryujinx's CRC zeroing is inferred from EmuDeck's id, not read in its
+  source (its repositories weren't reachable).
 - A Steam Input template for other controller types (`controller_ps5`,
   Xbox) with the hotkeys on back paddles, where a handheld has them.
 - No aarch64 builds (ARM handhelds); no update check inside the .rpm.

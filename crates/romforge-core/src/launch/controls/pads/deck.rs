@@ -23,8 +23,14 @@
 //! same, and Dolphin's SDL name is the one Steam tells SDL, slot 0 of the
 //! file `SteamVirtualGamepadInfo` names (SDL's
 //! `SDL_steam_virtual_gamepad.c`). Cemu, Eden/Citron/yuzu and Ryujinx
-//! name the pad by an SDL GUID taken on a Deck, so they get it only on a
-//! Steam Deck (DMI: Valve's Jupiter or Galileo). Always only where the
+//! name the pad by an SDL GUID, and that is Steam's virtual pad's too,
+//! not the Deck's: SDL builds it from the evdev device (bus 3, vendor
+//! 28de, product 11ff, version 1, and for Cemu the CRC-16 of the evdev
+//! name "Microsoft X-Box 360 pad 0", f679; yuzu and Ryujinx zero the
+//! CRC), never from Steam's file (SDL2's `linux/SDL_sysjoystick.c`,
+//! yuzu's `sdl_driver.cpp` `GetGUID`). So they get it on a Steam Deck
+//! (DMI: Valve's Jupiter or Galileo), and wherever Steam's first virtual
+//! pad has exactly that version and name ([`STEAM_PAD_0`]). Always only where the
 //! user has no pad set: a device and its bindings are written together,
 //! when the device is still the emulator's keyboard default.
 
@@ -50,6 +56,8 @@ pub(super) struct Seen {
     pub deck: bool,
     /// Steam Input's virtual pad is there (`/proc/bus/input/devices`).
     pub steam_pad: bool,
+    /// Its first is the very device the GUIDs below were taken from.
+    pub steam_pad_0: bool,
     /// The name SDL gives the first pad, from Steam's own file.
     pub sdl_name: Option<String>,
 }
@@ -63,6 +71,7 @@ impl Seen {
         Seen {
             deck: on_deck(),
             steam_pad: steam_pad(&devices),
+            steam_pad_0: steam_pad_0(&devices),
             sdl_name: slot0_name(&info),
         }
     }
@@ -92,6 +101,18 @@ pub(super) fn steam_pad(devices: &str) -> bool {
     devices
         .lines()
         .any(|l| l.starts_with("I:") && l.contains(&vendor) && l.contains(&product))
+}
+
+/// Steam's first virtual pad's evdev version and name, as the GUIDs in
+/// Cemu's, the yuzu line's and Ryujinx's bindings hold them.
+pub(super) const STEAM_PAD_0: (&str, &str) = ("Version=0001", "N: Name=\"Microsoft X-Box 360 pad 0\"");
+
+/// Whether `devices` has Steam's first virtual pad with [`STEAM_PAD_0`]'s
+/// version and name.
+pub(super) fn steam_pad_0(devices: &str) -> bool {
+    devices.split("\n\n").any(|block| {
+        steam_pad(block) && block.contains(STEAM_PAD_0.0) && block.lines().any(|l| l.trim() == STEAM_PAD_0.1)
+    })
 }
 
 /// The `name` of `[slot 0]` in Steam's `SteamVirtualGamepadInfo` file.
@@ -184,6 +205,18 @@ const RYUJINX: &str = r#"{
   "enable_dynamic_gamepad_swap": false
 }"#;
 
+/// Ryujinx's Player1, named as SDL names the pad here (Ryujinx finds the
+/// pad by its `id`; the name is what it shows).
+fn ryujinx(seen: &Seen) -> String {
+    match seen.sdl_name.as_deref().filter(|_| seen.steam_pad) {
+        Some(name) => RYUJINX.replace(
+            "\"Steam Deck Controller (0)\"",
+            &serde_json::to_string(&format!("{name} (0)")).unwrap_or_default(),
+        ),
+        None => RYUJINX.to_owned(),
+    }
+}
+
 fn write(path: std::path::PathBuf, format: Format, keys: Vec<(String, String)>) -> ConfigWrite {
     ConfigWrite {
         path,
@@ -258,7 +291,7 @@ pub(super) fn deck(emulator: &str, dir: &Path, seen: &Seen, p: &mut Prepare) {
                 &["Keyboard", "Null", "\"\""],
             ));
         }
-        _ if !seen.deck => {}
+        _ if !(seen.deck || seen.steam_pad_0) => {}
         "cemu" => p.fill.push(Fill {
             how: How::Missing,
             ..Fill::keys(
@@ -284,7 +317,7 @@ pub(super) fn deck(emulator: &str, dir: &Path, seen: &Seen, p: &mut Prepare) {
                 write(
                     dir.join("Config.json"),
                     Format::Whole,
-                    vec![(String::new(), RYUJINX.to_owned())],
+                    vec![(String::new(), ryujinx(seen))],
                 ),
                 &[],
             )

@@ -137,8 +137,8 @@ else.
 **Settings → Steam → Add to Steam…** then puts romforge in your Steam
 library (in Desktop Mode, Exit Steam from its tray icon first): back in
 Game Mode it opens in the fullscreen mode, with its own art, and starts
-your games itself. Dolphin and RPCS3 get Steam's controller on any
-handheld; Cemu, the Switch emulators and Ryujinx get it on a Steam Deck.
+your games itself. Dolphin, RPCS3, Cemu, the Switch emulators and
+Ryujinx get Steam's controller on any handheld.
 A **romforge (Deck)** controller template comes with it; on a Deck, pick
 it once in romforge's controller settings in Steam. It maps the back
 buttons: L4 quits a game, R4 held opens the ring of hotkeys. On other
