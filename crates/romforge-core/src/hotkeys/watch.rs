@@ -21,6 +21,9 @@ pub struct Watcher {
     remote: Mutex<Option<(u32, Arc<Remote>)>>,
 }
 
+/// How long after the radial menu closes its pick is done.
+const RING_CLOSED: Duration = Duration::from_millis(250);
+
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -65,15 +68,23 @@ impl Watcher {
         };
         drop(chords);
         let mut radial = Vec::new();
+        // A pick from the radial menu waits for its window to go, so the
+        // game has the focus again for a key pressed.
+        let mut after = Duration::ZERO;
         for ev in events {
             match ev {
-                HotkeyEvent::Start { action } => self.start(session, action, grace),
+                HotkeyEvent::Start { action } => self.start(session, action, grace, after),
                 HotkeyEvent::Stop { action } => {
                     if let Some(r) = self.remote(session) {
                         r.stop(action);
                     }
                 }
-                ev => radial.push(ev),
+                ev => {
+                    if ev == HotkeyEvent::RadialClose {
+                        after = RING_CLOSED;
+                    }
+                    radial.push(ev)
+                }
             }
         }
         radial
@@ -86,7 +97,7 @@ impl Watcher {
         match &*slot {
             Some((pid, r)) if *pid == s.playing.pid => Some(r.clone()),
             _ => {
-                let r = Arc::new(Remote::new(channel));
+                let r = Arc::new(Remote::new(channel, &s.playing.emulator));
                 *slot = Some((s.playing.pid, r.clone()));
                 Some(r)
             }
@@ -95,10 +106,13 @@ impl Watcher {
 
     /// Do a hotkey's action in the game (`controls::act` decides how), on
     /// a thread of its own.
-    fn start(&self, s: &Arc<Session>, action: Action, grace: Duration) {
+    fn start(&self, s: &Arc<Session>, action: Action, grace: Duration, after: Duration) {
         let r = self.remote(s);
         let s = s.clone();
-        std::thread::spawn(move || controls::act(&s, r.as_deref(), action, grace));
+        std::thread::spawn(move || {
+            std::thread::sleep(after);
+            controls::act(&s, r.as_deref(), action, grace)
+        });
     }
 }
 

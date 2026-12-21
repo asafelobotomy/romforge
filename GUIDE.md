@@ -1576,14 +1576,44 @@ reads nod's; not yet against Dolphin itself or a real disc.
   opens the emulator's menu, Select+R2 held fast-forwards and Select+L2
   held rewinds. Hold L3 for two seconds and a ring of the one-shot
   actions shows over the game, each with an icon (quit, save, load, the
-  menu, and for RetroArch also pause, reset, screenshot and mute; those
-  four have no chord and are the ring's alone, `RING_ONLY` in
+  menu, pause, reset, screenshot and mute; the last four have no chord and are the ring's alone, `RING_ONLY` in
   `hotkeys.rs`): point at one
   with the right stick and let go of L3 (or press A; B cancels). The ring
-  dims what romforge can't do itself in that emulator (DuckStation's and
-  PCSX2's own bindings answer the chords, not the ring). Quit works for every emulator; RetroArch,
-  DuckStation and PCSX2 get the rest (PCSX2 has no rewind; rewind needs
-  turning on: Emulator Settings → Rewind for RetroArch, DuckStation's own settings). Emulator Settings
+  dims what romforge can't do itself in that emulator. Quit works for
+  every emulator (romforge asks it to quit). RetroArch gets the rest over
+  its command port. For the others romforge presses the emulator's own
+  keyboard hotkeys on a virtual keyboard of its own (`/dev/uinput`, a
+  device named "romforge hotkeys", made the first time a game needs it):
+  DuckStation and PCSX2 get every action (their `[Hotkeys]` written with
+  their defaults, F keys where they have none; PCSX2 has no rewind), and
+  Dolphin, PPSSPP, mGBA, melonDS, Flycast, Azahar/Lime3DS/Citra, RPCS3,
+  Cemu, xemu and MAME what their own default keys have
+  (`launch/controls/keys.rs` lists them, read in each one's source).
+  RPCS3's save state ends the game, so it is left out; xemu's states are
+  a snapshot named `romforge` on its F5 (`[general.snapshots.shortcuts]`,
+  set where you haven't bound F5); MAME's go to slot 1; Flycast's fast
+  forward is a toggle, pressed again when the chord is let go. A key is a
+  place on the keyboard, so on a layout that moves letters (AZERTY) the
+  Ctrl+letter ones may miss; F keys and Tab don't move. The ring's pick
+  waits a quarter second for the ring's window to go, so the game has the
+  focus. `/dev/uinput` is root's unless a udev rule gives it
+  to you. romforge's own packages (AUR, `.deb`) install one
+  (`packaging/udev/70-romforge-uinput.rules`: the user at the seat,
+  through logind's `uaccess`, as Steam's `60-steam-input.rules` does) and
+  load the `uinput` module at boot (`romforge-uinput.conf` in
+  `modules-load.d`); it counts from the next login. Steam installs the
+  same rule, so SteamOS and the handheld distributions that ship Steam
+  (Bazzite, ChimeraOS) have it already. With the AppImage or the Flatpak
+  and no Steam, copy those two files to `/etc/udev/rules.d/` and
+  `/etc/modules-load.d/` as root and log in again; a distribution without
+  logind (no `uaccess`) needs its own rule, such as `MODE="0660",
+  GROUP="input"` with you in that group. Without it DuckStation and PCSX2 fall
+  back to their own pad bindings for the chords (which the ring can't
+  reach) and the rest to quit only, and the Hotkeys tab says so.
+  `ROMFORGE_UINPUT` points at another device path (empty: none). Rewind
+  needs turning on: Emulator Settings → Rewind for RetroArch, the
+  emulator's own settings for DuckStation and mGBA. The Switch
+  emulators, ScummVM, DOSBox and Mednafen still only quit. Emulator Settings
   → **Hotkeys** lists them and what each installed emulator gets, and the
   Global tab's **Game pad hotkeys** turns them off. For RetroArch the
   hotkeys go over its network command port, which RetroArch 1.22 opens on
