@@ -131,6 +131,7 @@
     box-shadow: inset 0 0 0 1px #0004;
     cursor: pointer;
     transition: transform 0.2s ease, filter 0.2s ease;
+    will-change: transform;
   }
   .box img { width: 100%; height: 100%; object-fit: fill; }
   .drawn {
@@ -148,7 +149,7 @@
   }
   /* The focused box slides out towards you. */
   .box.sel { z-index: 1; transform: translateY(-3%) scale(1.06); filter: brightness(1.12); box-shadow: inset 0 0 0 1px #0004, 0 1.6vh 2.4vh #000a; }
-  .box.focus { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.3vh; }
+  .box:where(.focus) { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.3vh; }
   .star { position: absolute; top: 0.4vh; left: 50%; translate: -50% 0; color: var(--fs-accent); font-size: calc(1.8vh * var(--fs-scale)); text-shadow: 0 0 0.6vh #000; }
   /* A brass name plate on the board. */
   .plate { padding: 0.2vh 1.2vw; border-radius: var(--radius-tiny); background: linear-gradient(180deg, var(--fs-shelf-plate, #e8cf8a), color-mix(in srgb, var(--fs-shelf-plate, #e8cf8a) 65%, #6b4400)); color: var(--fs-shelf-plate-text, #3a2a10); font-size: calc(1.6vh * var(--fs-scale)); font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px #0008, inset 0 1px 0 #fff8; }

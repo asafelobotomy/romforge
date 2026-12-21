@@ -10,7 +10,9 @@
 :scope[data-fs-opt-glow="on"] [data-fs-title] {
   text-shadow: 0 0 1.2vh color-mix(in srgb, var(--fs-accent) 70%, transparent);
 }
-:scope[data-fs-opt-glow="on"] :is([data-fs-card], [data-fs-row], [data-fs-spine])[data-fs-selected] {
+/* The ring only where the focus is: with the platforms focused, the game
+   picked below them keeps no ring (two would look like two focuses). */
+:scope[data-fs-opt-glow="on"] [data-fs-focus] :is([data-fs-card], [data-fs-row], [data-fs-spine], [data-fs-logo])[data-fs-selected] {
   outline: 0.4vh solid var(--fs-focus);
   outline-offset: 0.4vh;
   box-shadow: 0 0 2.4vh 0.4vh color-mix(in srgb, var(--fs-focus) 55%, transparent);

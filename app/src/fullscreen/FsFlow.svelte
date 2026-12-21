@@ -95,7 +95,7 @@
   .card.side { filter: brightness(var(--fs-flow-dim, 0.7)); }
   .card img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); }
   /* An outline, not a border, as in the grid (WebKitGTK and transforms). */
-  .card.focus { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.5vh; }
+  .card:where(.focus) { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.5vh; }
   .placeholder { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; padding: 1vh; border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font-size: calc(2.2vh * var(--fs-scale)); font-weight: 600; text-align: center; overflow: hidden; }
   .placeholder.icon { grid-template-rows: 1fr auto; gap: 1vh; }
   .placeholder.icon img { max-width: 60%; max-height: 100%; border-radius: 0; }

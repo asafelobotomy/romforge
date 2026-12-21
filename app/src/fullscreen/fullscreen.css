@@ -150,10 +150,12 @@
   border-radius: var(--fs-radius);
   background: linear-gradient(90deg, color-mix(in srgb, var(--fs-bg) 82%, transparent), color-mix(in srgb, var(--fs-bg) 55%, transparent) 70%, transparent);
 }
-/* The bookshelf: the details over the shelf, the shelf along the bottom. */
+/* The bookshelf: the details over the shelf, the shelf along the bottom;
+   the details keep room for their logo and a few lines (with 54vh of
+   shelf they had under 8vh, and fitting them hid every line). */
 [data-fs-root][data-fs-layout="bookshelf"] .home {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) 54vh;
+  grid-template-rows: minmax(16vh, 1fr) minmax(0, 46vh);
   gap: 2vh;
 }
 [data-fs-root][data-fs-layout="bookshelf"] .home > [data-fs-info] img[data-fs-detail="logo"] {

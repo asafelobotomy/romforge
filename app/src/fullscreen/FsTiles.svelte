@@ -68,7 +68,7 @@
      drop-shadow (redrawn through a filter) only where the art has a shape
      of its own (3D boxes). */
   .card img.cut { box-shadow: none; filter: drop-shadow(0 0.6vh 1vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
-  .card.focus { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.4vh; }
+  .card:where(.focus) { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.4vh; }
   .placeholder { display: grid; place-items: center; width: 100%; height: 100%; padding: 0.6vh; border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font-size: calc(1.6vh * var(--fs-scale)); font-weight: 600; text-align: center; overflow: hidden; }
   .placeholder .icon { max-width: 70%; filter: none; box-shadow: none; }
   .star { position: absolute; top: 0.4vh; right: 0.4vh; z-index: 1; color: var(--fs-accent); font-size: calc(2.2vh * var(--fs-scale)); text-shadow: 0 0 0.6vh var(--fs-shadow); }

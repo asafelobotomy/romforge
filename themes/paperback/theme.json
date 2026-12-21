@@ -2,7 +2,7 @@
   "api": 1,
   "id": "paperback",
   "name": "Paperback",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "romforge",
   "licence": "MIT",
   "description": "A book of your games: warm paper or ink, serif titles, quiet margins, and the art leading in a hero row.",
