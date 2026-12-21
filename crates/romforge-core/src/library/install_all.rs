@@ -78,14 +78,48 @@ impl Library {
         Ok(obtain::load_versions(&dir))
     }
 
-    /// The platforms with identified games in the library, and how many.
+    /// The platforms with at least one ROM in the library, and how many:
+    /// identified games, and unidentified files by the platform found for
+    /// them (else by extension). BIOS files, patches and missing
+    /// originals are no ROMs.
     fn platforms_with_games(&self) -> Result<Vec<(&'static systems::System, usize)>, Error> {
+        use crate::view::RowStatus;
         let mut n: BTreeMap<&'static str, (&'static systems::System, usize)> = BTreeMap::new();
-        for row in self.library_view()?.rows.iter().filter(|r| r.playable) {
-            if let Some(s) = row.system.as_deref().and_then(systems::by_key) {
+        for row in self.library_view()?.rows.iter() {
+            if matches!(
+                row.status,
+                RowStatus::Firmware | RowStatus::Missing | RowStatus::Patch
+            ) {
+                continue;
+            }
+            let key = row.system.as_deref().or(row.likely_system.as_deref());
+            if let Some(s) = key.and_then(systems::by_key) {
                 n.entry(s.key).or_insert((s, 0)).1 += 1;
             }
         }
         Ok(n.into_values().collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Library, Scope};
+
+    /// A ROM nothing identified yet still counts for its platform (by
+    /// its extension); a file of no platform doesn't.
+    #[test]
+    fn unidentified_roms_count_for_their_platform() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("Lone.sfc"), vec![5u8; 2048]).unwrap();
+        std::fs::write(dir.path().join("readme.txt"), b"hi").unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        lib.scan(dir.path(), Scope::All).unwrap();
+        let got: Vec<_> = lib
+            .platforms_with_games()
+            .unwrap()
+            .iter()
+            .map(|(s, n)| (s.key, *n))
+            .collect();
+        assert_eq!(got, [("SNES", 1)]);
     }
 }

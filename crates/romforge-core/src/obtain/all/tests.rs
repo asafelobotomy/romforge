@@ -86,7 +86,7 @@ fn without_flatpak_or_a_romforge_folder_they_are_said() {
 }
 
 #[test]
-fn games_get_their_standalone_emulator_else_retroarch_and_a_core() {
+fn games_get_their_standalone_emulator_and_a_retroarch_core() {
     let t = tempfile::tempdir().unwrap();
     let env = env(t.path(), &["duckstation"]);
     let plan = plan_for_games(
@@ -96,15 +96,30 @@ fn games_get_their_standalone_emulator_else_retroarch_and_a_core() {
         &no_list(),
     );
     let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
-    assert_eq!(names, ["retroarch", "snes9x", "mesen", "pcsx2"]);
+    // PS2: PCSX2's Flatpak and its core; PS1: DuckStation is installed,
+    // and RetroArch gets a core for it too.
+    assert_eq!(
+        names,
+        [
+            "retroarch",
+            "snes9x",
+            "mesen",
+            "pcsx2",
+            "pcsx2",
+            "mednafen_psx_hw"
+        ]
+    );
     assert_eq!(
         step(&plan, "retroarch").unwrap().systems,
         [
             "Super Nintendo Entertainment System",
-            "Nintendo Entertainment System"
+            "Nintendo Entertainment System",
+            "Sony PlayStation 2",
+            "Sony PlayStation"
         ]
     );
-    assert_eq!(step(&plan, "pcsx2").unwrap().kind, InstallKind::Flatpak);
+    assert_eq!(plan.steps[3].kind, InstallKind::Flatpak);
+    assert_eq!(plan.steps[4].kind, InstallKind::Core);
     assert_eq!(
         why(&plan, "Sony PlayStation Vita"),
         Some("no emulator romforge knows plays it")
@@ -146,4 +161,10 @@ fn what_is_installed_already_is_left_alone() {
     let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["parallel_n64"], "the first core the buildbot has");
     assert_eq!(plan.steps[0].label, "Core parallel_n64 core");
+    // Your own SNES emulator plays it, but RetroArch still wants a core,
+    // and this buildbot list has none of them.
+    assert_eq!(
+        why(&plan, "Super Nintendo Entertainment System"),
+        Some("RetroArch core: the buildbot has none of its cores for this computer")
+    );
 }

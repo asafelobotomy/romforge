@@ -80,15 +80,15 @@ pub enum EmulatorCommand {
     /// developers' own repository) into your own Flatpak installation
     ///
     /// Shows what it would do unless --apply. `--all`: every emulator not
-    /// installed; `--games`: what your identified games need (emulators
-    /// and RetroArch cores), each from where its own install gets it.
+    /// installed; `--games`: what every platform you have ROMs of needs
+    /// (its emulator, and RetroArch with a core), each from where its own install gets it.
     Install {
         #[arg(required_unless_present_any = ["all", "games"])]
         emulator: Option<String>,
         /// Every emulator that isn't installed
         #[arg(long, conflicts_with_all = ["emulator", "appimage", "games"])]
         all: bool,
-        /// Only what your identified games need that nothing installed plays
+        /// Only what the platforms you have ROMs of need: each one's emulator, and a RetroArch core
         #[arg(long, conflicts_with_all = ["emulator", "appimage"])]
         games: bool,
         /// Accept non-commercial cores' licences (with --games)

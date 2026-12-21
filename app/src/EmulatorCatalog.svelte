@@ -85,7 +85,7 @@
     if (id) await after();
   }
 
-  // Every emulator not installed, or what the identified games need, each
+  // Every emulator not installed, or what the platforms you have ROMs of need, each
   // from where its own button gets it: shown first, then one job.
   async function installAll(games) {
     error = "";
@@ -100,7 +100,7 @@
     if (!plan) return;
     const leftOut = plan.left_out.map((l) => `• ${l.label}: ${l.why}`).join("\n");
     if (!plan.steps.length) {
-      note = (games ? "Your identified games have what they need." : "Every emulator romforge can install is installed.") + (plan.left_out.length ? ` Left out: ${plan.left_out.map((l) => `${l.label} (${l.why})`).join("; ")}.` : "");
+      note = (games ? "Every platform you have ROMs of has what it needs." : "Every emulator romforge can install is installed.") + (plan.left_out.length ? ` Left out: ${plan.left_out.map((l) => `${l.label} (${l.why})`).join("; ")}.` : "");
       return;
     }
     const lines = plan.steps.map((s) => {
@@ -130,7 +130,7 @@
 
 <section class="setting">
   <span class="flabel">Emulators by platform</span>
-  <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. <strong>Install for my games</strong> gets only what your identified games need that nothing installed plays: a platform's own emulator first, else RetroArch and a core.</p>
+  <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. <strong>Install for my games</strong> covers every platform you have at least one ROM of: its own emulator when nothing installed plays it, and RetroArch with a core for every platform RetroArch plays.</p>
   <div class="pick">
     <button onclick={() => installAll(false)} disabled={!!installing || !view.not_installed.length}>{installing === "all" ? "Installing…" : "Install all"}</button>
     <button onclick={() => installAll(true)} disabled={!!installing}>Install for my games</button>
