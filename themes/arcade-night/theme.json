@@ -2,7 +2,7 @@
   "api": 1,
   "id": "arcade-night",
   "name": "Arcade Night",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "romforge",
   "licence": "MIT",
   "description": "A cabinet in a dark room: neon on near-black, glowing titles, optional scanlines, logos on a wheel.",

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "high-contrast",
   "name": "High Contrast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "romforge",
   "licence": "MIT",
   "description": "Pure black (kind to OLED screens) or white, bold text and a thick focus you can see from the sofa.",

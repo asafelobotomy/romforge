@@ -45,7 +45,7 @@
       {#if f.description}<p class="overview">{f.description}</p>{/if}
       <div class="buttons" role="toolbar" aria-label="Game">
         {#each buttons as b, i}
-          <button class:focus={i === focus} class:primary={b.primary} data-fs-button={b.id} onclick={() => press(i)}>{b.label}</button>
+          <button class:focus={i === focus} class:primary={b.primary} data-fs-button={b.id} data-fs-selected={i === focus ? "" : undefined} onclick={() => press(i)}>{b.label}</button>
         {/each}
       </div>
     </div>
@@ -71,5 +71,5 @@
   .buttons { display: flex; flex-wrap: wrap; gap: 1.2vh 1.2vw; margin-top: 1.6vh; }
   .buttons button { padding: 1.2vh 2.4vw; border: 0.3vh solid var(--fs-line); border-radius: var(--fs-radius); background: var(--fs-panel); color: var(--fs-text); font-size: calc(2.4vh * var(--fs-scale)); white-space: nowrap; cursor: pointer; }
   .buttons button.primary { background: var(--fs-accent); border-color: var(--fs-accent); color: var(--fs-accent-text); }
-  .buttons button.focus { outline: 0.45vh solid var(--fs-focus); outline-offset: 0.4vh; }
+  .buttons button:where(.focus) { outline: 0.45vh solid var(--fs-focus); outline-offset: 0.4vh; }
 </style>

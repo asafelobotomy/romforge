@@ -4,10 +4,8 @@
 :scope {
   font-weight: 600;
 }
-[data-fs-card][data-fs-selected],
-[data-fs-row][data-fs-selected],
-[data-fs-spine][data-fs-selected],
-[data-fs-button]:focus-visible,
+[data-fs-focus] :is([data-fs-card], [data-fs-row], [data-fs-spine], [data-fs-logo])[data-fs-selected],
+[data-fs-button]:is(:focus-visible, [data-fs-selected]),
 [data-fs-focus] [data-fs-platform][aria-current] {
   outline: 0.8vh solid var(--fs-focus);
   outline-offset: 0.5vh;

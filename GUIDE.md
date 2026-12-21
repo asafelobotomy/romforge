@@ -1844,7 +1844,10 @@ only once the focus rests (150 ms), asks for one thumbnail size per game
 in each layout (the focused one's, so moving the focus doesn't fetch it
 again), shadows flat box art with `box-shadow` (a `drop-shadow` filter
 only for 3D boxes), keeps the fanart on a layer of its own, and leaves
-the desktop page underneath undrawn while it is open.
+the desktop page underneath undrawn while it is open. The wheel turns
+its logos by `transform` alone (their places and sizes stay put, so no
+drop-shadow is drawn again while they move) and the bookshelf's boxes
+each sit on a layer of their own as one slides out.
 
 The toolbar shows romforge's wordmark, pixel lettering drawn as SVG
 (`app/src/Wordmark.svelte`); the app's icon is "ROM" on an anvil, 32×32
@@ -2028,6 +2031,14 @@ is `romforge` or `uq`, `data-fs-uq-keyboard` the line shown while uQ's is up),
 and `data-fs-screensaver`. The splashes outside the mode carry
 `data-fs-splash` (`start`, `exit`) and `data-fs-platform`. Class names are
 not part of the API and change.
+
+`data-fs-selected` marks the game picked in each layout (and the game
+screen's focused button) whether or not the focus is there; a ring for
+the focus goes under `[data-fs-focus]`, e.g. `[data-fs-focus]
+[data-fs-card][data-fs-selected]`, or the picked game keeps a ring while
+the platforms have the focus. The layouts' own selected and focus styles
+are no stronger than two attributes, so a theme's rule on two hooks
+(`[data-fs-row][data-fs-selected]`) wins over them (it is scoped and comes later).
 
 The CSS is served wrapped in `@scope ([data-fs-root])`, so it styles the
 fullscreen mode only, under a policy that loads nothing from outside

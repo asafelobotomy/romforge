@@ -3850,6 +3850,22 @@ found about 65 items; they are fixed one area per PR, worst first.
   themes: High Contrast, Paperback and Arcade Night; Famicom, Mega Drive
   and Game Boy colour the bookshelf, and Game Boy's green tint reaches
   the fanart and the shelves.
+- *(Fixed 2026-12-21.)* **Themes and layouts review.** Every built-in
+  theme in every layout and scheme at 16:10. Arcade Night, High Contrast,
+  Game Boy and Paperback drew their focus ring on the picked game even
+  with the platforms focused (two rings): their rings now sit under
+  `[data-fs-focus]`. The layouts' own focus and selected styles outweighed
+  a theme's (Paperback's list kept its filled bar, not its underline;
+  Game Boy's and High Contrast's thicker rings lost to the plain one
+  while focused); they are now `:where()`-weak. Game Boy's tint missed
+  the logos; High Contrast's ring missed the wheel and the game page's
+  buttons (`data-fs-selected` on the focused one now); the wheel clipped
+  the sides of every ring. The bookshelf's details had under 8vh above
+  54vh of shelf and fitting them hid every line: the shelf is at most
+  46vh now, the details at least 16vh. Turning the wheel redrew its
+  drop-shadowed logos every frame (top/left tweens): about 1 s of raster
+  per 30 moves, ~0.12 s now with transforms; the bookshelf ~0.5 s to
+  ~0.14 s with a layer per box.
 - Play on a ScummVM game still in its zip (2026-12-16, built): both modes
   ask Unpack here (`cleanup::unpack_plan`, `How::Unpack`: in place, the
   folder named as the archive), Unpack to cache (`cleanup/cached.rs`: a

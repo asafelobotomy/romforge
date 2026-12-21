@@ -64,8 +64,8 @@
   .rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: var(--row-h); align-content: start; min-width: 0; }
   .row { display: flex; align-items: center; gap: 1vw; width: 100%; height: 100%; padding: 0 1.2vw; border: 0; border-radius: calc(var(--fs-radius) * 0.6); background: none; color: var(--fs-text); font-family: var(--fs-title-font); font-size: calc(2.3vh * var(--fs-scale)); text-align: left; cursor: pointer; overflow: hidden; }
   .row span[data-fs-title] { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row.sel { background: var(--fs-accent); color: var(--fs-accent-text); }
-  .row.focus { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
+  .row:where(.sel) { background: var(--fs-accent); color: var(--fs-accent-text); }
+  .row:where(.focus) { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
   .star { color: inherit; }
   .year { color: inherit; opacity: 0.7; font-size: 0.85em; }
   .art { margin: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; }

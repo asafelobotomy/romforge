@@ -58,34 +58,41 @@
   .wheel { position: relative; min-height: 0; height: 100%; overflow: hidden; }
   /* Placed by its distance from the middle (--d, its sign --s, its size
      --a): one step each, clear of the focused one (1.8 steps tall); the
-     curve pushes the far ones out to the right, and they shrink and fade. */
+     curve pushes the far ones out to the right (--off), and they shrink
+     and fade. Moved by transform alone, so turning the wheel redraws no
+     logo (their drop-shadows are costly to draw): top and left stay put.
+     The curve's offset is half a shift right and half a padding each side,
+     so a long name stays inside the wheel (cut short) rather than off the
+     screen, and stays centred while the shift slides. */
   .item {
+    --off: calc(var(--a) * var(--a) * var(--fs-wheel-curve, 1.2vw));
     position: absolute;
-    top: calc(50% + var(--d) * var(--step) - (0.5 - 0.4 * var(--s)) * var(--step));
-    /* The curve: the far ones pushed in from the left, so a long name
-       stays inside the wheel (cut short) rather than off the screen. */
-    left: calc(var(--a) * var(--a) * var(--fs-wheel-curve, 1.2vw));
-    right: 0;
+    top: 50%;
+    /* In from the wheel's edges by the thickest focus ring a theme draws
+       (High Contrast's), so the ring keeps its sides. */
+    left: 1.4vh;
+    right: 1.4vh;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.6vw;
     height: var(--step);
-    padding: 0.6vh 1vw;
+    padding: 0.6vh calc(1vw + var(--off) / 2);
     border: 0;
     border-radius: var(--fs-radius);
     background: none;
     color: var(--fs-text);
     cursor: pointer;
     opacity: calc(1 - var(--a) * 0.2 - max(0, var(--a) - 3) * 0.2);
-    transform: scale(calc(1 - var(--a) * 0.12));
-    transition: transform 0.25s ease, top 0.25s ease, left 0.25s ease, opacity 0.25s ease;
+    transform: translate(calc(var(--off) / 2), calc(var(--d) * var(--step) - (0.5 - 0.4 * var(--s)) * var(--step))) scale(calc(1 - var(--a) * 0.12));
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    will-change: transform;
   }
-  .item[data-fs-selected] { top: calc(50% - var(--step) * 0.9); height: calc(var(--step) * 1.8); }
+  .item[data-fs-selected] { height: calc(var(--step) * 1.8); transform: translateY(calc(var(--step) * -0.9)); }
   .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 0.4vh 0.8vh var(--fs-shadow)); }
   .name { min-width: 0; overflow: hidden; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0.2vh 0.8vh var(--fs-shadow); }
   .item[data-fs-selected] .name { font-size: calc(3.4vh * var(--fs-scale)); }
-  .item.focus { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
+  .item:where(.focus) { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
   .star { color: var(--fs-accent); font-size: calc(2.2vh * var(--fs-scale)); }
   .count { position: absolute; right: 0; bottom: 0; margin: 0; color: var(--fs-muted); font-size: calc(1.8vh * var(--fs-scale)); }
   .none { margin: 6vh 0; text-align: center; color: var(--fs-muted); font-size: calc(2.4vh * var(--fs-scale)); }

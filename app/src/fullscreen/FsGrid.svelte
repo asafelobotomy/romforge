@@ -82,7 +82,7 @@
   .card.sel { transform: scale(1.05); }
   /* An outline, not a border: WebKitGTK didn't draw a changed border on
      these scaled buttons. */
-  .card.focus { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.5vh; }
+  .card:where(.focus) { outline: 0.5vh solid var(--fs-focus); outline-offset: 0.5vh; }
   .placeholder { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; padding: 1vh; border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font-size: calc(2vh * var(--fs-scale)); font-weight: 600; text-align: center; overflow: hidden; }
   .star { position: absolute; top: 0.6vh; right: 0.6vh; z-index: 1; color: var(--fs-accent); font-size: calc(2.6vh * var(--fs-scale)); text-shadow: 0 0 0.6vh var(--fs-shadow); }
   .placeholder.icon { grid-template-rows: 1fr auto; gap: 1vh; }

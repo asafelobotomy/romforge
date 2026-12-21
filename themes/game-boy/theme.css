@@ -3,13 +3,15 @@
 :scope[data-fs-opt-art="tinted"] [data-fs-list] img {
   filter: grayscale(1) sepia(1) hue-rotate(40deg) saturate(2.2) brightness(0.8);
 }
-[data-fs-card][data-fs-selected],
-[data-fs-row][data-fs-selected] {
+[data-fs-focus] :is([data-fs-card], [data-fs-row], [data-fs-spine], [data-fs-logo])[data-fs-selected] {
   outline: 0.6vh solid var(--fs-focus);
   outline-offset: 0.3vh;
 }
-/* The fanart and the shelves' spines take the greens too. */
+/* The fanart, the logos (the wheel's and the details') and the shelves'
+   spines take the greens too. */
 :scope[data-fs-opt-art="tinted"] > [data-fs-detail="backdrop"],
+:scope[data-fs-opt-art="tinted"] [data-fs-logo] img,
+:scope[data-fs-opt-art="tinted"] img[data-fs-detail="logo"],
 :scope[data-fs-opt-art="tinted"] [data-fs-spine],
 :scope[data-fs-opt-art="tinted"] [data-fs-face] {
   filter: grayscale(1) sepia(1) hue-rotate(40deg) saturate(2.2) brightness(0.8);
