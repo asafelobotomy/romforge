@@ -251,6 +251,8 @@ pub fn hash_stream(mut reader: impl Read, size: u64) -> io::Result<Hashes> {
         filled += n;
     }
     let header = headers::detect(&buf[..filled.min(HEADER_PREFIX_LEN)], size);
+    // A trimmed card's end, filled back in the DAT's form.
+    let fill = header.map_or(0, |h| h.fill(&buf[..filled.min(HEADER_PREFIX_LEN)], size));
 
     let mut raw = if big {
         Raw::Split(Split::new())
@@ -304,6 +306,16 @@ pub fn hash_stream(mut reader: impl Read, size: u64) -> io::Result<Hashes> {
     if let Some((_, s)) = stripped.as_mut() {
         s.update(&pending);
         prefix.take(&pending);
+        let ones = [headers::FILL; 64 * 1024];
+        let mut left = fill;
+        while left > 0 {
+            if crate::job::stop_asked() {
+                return Err(crate::job::stopped());
+            }
+            let n = left.min(ones.len() as u64) as usize;
+            s.update(&ones[..n]);
+            left -= n as u64;
+        }
     }
     if raw.size() != size {
         return Err(io::Error::new(

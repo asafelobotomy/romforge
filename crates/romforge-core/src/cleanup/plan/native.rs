@@ -73,17 +73,26 @@ pub(super) fn native(
         return Err(stays());
     };
     let e = ext(&part.name);
+    // The file's own extension: a DAT names the plain image (`.iso`), but
+    // the file matched may already be the native format.
+    let on_disk = if part.member.is_empty() {
+        ext(&part.path.to_string_lossy())
+    } else {
+        ext(&part.member)
+    };
     const GAMECUBE: &str = key!("GameCube");
     const N3DS: &str = key!("Nintendo 3DS");
     const WII_U: &str = key!("Wii U");
     const WII: &str = key!("Wii");
     const SWITCH: &str = key!("Nintendo Switch");
     match system.key {
-        GAMECUBE if matches!(e.as_str(), "iso" | "gcm") => Ok(Native::Rvz),
+        GAMECUBE | WII if e == "rvz" || on_disk == "rvz" => Err("it is an RVZ already".into()),
+        // A GCZ is read back as its image (`plain.rs`), so it goes too.
+        GAMECUBE if matches!(e.as_str(), "iso" | "gcm" | "gcz") => Ok(Native::Rvz),
         // Its partitions only shrink decrypted (PLAN, milestone 23).
-        WII if e == "iso" && wii_key => Ok(Native::Rvz),
-        WII if e == "iso" => Err(WII_KEY.into()),
-        GAMECUBE | WII if e == "rvz" => Err("it is an RVZ already".into()),
+        WII if matches!(e.as_str(), "iso" | "gcz") && wii_key => Ok(Native::Rvz),
+        WII if matches!(e.as_str(), "iso" | "gcz") => Err(WII_KEY.into()),
+        N3DS if e.starts_with('z') || on_disk.starts_with('z') => Err("it is a Z3DS already".into()),
         N3DS if matches!(e.as_str(), "3ds" | "cci" | "cxi" | "cia" | "3dsx") => {
             // Inside a 7z the header can't be read without unpacking.
             let zip = part
@@ -116,7 +125,6 @@ pub(super) fn native(
                 None => Err("its 3DS header isn't one romforge reads".into()),
             }
         }
-        N3DS if e.starts_with('z') => Err("it is a Z3DS already".into()),
         WII_U if e == "rpx" && part.member.is_empty() && crate::ident::wup::in_title_folder(&part.path) => {
             let dir = part
                 .path

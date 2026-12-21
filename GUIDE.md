@@ -196,6 +196,17 @@ for romforge runs them.
 - A Z3DS file (Azahar's compressed 3DS games: `.zcci`, `.zcia`, `.zcxi`,
   `.z3dsx`) is hashed as the file it holds, its zstd stream read straight
   through, so it matches the DAT like a zip member.
+- A compressed image that gives back the very image it was made from is
+  hashed as that image, so it matches the DAT's plain `.iso` or `.bin`
+  (`plain.rs`): PSP and PS2 CSO (v1 deflate, maxcso's v2 deflate or LZ4)
+  and ZSO (LZ4), Dolphin's GCZ (GameCube and Wii), a GameCube or Wii RVZ
+  (zstd), and an ECM'd CD track (`Game (Track 1).bin.ecm`: each sector's
+  sync, EDC and ECC rebuilt, the whole image checked against the EDC the
+  file ends with). Cleanup reads them as that image too, so a CSO or an
+  ECM'd track can become a CHD and a GCZ an RVZ. One that doesn't decode
+  (a cut file, another compression) is hashed as the file it is, and its
+  header still gives its ID. WBFS, Wii CISO, NKit and PBP drop parts of
+  the disc, so they give only their ID and size (see Search below).
 - Wii U: every form Cemu loads is scanned: a disc (`.wud`, or `.wux`, its
   deduplicated form), a `.wua` archive, a `.wuhb`, a decrypted title
   folder by its `code/<name>.rpx`, an eShop download by its `title.tmd`.
@@ -212,7 +223,13 @@ for romforge runs them.
   `NES\x1A`), FDS (16, `FDS\x1A`), Lynx (64, only with `LYNX` magic),
   Atari 7800 (128, `ATARI7800` at offset 1), N64 `.v64`/`.n64` byte orders
   (hashed as `.z64`), Super Magic Drive `.smd` interleave, SNES and PC
-  Engine copier headers (512, when `size % 1024 == 512`).
+  Engine copier headers (512, when `size % 1024 == 512`), and trimmed
+  Nintendo DS and 3DS cards (the unused end, all `0xFF`, cut off): a DS
+  header whose logo and header CRCs hold gives the chip size (128 KiB <<
+  byte 0x14) and the end of its data (0x80); a 3DS card image (NCSD)
+  gives its size and its partitions'. A file at least as long as its
+  data and shorter than its card is hashed filled back with `0xFF` to
+  the card's size, as No-Intro lists it.
 - **matched**: size + SHA1, or size + MD5 when the DAT has no SHA1.
 - **candidate**: only size + CRC32 agree, because the DAT has nothing
   stronger. A stronger hash that disagrees rules the ROM out.
@@ -2465,7 +2482,8 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
 ## Source layout
 
 - `crates/romforge-core` — all logic (library): `scan`, `hash`, `identify`,
-  `dat`, `fetch`, `organize`, `cleanup`, `enrich`, `disc`, `launch`, `view`,
+  `dat`, `fetch`, `organize`, `cleanup`, `enrich`, `disc`, `plain` (CSO,
+  ZSO, GCZ and ECM read back as their images), `launch`, `view`,
   `search`, `suggest`, `names`, `titles`, `ident`, `patch`, `wikidata`,
   `extdb`, `artsources`, `home` (the RomForge folder), `layout` (every
   file and folder name romforge writes, and the XDG folders), `scummvm`, `patcher` (patched

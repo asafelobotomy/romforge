@@ -184,6 +184,11 @@ pub(super) fn natural_key(name: &str) -> Vec<(String, u64)> {
 /// stream).
 pub(crate) fn open_part(part: &Part, staging: &Path) -> Result<Box<dyn Read>, Error> {
     if part.member.is_empty() {
+        // A CSO, ZSO, GCZ or ECM'd track is read as the image it holds,
+        // the image the scan matched.
+        if let Some((_, inner)) = crate::plain::open(&part.path)? {
+            return Ok(inner);
+        }
         return Ok(Box::new(BufReader::new(File::open(&part.path)?)));
     }
     let ext = part

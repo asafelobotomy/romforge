@@ -187,7 +187,8 @@ pub enum Visit {
 }
 
 fn ext_of(name: &str) -> String {
-    Path::new(name)
+    // `Game.bin.ecm` holds a `.bin`.
+    Path::new(crate::plain::inner_name(name))
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default()

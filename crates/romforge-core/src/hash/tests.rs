@@ -67,6 +67,27 @@ fn other_byte_orders_hash_as_the_dats() {
     }
 }
 
+/// A trimmed DS card hashes, in the DAT's form, as the whole card: its
+/// end filled with 0xFF up to the chip size its header gives.
+#[test]
+fn a_trimmed_card_hashes_as_the_whole_card() {
+    let mut whole = crate::headers::tests::nds_header(3, 600 << 10);
+    whole.extend((0x200..600u32 << 10).map(|i| (i * 31 + i / 509) as u8));
+    whole.resize(1 << 20, 0xFF);
+    let card = hash_stream(&whole[..], whole.len() as u64).unwrap();
+    assert!(card.stripped.is_none(), "a whole card needs nothing");
+    let trimmed = &whole[..(600 << 10) + 1234];
+    for h in [
+        hash_stream(Trickle(trimmed), trimmed.len() as u64).unwrap(),
+        hash_stream(trimmed, trimmed.len() as u64).unwrap(),
+    ] {
+        let (kind, d) = h.stripped.unwrap();
+        assert_eq!(kind, "nds-trim");
+        assert_eq!(d, card.raw);
+        assert_eq!(h.id.map(|i| i.kind), Some("nds"));
+    }
+}
+
 /// A big stream (MD5 and SHA1 on their own threads) hashes exactly as
 /// the same data in one thread.
 #[test]

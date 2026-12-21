@@ -105,6 +105,11 @@ pub(super) fn dat_form(data: &[u8]) -> Option<(&'static crate::headers::HeaderRu
     let mut out = Vec::with_capacity(body.len());
     rule.reorder.apply(&body[..whole], &mut out);
     out.extend_from_slice(&body[whole..]);
+    // A trimmed card is patched whole, as the DAT lists it.
+    out.resize(
+        out.len() + rule.fill(prefix, data.len() as u64) as usize,
+        crate::headers::FILL,
+    );
     Some((rule, out))
 }
 
