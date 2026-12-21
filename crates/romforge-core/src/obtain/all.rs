@@ -4,12 +4,13 @@
 //! a RetroArch core from the buildbot). Discontinued emulators and ones
 //! with nowhere to come from are left out, with why.
 //!
-//! For the games, a platform is skipped when something installed already
-//! plays it (an emulator you added, one of its standalone emulators, or
-//! RetroArch with one of its cores). Otherwise its first standalone
-//! emulator romforge can install (Play tries those first: they are made
-//! for it), else RetroArch (when missing) and its best core the buildbot
-//! has.
+//! For the games (every platform with at least one ROM, identified or
+//! not): when nothing installed plays a platform (an emulator you added,
+//! one of its standalone emulators, or RetroArch with one of its cores),
+//! its first standalone emulator romforge can install (Play tries those
+//! first: they are made for it). And every platform RetroArch plays gets
+//! RetroArch (when missing) and its best core the buildbot has, standalone
+//! emulator or not, so RetroArch can always play it too.
 
 use crate::launch::{self, Env, FlatpakFrom, KnownEmulator, RETROARCH, UserEmulator};
 use crate::systems::System;
@@ -97,9 +98,10 @@ pub fn plan_all(env: &Env) -> InstallPlan {
     plan
 }
 
-/// What the identified games of `games` (each platform, with how many)
-/// need that nothing installed plays. `cores`: the buildbot's list as
-/// last fetched.
+/// What the games of `games` (each platform with at least one ROM, and
+/// how many) need: its standalone emulator when nothing installed plays
+/// it, and, for every platform RetroArch plays, RetroArch and a core.
+/// `cores`: the buildbot's list as last fetched.
 pub fn plan_for_games(
     env: &Env,
     games: &[(&'static System, usize)],
@@ -109,27 +111,43 @@ pub fn plan_for_games(
     let mut plan = InstallPlan::default();
     let retroarch = env.find(&RETROARCH).is_some();
     for &(s, _) in games {
-        if plays(env, users, s, retroarch) {
-            continue;
-        }
+        let has_core = s.cores.iter().any(|c| env.core_path(c).is_some());
         let mut why = Vec::new();
-        if let Some(step) = standalone(env, s, &mut why) {
+        let mut covered = plays(env, users, s, retroarch);
+        if !covered && let Some(step) = standalone(env, s, &mut why) {
             plan.add(step, Some(s.name));
-            continue;
+            covered = true;
         }
         if s.cores.is_empty() {
-            let why = if why.is_empty() {
-                "no emulator romforge knows plays it".to_owned()
-            } else {
-                format!(
-                    "none of its emulators can be installed from romforge ({})",
-                    why.join("; ")
-                )
-            };
-            plan.leave_out(s.name, why);
+            if !covered {
+                let why = if why.is_empty() {
+                    "no emulator romforge knows plays it".to_owned()
+                } else {
+                    format!(
+                        "none of its emulators can be installed from romforge ({})",
+                        why.join("; ")
+                    )
+                };
+                plan.leave_out(s.name, why);
+            }
             continue;
         }
-        let core = core_step(env, s, cores);
+        if retroarch && has_core {
+            continue;
+        }
+        // Every platform RetroArch plays gets a core, even when a
+        // standalone emulator plays it too.
+        let core = if has_core {
+            None
+        } else {
+            match core_step(env, s, cores) {
+                Some(c) => Some(c),
+                None => {
+                    plan.leave_out(s.name, format!("RetroArch core: {}", no_core(env)));
+                    continue;
+                }
+            }
+        };
         let ra = if retroarch {
             None
         } else {
@@ -139,15 +157,6 @@ pub fn plan_for_games(
                     plan.leave_out(s.name, format!("RetroArch: {e}"));
                     continue;
                 }
-            }
-        };
-        let has_core = s.cores.iter().any(|c| env.core_path(c).is_some());
-        let core = match (has_core, core) {
-            (true, _) => None,
-            (false, Some(c)) => Some(c),
-            (false, None) => {
-                plan.leave_out(s.name, no_core(env));
-                continue;
             }
         };
         for step in ra.into_iter().chain(core) {
