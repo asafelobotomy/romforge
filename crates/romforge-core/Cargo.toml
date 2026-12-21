@@ -17,7 +17,7 @@ md-5 = "0.11"
 sha1 = "0.11"
 # Wii partitions, decrypted only to compress (milestone 23); Switch NCAs
 # (re-encrypted when an NSZ is unpacked, nx/).
-aes = "0.8"
+aes = "0.9"
 quick-xml = "0.42"
 rusqlite = { version = "0.43", features = ["bundled", "fallible_uint", "functions"] }
 serde.workspace = true
