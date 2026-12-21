@@ -42,6 +42,8 @@
       "deb": {
         "files": {
           "/usr/bin/romforge-cli": "../../target/release/romforge-cli",
+          "/usr/lib/udev/rules.d/70-romforge-uinput.rules": "../../packaging/udev/70-romforge-uinput.rules",
+          "/usr/lib/modules-load.d/romforge-uinput.conf": "../../packaging/udev/romforge-uinput.conf",
           "/usr/bin/romforge-provider": "../../target/release/romforge-provider",
           "/usr/share/applications/romforge-open.desktop": "../../packaging/romforge-open.desktop",
           "/usr/share/metainfo/dev.romforge.app.metainfo.xml": "../../packaging/dev.romforge.app.metainfo.xml",

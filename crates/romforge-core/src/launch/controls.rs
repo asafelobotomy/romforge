@@ -21,6 +21,10 @@
 //!   PCSX2 has no rewind; DuckStation's needs Rewind on in its settings.
 //! - Quit, for every other emulator: romforge asks it to quit (SIGTERM, as
 //!   the bar's Stop does).
+//! - Where romforge can make a virtual keyboard ([`uinput`]), it presses
+//!   the emulator's own keyboard hotkeys instead ([`keys`]): the chords and
+//!   the radial menu then reach DuckStation and PCSX2 (whose `[Hotkeys]`
+//!   get keys instead of chords) and most other emulators too.
 //!
 //! With the hotkeys off, every key here is taken out of romforge's copy of
 //! the config, so the emulator's own defaults apply.
@@ -29,8 +33,6 @@
 //! keyboard, are in [`pads`].
 
 use std::net::UdpSocket;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::owned::ConfigWrite;
@@ -41,6 +43,8 @@ use crate::hotkeys::{Action, HOTKEYS, PadButton};
 pub enum Channel {
     /// RetroArch's UDP command port, on this machine.
     RetroArch { port: u16 },
+    /// romforge's virtual keyboard, pressing the emulator's own hotkeys.
+    Keys,
 }
 
 /// How an action reaches the emulator.
@@ -48,6 +52,8 @@ pub enum Channel {
 pub enum Route {
     /// romforge sends it over the emulator's [`Channel`].
     Command,
+    /// romforge presses the emulator's own key for it ([`keys`]).
+    Key,
     /// The emulator's own binding for romforge's chord does it.
     Bound,
     /// romforge asks the emulator to quit (SIGTERM).
@@ -56,27 +62,44 @@ pub enum Route {
     None,
 }
 
-/// How `a` reaches `emulator` (its settings name, or `retroarch:<core>`).
-pub fn route(emulator: &str, a: Action) -> Route {
-    match (family(emulator), a) {
+/// How `a` reaches `emulator` (its settings name, or `retroarch:<core>`),
+/// with romforge's virtual keyboard pressing its keys (`keys`) or not.
+pub fn route(emulator: &str, keys: bool, a: Action) -> Route {
+    let f = family(emulator);
+    match (f, a) {
         ("retroarch", _) => Route::Command,
-        ("duckstation", Action::Quit) | ("pcsx2", Action::Quit) => Route::Stop,
+        (_, Action::Quit) => Route::Stop,
+        _ if keys && keys::press(f, a).is_some() => Route::Key,
+        _ if keys => Route::None,
         ("duckstation", _) => Route::Bound,
         ("pcsx2", Action::Rewind) => Route::None,
         ("pcsx2", _) => Route::Bound,
-        (_, Action::Quit) => Route::Stop,
         _ => Route::None,
     }
 }
 
+/// Whether a game of `emulator` started now would have its keys pressed
+/// by romforge's virtual keyboard.
+pub fn keys_here(emulator: &str) -> bool {
+    keys::has_keys(family(emulator)) && uinput::ready()
+}
+
 /// What the Hotkeys tab says of `emulator`'s hotkeys, beyond the list.
 pub fn note(emulator: &str) -> Option<&'static str> {
+    let keys = keys_here(emulator);
     Some(match family(emulator) {
         "retroarch" => {
             "Rewind works once Rewind is on in Emulator Settings. The game also sees the chord's buttons."
         }
         "duckstation" => "Rewind works once Rewind is on in DuckStation's settings.",
         "pcsx2" => "PCSX2 has no rewind.",
+        "rpcs3" if keys => "RPCS3's save state ends the game, so romforge leaves it out.",
+        "mgba" if keys => "Rewind works once Rewind is on in mGBA's settings.",
+        "xemu" if keys => "States are xemu snapshots named romforge, on its hard disk image.",
+        "mame" if keys => "States use MAME's slot 1.",
+        f if !keys && keys::has_keys(f) => {
+            "romforge can do more here with its virtual keyboard, which needs access to /dev/uinput: romforge's own package or Steam gives it; with the AppImage or Flatpak, see GUIDE.md's Hotkeys."
+        }
         _ => return None,
     })
 }
@@ -87,13 +110,14 @@ const QUIT_HEARD: Duration = Duration::from_secs(3);
 
 /// Do a hotkey's action (a [`crate::hotkeys::HotkeyEvent::Start`]) in the
 /// game `s` runs, by its [`route`]: a command over `remote` (its channel,
-/// if it has one), a quit, or nothing (the emulator's own binding does
-/// it). A quit the emulator didn't hear (or is still asking about) is then
-/// asked the usual way, and stopped hard after `grace`: this blocks for a
-/// quit, so call it on a thread of its own.
+/// if it has one), a key pressed, a quit, or nothing (the emulator's own
+/// binding does it). A quit the emulator didn't hear (or is still asking
+/// about) is then asked the usual way, and stopped hard after `grace`:
+/// this blocks for a quit, so call it on a thread of its own.
 pub fn act(s: &super::Session, remote: Option<&Remote>, action: Action, grace: Duration) {
-    match route(&s.playing.emulator, action) {
-        Route::Command => match remote {
+    let keys = s.control == Some(Channel::Keys);
+    match route(&s.playing.emulator, keys, action) {
+        Route::Command | Route::Key => match remote {
             Some(r) => {
                 let sent = r.start(action).is_ok();
                 if action == Action::Quit {
@@ -224,12 +248,20 @@ fn sdl_name(b: PadButton) -> &'static str {
 }
 
 /// Write `emulator`'s own `[Hotkeys]` bindings for romforge's chords into
-/// its settings file in `writes` (taken out when the hotkeys are off).
-pub(super) fn bind(emulator: &str, on: bool, writes: &mut [ConfigWrite]) {
+/// its settings file in `writes`, or, with romforge's virtual keyboard
+/// (`keys`), the keys it presses ([`keys::bindings`]); all taken out when
+/// the hotkeys are off.
+pub(super) fn bind(emulator: &str, on: bool, keys: bool, writes: &mut [ConfigWrite]) {
     let names = bound_names(emulator);
     let Some(w) = writes.first_mut().filter(|_| !names.is_empty()) else {
         return;
     };
+    if on && keys {
+        for (name, binding) in keys::bindings(emulator) {
+            w.keys.push((format!("[Hotkeys]{name}"), binding.to_owned()));
+        }
+        return;
+    }
     for (a, name) in names {
         let key = format!("[Hotkeys]{name}");
         match sdl_chord(*a).filter(|_| on) {
@@ -237,89 +269,21 @@ pub(super) fn bind(emulator: &str, on: bool, writes: &mut [ConfigWrite]) {
             None => w.remove.push(key),
         }
     }
-}
-
-/// A running emulator romforge sends commands to. Dropping it (the game
-/// ended) stops any held command still being sent.
-#[derive(Debug)]
-pub struct Remote {
-    channel: Channel,
-    held: Arc<Held>,
-}
-
-/// Fast forward and rewind while held: set while their chord is down.
-#[derive(Debug, Default)]
-struct Held {
-    fast: AtomicBool,
-    rewind: AtomicBool,
-}
-
-/// How often a held command is sent again (more than once a frame).
-const REPEAT: Duration = Duration::from_millis(10);
-
-impl Remote {
-    pub fn new(channel: Channel) -> Self {
-        Remote {
-            channel,
-            held: Arc::default(),
-        }
-    }
-
-    /// Start `a` (a held one until [`Remote::stop`]).
-    pub fn start(&self, a: Action) -> std::io::Result<()> {
-        let Channel::RetroArch { port } = self.channel;
-        let (pick, command): (fn(&Held) -> &AtomicBool, _) = match a {
-            Action::Quit => {
-                // Twice, a moment apart: RetroArch asks to confirm a quit
-                // and counts one command per frame.
-                send(port, "QUIT")?;
-                std::thread::sleep(Duration::from_millis(100));
-                return send(port, "QUIT");
+    if !on {
+        for (name, _) in keys::bindings(emulator) {
+            let key = format!("[Hotkeys]{name}");
+            if !w.remove.contains(&key) {
+                w.remove.push(key);
             }
-            Action::SaveState => return send(port, "SAVE_STATE"),
-            Action::LoadState => return send(port, "LOAD_STATE"),
-            Action::Menu => return send(port, "MENU_TOGGLE"),
-            Action::Pause => return send(port, "PAUSE_TOGGLE"),
-            Action::Reset => return send(port, "RESET"),
-            Action::Screenshot => return send(port, "SCREENSHOT"),
-            Action::Mute => return send(port, "MUTE"),
-            Action::FastForward => (|h| &h.fast, "FAST_FORWARD_HOLD"),
-            Action::Rewind => (|h| &h.rewind, "REWIND"),
-        };
-        if pick(&self.held).swap(true, Ordering::SeqCst) {
-            return Ok(());
-        }
-        let held = Arc::downgrade(&self.held);
-        std::thread::spawn(move || {
-            while let Some(h) = held.upgrade() {
-                if !pick(&h).load(Ordering::SeqCst) || send(port, command).is_err() {
-                    pick(&h).store(false, Ordering::SeqCst);
-                    break;
-                }
-                drop(h);
-                std::thread::sleep(REPEAT);
-            }
-        });
-        Ok(())
-    }
-
-    /// A held action's chord was let go.
-    pub fn stop(&self, a: Action) {
-        match a {
-            Action::FastForward => self.held.fast.store(false, Ordering::SeqCst),
-            Action::Rewind => self.held.rewind.store(false, Ordering::SeqCst),
-            _ => {}
         }
     }
 }
 
-fn send(port: u16, command: &str) -> std::io::Result<()> {
-    let s = UdpSocket::bind(("127.0.0.1", 0))?;
-    s.send_to(command.as_bytes(), ("127.0.0.1", port))?;
-    Ok(())
-}
-
+pub mod keys;
 pub(super) mod pads;
+mod remote;
+pub mod uinput;
+pub use remote::Remote;
 
 #[cfg(test)]
 mod tests;

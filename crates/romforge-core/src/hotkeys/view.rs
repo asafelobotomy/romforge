@@ -8,21 +8,29 @@ use crate::launch::controls::{self, Route};
 /// (romforge asks it to quit), the rest where `launch::controls` can make
 /// it do them.
 pub fn support(emulator: &str) -> Vec<Action> {
+    let keys = controls::keys_here(emulator);
     HOTKEYS
         .iter()
         .map(|h| h.action)
-        .filter(|a| controls::route(emulator, *a) != Route::None)
+        .filter(|a| controls::route(emulator, keys, *a) != Route::None)
         .collect()
 }
 
 /// What the radial ring can do in `emulator`: the actions romforge does
-/// itself (a command, or a quit). One the emulator's own binding does
-/// reacts to the chord on the pad, not to the ring, so it is left out.
+/// itself (a command, a key pressed, or a quit). One the emulator's own
+/// binding does reacts to the chord on the pad, not to the ring, so it is
+/// left out.
 pub fn ring(emulator: &str) -> Vec<Action> {
+    let keys = controls::keys_here(emulator);
     RADIAL
         .iter()
         .copied()
-        .filter(|a| matches!(controls::route(emulator, *a), Route::Command | Route::Stop))
+        .filter(|a| {
+            matches!(
+                controls::route(emulator, keys, *a),
+                Route::Command | Route::Key | Route::Stop
+            )
+        })
         .collect()
 }
 
