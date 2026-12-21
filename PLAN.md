@@ -563,6 +563,9 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
        - a new band, *Likely: compressed image*, means the image size
          and serial agree. A strict match still needs the whole image
          decompressed, which romforge doesn't do;
+         *(Since 2026-12-16 for RVZ and 2026-12-21 for CSO, ZSO and GCZ,
+         the whole image is decompressed and matched: "Identification
+         by format".)*
        - *(Follow-up.)* NKit keeps the disc header, so its ID is read as
          usual. Its header also gives the original image's CRC32 at 0x208
          ([docs.fileformat.com](https://docs.fileformat.com/id/disc-and-media/nkit);
@@ -3957,6 +3960,46 @@ cues, GDI (Dreamcast and the Naomi family) and PS3 keys.
    art; using its IGDB, RetroAchievements and LaunchBox IDs to make those
    lookups exact; naming files no DAT knows (its DATs include TOSEC,
    WHDLoad, PureDOSDAT) as Search suggestions.
+
+## Identification by format (asked for and built 2026-12-21)
+
+Asked: "top tier accuracy when identifying ROMs by their format". The
+copier-header table already had every header skipper No-Intro's DATs use
+(iNES, FDS, Lynx, A7800) and the others (N64 byte orders, SMD, SNES/PCE
+copier headers); the gaps were formats that hold the DAT's image but
+were never hashed as it.
+
+**Built:**
+- `plain.rs`: CSO (v1, maxcso v2), ZSO, GCZ and ECM read back as the
+  image they were made from, as a stream; the scan hashes that image
+  (as it already did for RVZ and Z3DS), so they are *matched*, not
+  *Likely: compressed image*. One that doesn't decode is hashed as it is.
+  Cleanup's `open_part` reads them the same way: CSO/ZSO and ECM'd
+  tracks become CHDs, GCZ an RVZ. `cso`/`zso` added to PS2's extensions,
+  `gcz` to Wii's; `Game.bin.ecm` counts as a `.bin`.
+- `plain/ecc.rs`: a raw CD sector's EDC and ECC rebuilt (ECMA-130, XA).
+  Checked bit for bit on 30,467 Form 1 and 1,533 Form 2 sectors of the
+  owner's Vagrant Story (USA) CHD.
+- `headers.rs`: trimmed DS (`nds-trim`) and 3DS (`3ds-trim`) cards are
+  hashed a second time filled with `0xFF` to the card size their header
+  gives. Checked on the owner's Super Mario 64 DS (Europe) cut to its
+  data plus RSA signature: the filled hash is the whole card's SHA1.
+  Patches apply to the whole card.
+- Cleanup: a matched RVZ or Z3DS file is "already" that format by its
+  own extension too (a DAT names the plain `.iso`/`.3ds`).
+
+**Open:**
+- Mode 1 sectors (ECM type 1) aren't yet checked on a real disc (no
+  Mode 1 disc in the owner's library); they share the ECC code with the
+  checked Mode 2 ones.
+- A whole disc as one `.bin` with a multi-track cue (chdman's default
+  `extractcd`) could be split at its cue's INDEX points and each track
+  hashed as Redump's; Organize would then have to move the bin and cue
+  as one.
+- A CSO/GCZ/ECM inside a zip or 7z gives only its ID (no seeking there).
+- Not lossless, so never verifiable: WBFS, Wii CISO, NKit, PBP; trimmed
+  GBA (filled with `0x00` or `0xFF`, no header says which or how far).
+- WIA, and RVZ with bzip2/LZMA, aren't read (Dolphin writes zstd RVZ).
 
 ## Later ideas (parked, do not build yet)
 

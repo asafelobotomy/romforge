@@ -132,6 +132,16 @@ fn hash_file(path: &Path) -> std::io::Result<Hashes> {
     if let Some((header, inner)) = crate::z3ds::open(BufReader::new(File::open(path)?))? {
         return hash_stream(inner, header.uncompressed_size);
     }
+    // A CSO, ZSO, GCZ or ECM'd track gives back the very image it was
+    // made from, so it is hashed as that image and meets the DAT. One
+    // that doesn't decode is hashed as the file it is, as before.
+    if let Some((size, inner)) = crate::plain::open(path).ok().flatten() {
+        match hash_stream(inner, size) {
+            Ok(hashes) => return Ok(hashes),
+            Err(e) if crate::job::stop_asked() => return Err(e),
+            Err(_) => {}
+        }
+    }
     // A GameCube or Wii RVZ is the disc image it holds, so it meets
     // Redump's DAT (milestone 23; a Wii one encrypted again with the title
     // keys it keeps, no common key). One romforge can't read (another
@@ -300,6 +310,27 @@ mod tests {
         let (a, b) = (super::hash_file(&iso).unwrap(), super::hash_file(&rvz).unwrap());
         assert_eq!(a.raw, b.raw, "same size and hashes");
         assert_eq!(b.id.unwrap().serial.as_deref(), Some("GALE01"));
+    }
+
+    #[test]
+    fn a_gcz_hashes_as_its_image_and_a_broken_one_as_itself() {
+        let t = tempfile::tempdir().unwrap();
+        let mut img = vec![0u8; 0x9000];
+        img[..6].copy_from_slice(b"GALE01");
+        img[0x1C..0x20].copy_from_slice(&[0xC2, 0x33, 0x9F, 0x3D]);
+        let (iso, gcz) = (t.path().join("g.iso"), t.path().join("g.gcz"));
+        std::fs::write(&iso, &img).unwrap();
+        let mut packed = crate::plain::tests::gcz_of(&img, 0x4000, &[]);
+        std::fs::write(&gcz, &packed).unwrap();
+        let (a, b) = (super::hash_file(&iso).unwrap(), super::hash_file(&gcz).unwrap());
+        assert_eq!(a.raw, b.raw, "same size and hashes");
+        assert_eq!(b.id.unwrap().serial.as_deref(), Some("GALE01"));
+        // Its last block cut short: the file's own hashes, its header's ID.
+        packed.truncate(packed.len() - 8);
+        std::fs::write(&gcz, &packed).unwrap();
+        let c = super::hash_file(&gcz).unwrap();
+        assert_eq!(c.raw.size, packed.len() as u64);
+        assert_eq!(c.id.unwrap().image_size, Some(img.len() as u64));
     }
 
     #[test]

@@ -49,6 +49,7 @@ pub mod oysterav;
 pub mod parallel;
 pub mod patch;
 pub mod patcher;
+pub mod plain;
 pub mod rar;
 pub mod recognise;
 mod report;

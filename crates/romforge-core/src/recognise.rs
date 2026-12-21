@@ -63,7 +63,9 @@ pub struct Clues<'a> {
 }
 
 fn ext_of(name: &str) -> String {
-    name.rsplit_once('.')
+    // `Game.bin.ecm` holds a `.bin`.
+    crate::plain::inner_name(name)
+        .rsplit_once('.')
         .map(|(_, e)| e.to_ascii_lowercase())
         .unwrap_or_default()
 }
