@@ -36,7 +36,8 @@
   let screenW = $state(1280);
   let screenH = $state(720);
   let mm = $derived(sizeOf(game));
-  let k = $derived(Math.min((screenH * 0.66) / mm[1], (screenW * 0.42) / mm[0]));
+  // With room to turn: its side comes nearer, and so larger, turned to it.
+  let k = $derived(Math.min((screenH * 0.58) / mm[1], (screenW * 0.38) / mm[0]));
   let facts = $derived(
     [released(f) || game.year, game.system_name, f.users && `${f.users} players`, f.developer].filter(Boolean).join(" · "),
   );
@@ -46,7 +47,7 @@
 
 <!-- The pad's and keyboard's keys reach the mode (Fullscreen), which turns it. -->
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
-<div class="stage" data-fs-box role="dialog" aria-modal="true" aria-label="{displayTitle(game)}: box" tabindex="-1" bind:this={stage} onclick={clicked}>
+<div class="stage" data-fs-box role="dialog" aria-modal="true" aria-label="{displayTitle(game)}: box" tabindex="-1" bind:this={stage} onclick={clicked} style="--lift: {mm[1] * k * 0.16}px">
   <div class="box" bind:this={boxEl} style="--bw: {mm[0] * k}px; --bh: {mm[1] * k}px; --bd: {mm[2] * k}px; --turn: {turn}; --c: {accent}">
     <div class="face front" data-fs-face="front">
       {#if front}<img src={front} alt="Front of the box" />{:else}<span class="drawn" data-fs-title>{displayTitle(game)}</span>{/if}
@@ -79,7 +80,8 @@
 
 <style>
   .stage { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 4vh; background: var(--fs-scrim); perspective: 160vh; outline: 0; }
-  .actions { display: flex; gap: 1.2vw; }
+  /* Clear of the box, and over it, whichever way it is turned. */
+  .actions { position: relative; z-index: 1; display: flex; gap: 1.2vw; margin-top: var(--lift, 0); }
   .actions button { padding: 0.8vh 1.4vw; border: 1px solid var(--fs-line); border-radius: var(--fs-radius); background: var(--fs-panel); color: inherit; font: inherit; font-size: calc(2vh * var(--fs-scale)); cursor: pointer; }
   .actions .go { border-color: var(--fs-accent); }
   /* The box turns about its middle; a little off square so its depth shows. */

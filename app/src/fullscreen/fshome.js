@@ -21,6 +21,9 @@ export function virtualPlatforms(all, marks) {
   ];
 }
 
+// The platforms that are a history of play.
+export const HISTORY = ["*recent", "*most"];
+
 // How many Recently played and Most played list.
 export const RECENT = 50;
 
@@ -57,14 +60,16 @@ export const SHELF = 20;
 
 // The shelves layout: a platform's games (`games`, as gamesFor gave them)
 // as rows: those played lately (latest first), the favourites, then all
-// of them under `name`. A row with no games isn't there.
-export function shelvesFor(games, marks, name) {
+// of them under `name`. A row with no games isn't there, nor one that
+// would repeat the platform itself (`key`): Favourites has no favourites
+// row, Recently and Most played no row of those played lately.
+export function shelvesFor(games, marks, name, key = "") {
   const played = (r) => marks.played.get(gameKey(r));
   const recent = games.filter(played).sort((a, b) => played(b).last_played - played(a).last_played).slice(0, SHELF);
   const fav = games.filter((r) => marks.favourites.has(gameKey(r))).slice(0, SHELF);
   return [
-    { key: "recent", name: "Recently played", games: recent },
-    { key: "fav", name: "Favourites", games: fav },
+    { key: "recent", name: "Recently played", games: HISTORY.includes(key) ? [] : recent },
+    { key: "fav", name: "Favourites", games: key === "*fav" ? [] : fav },
     { key: "all", name, games },
   ].filter((s) => s.games.length);
 }

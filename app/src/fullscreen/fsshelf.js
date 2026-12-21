@@ -3,6 +3,7 @@
 // height, depth in millimetres). Pure, so it is tested in Node.
 
 import { displayTitle } from "../labels.js";
+import { HISTORY } from "./fshome.js";
 
 // A box's size, with a cartridge box's for a row that has none.
 export const sizeOf = (r) => (r?.box_size?.[1] ? r.box_size : [130, 185, 35]);
@@ -74,15 +75,17 @@ export function shelfSorted(games, sort, marks, keyOf) {
 // asked for. In the bookcase
 // (`vertical`) each run is cut into shelves of shelfMax, numbered; else
 // each is one endless shelf. Empty ones aren't there. `keyOf(r)` keys a
-// game as favourites and play time are kept.
-export function bookcase(all, marks, prefs, name, keyOf) {
+// game as favourites and play time are kept. On Favourites, Recently
+// played and Most played (`platform`), the run that would repeat it isn't
+// there.
+export function bookcase(all, marks, prefs, name, keyOf, platform = "") {
   const p = { ...SHELF.default, ...prefs };
   const games = shelfSorted(all, p.sort, marks, keyOf);
   const max = shelfMax(p);
   const played = (r) => marks.played.get(keyOf(r));
   const runs = [];
-  if (p.favourites) runs.push({ key: "fav", name: "Favourites", games: games.filter((r) => marks.favourites.has(keyOf(r))) });
-  if (p.recent) {
+  if (p.favourites && platform !== "*fav") runs.push({ key: "fav", name: "Favourites", games: games.filter((r) => marks.favourites.has(keyOf(r))) });
+  if (p.recent && !HISTORY.includes(platform)) {
     const recent = games.filter(played).sort((a, b) => played(b).last_played - played(a).last_played);
     runs.push({ key: "recent", name: "Recently played", games: recent.slice(0, max) });
   }

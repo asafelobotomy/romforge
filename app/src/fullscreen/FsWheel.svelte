@@ -61,7 +61,9 @@
   .item {
     position: absolute;
     top: calc(50% + var(--d) * var(--step) - (0.5 - 0.4 * var(--s)) * var(--step));
-    left: 0;
+    /* The curve: the far ones pushed in from the left, so a long name
+       stays inside the wheel (cut short) rather than off the screen. */
+    left: calc(var(--a) * var(--a) * var(--fs-wheel-curve, 1.2vw));
     right: 0;
     display: flex;
     align-items: center;
@@ -75,12 +77,12 @@
     color: var(--fs-text);
     cursor: pointer;
     opacity: calc(1 - var(--a) * 0.2 - max(0, var(--a) - 3) * 0.2);
-    transform: translateX(calc(var(--a) * var(--a) * var(--fs-wheel-curve, 1.2vw))) scale(calc(1 - var(--a) * 0.12));
-    transition: transform 0.25s ease, top 0.25s ease, opacity 0.25s ease;
+    transform: scale(calc(1 - var(--a) * 0.12));
+    transition: transform 0.25s ease, top 0.25s ease, left 0.25s ease, opacity 0.25s ease;
   }
   .item[data-fs-selected] { top: calc(50% - var(--step) * 0.9); height: calc(var(--step) * 1.8); }
   .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 0.4vh 0.8vh var(--fs-shadow)); }
-  .name { overflow: hidden; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0.2vh 0.8vh var(--fs-shadow); }
+  .name { min-width: 0; overflow: hidden; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0.2vh 0.8vh var(--fs-shadow); }
   .item[data-fs-selected] .name { font-size: calc(3.4vh * var(--fs-scale)); }
   .item.focus { outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
   .star { color: var(--fs-accent); font-size: calc(2.2vh * var(--fs-scale)); }

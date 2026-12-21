@@ -66,6 +66,23 @@ export function listMove(index, count, action) {
   return index;
 }
 
+// The search's results, in `cols` columns filled row by row: left and
+// right along them, up and down a row (onto the last when the one below
+// is short), the shoulders by five rows, the triggers to the ends.
+export function resultMove(index, count, action, cols = 2) {
+  if (count <= 0) return 0;
+  const last = count - 1;
+  if (action === "left") return Math.max(0, index - 1);
+  if (action === "right") return Math.min(last, index + 1);
+  if (action === "up") return index >= cols ? index - cols : index;
+  if (action === "down") return index + cols <= last ? index + cols : Math.floor(index / cols) < Math.floor(last / cols) ? last : index;
+  if (action === "page_up") return Math.max(index % cols, index - cols * 5);
+  if (action === "page_down") return Math.min(last, index + cols * 5);
+  if (action === "first") return 0;
+  if (action === "last") return last;
+  return index;
+}
+
 // A menu: as a list, and the shoulders jump five items (a long list of
 // themes or versions), stopping at its ends.
 export function menuMove(index, count, action) {

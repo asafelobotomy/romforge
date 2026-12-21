@@ -2,6 +2,7 @@
   import { genres, ratings, stars, regionFlags } from "../facts.js";
   import { displayTitle, released, played, edition } from "../labels.js";
   import FsStores from "./FsStores.svelte";
+  import { theme } from "./theme.svelte.js";
 
   // The focused game, beside the grid (under the covers in cover flow):
   // its logo (else its title), platform and release date, region and
@@ -18,12 +19,41 @@
   let ed = $derived(on("edition") ? edition(mine?.name, true) : "");
   let rated = $derived(ratings(f));
   let score = $derived(f.community_rating ? stars(f.community_rating) : null);
+  // Kept inside its space (over the fanart, above the bookshelf, a short
+  // screen, large text): the overview gives up lines to what fits, and a
+  // detail that would still be cut off is hidden whole, never half a line.
+  let el = $state(null);
+  function fit() {
+    if (!el) return;
+    const kids = [...el.children];
+    for (const k of kids) k.style.visibility = "";
+    const ov = el.querySelector(".overview");
+    ov?.style.removeProperty("-webkit-line-clamp");
+    const bottom = el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).paddingBottom) + 1;
+    if (ov) {
+      const cs = getComputedStyle(ov);
+      const room = Math.floor((bottom - ov.getBoundingClientRect().top) / parseFloat(cs.lineHeight));
+      if (room < (parseInt(cs.webkitLineClamp) || 99)) ov.style.setProperty("-webkit-line-clamp", String(Math.max(1, room)));
+    }
+    for (const k of kids) if (k.getBoundingClientRect().bottom > bottom) k.style.visibility = "hidden";
+  }
+  $effect(() => {
+    void [game, mine, shown, theme.cssLoads];
+    const node = el;
+    if (!node) return;
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(node);
+    // A logo loading moves what is under it.
+    node.addEventListener("load", fit, true);
+    return () => (ro.disconnect(), node.removeEventListener("load", fit, true));
+  });
   let meta = $derived(
     [on("platform") && ["platform", game?.system_name], on("released") && ["released", released(f) || game?.year]].filter((m) => m && m[1]),
   );
 </script>
 
-<aside class="info" data-fs-info aria-live="polite">
+<aside class="info" data-fs-info aria-live="polite" bind:this={el}>
   {#if game}
     {#if on("logo")}
       {#if mine?.art?.logo}
