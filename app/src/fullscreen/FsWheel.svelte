@@ -29,7 +29,8 @@
     <p class="none">No games on this platform yet.</p>
   {:else}
     {#each shown as { r, d } (r.id)}
-      {@const logo = r.pictures?.logo ? thumbSrc(r.pictures.logo, step * (d === 0 ? 1.8 : 1)) : null}
+      <!-- At the focused one's size for all: turning the wheel doesn't fetch each logo again. -->
+      {@const logo = r.pictures?.logo ? thumbSrc(r.pictures.logo, step * 1.8) : null}
       <button
         class="item"
         class:focus={focused && d === 0}

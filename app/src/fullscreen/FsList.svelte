@@ -46,7 +46,7 @@
     </ol>
     <figure class="art" data-fs-art={src ? undefined : "missing"}>
       {#if src}
-        <img {src} alt="" decoding="async" />
+        <img {src} class:cut={art === "box3d"} alt="" decoding="async" />
       {:else if theme.applied?.fallback === "platform" && icon}
         <img class="icon" src={icon} alt="" />
       {:else if game}
@@ -69,8 +69,10 @@
   .star { color: inherit; }
   .year { color: inherit; opacity: 0.7; font-size: 0.85em; }
   .art { margin: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; }
-  .art img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); filter: drop-shadow(0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
-  .art img.icon { max-width: 40%; filter: none; }
+  .art img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); box-shadow: 0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent); }
+  /* As in the grid: a drop-shadow only for 3D boxes' own shapes. */
+  .art img.cut { box-shadow: none; filter: drop-shadow(0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
+  .art img.icon { max-width: 40%; filter: none; box-shadow: none; }
   .placeholder { display: grid; place-items: center; width: 70%; aspect-ratio: var(--fs-card-ratio); padding: 2vh; border-radius: var(--fs-radius); background: var(--fs-panel); border: 1px solid var(--fs-line); font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; text-align: center; }
   .count { position: absolute; right: 0; bottom: -3.4vh; margin: 0; color: var(--fs-muted); font-size: calc(1.8vh * var(--fs-scale)); }
   .none { margin: 6vh 0; text-align: center; color: var(--fs-muted); font-size: calc(2.4vh * var(--fs-scale)); }
