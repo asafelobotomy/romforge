@@ -98,7 +98,7 @@ pub fn note(emulator: &str) -> Option<&'static str> {
         "xemu" if keys => "States are xemu snapshots named romforge, on its hard disk image.",
         "mame" if keys => "States use MAME's slot 1.",
         f if !keys && keys::has_keys(f) => {
-            "romforge can do more here with its virtual keyboard, which needs access to /dev/uinput (Steam's udev rules give it)."
+            "romforge can do more here with its virtual keyboard, which needs access to /dev/uinput: romforge's own package or Steam gives it; with the AppImage or Flatpak, see GUIDE.md's Hotkeys."
         }
         _ => return None,
     })

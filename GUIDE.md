@@ -1594,9 +1594,18 @@ reads nod's; not yet against Dolphin itself or a real disc.
   place on the keyboard, so on a layout that moves letters (AZERTY) the
   Ctrl+letter ones may miss; F keys and Tab don't move. The ring's pick
   waits a quarter second for the ring's window to go, so the game has the
-  focus. `/dev/uinput` is root's unless a udev rule gives it to you:
-  Steam's does (`60-steam-input.rules`, on SteamOS and with the
-  distributions' Steam packages); without it DuckStation and PCSX2 fall
+  focus. `/dev/uinput` is root's unless a udev rule gives it
+  to you. romforge's own packages (AUR, `.deb`) install one
+  (`packaging/udev/70-romforge-uinput.rules`: the user at the seat,
+  through logind's `uaccess`, as Steam's `60-steam-input.rules` does) and
+  load the `uinput` module at boot (`romforge-uinput.conf` in
+  `modules-load.d`); it counts from the next login. Steam installs the
+  same rule, so SteamOS and the handheld distributions that ship Steam
+  (Bazzite, ChimeraOS) have it already. With the AppImage or the Flatpak
+  and no Steam, copy those two files to `/etc/udev/rules.d/` and
+  `/etc/modules-load.d/` as root and log in again; a distribution without
+  logind (no `uaccess`) needs its own rule, such as `MODE="0660",
+  GROUP="input"` with you in that group. Without it DuckStation and PCSX2 fall
   back to their own pad bindings for the chords (which the ring can't
   reach) and the rest to quit only, and the Hotkeys tab says so.
   `ROMFORGE_UINPUT` points at another device path (empty: none). Rewind
