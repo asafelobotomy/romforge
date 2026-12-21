@@ -1245,7 +1245,8 @@ themes. Researched online the same day (sources below); decided:
   romforge's own watcher still does **quit**, since it owns the process.
   Keyboard injection through `/dev/uinput` only if ever needed, off by
   default, and only where it is already allowed (Steam's udev rules); no
-  portal.
+  portal. (Needed after all, 2026-12-21: the owner chose it on wherever
+  Steam's rule allows it; step 3 below.)
 - **Quit** (Hotkey+Start): the emulator's own quit command first, then
   SIGTERM (1.6), then a kill; romforge back in front. **Pause:** each
   emulator's own pause menu (RetroArch's menu, PCSX2's / DuckStation's
@@ -1342,8 +1343,21 @@ themes. Researched online the same day (sources below); decided:
    optional) above the fullscreen game, which keeps the focus; tried on
    KDE Plasma 6.7 Wayland with a virtual pad over ScummVM. Without
    layer-shell (GNOME, X11) it falls back to a plain fullscreen window,
-   which KWin activates. Not yet: tried with a real pad, other emulators
-   added one by one, a hotkey editor.
+   which KWin activates. Not yet: tried with a real pad, a hotkey editor.
+   *(Built 2026-12-21, after an audit of every emulator's in-game
+   actions.)* The other emulators, chosen by the owner: a virtual
+   keyboard (`/dev/uinput`, `launch/controls/uinput.rs`) presses each
+   emulator's own keyboard hotkeys (`launch/controls/keys.rs`, read in
+   source), for the chords and the ring alike; on wherever Steam's udev
+   rule allows it, the old routes where it doesn't. DuckStation and
+   PCSX2 get keys written instead of chords; Dolphin, PPSSPP, mGBA,
+   melonDS, Flycast, the Citra line, RPCS3, Cemu, xemu and MAME use their
+   defaults. Still open: tried on a real desktop and in Game Mode; the
+   Switch emulators (sources unreachable from the cloud), ScummVM and
+   DOSBox (PC games' own keys); writing Dolphin's, PPSSPP's and melonDS's
+   hotkey files for reset, mute and pause (a partial file there drops
+   every other default); a user who rebinds a default key in an emulator
+   loses that action.
 4. *Theme engine v1:* manifest, variables, options, fallback variants,
    live reload; two or three first-party themes, SNES UK the default.
    *(Built 2026-10-22.)* `themes.rs` in the core (manifest and CSS checks,
