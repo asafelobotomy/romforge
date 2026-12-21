@@ -1,7 +1,7 @@
 name: Release
 # Milestone 15: a new version builds the packages and attaches them, with
-# SHA-256 checksums, to a GitHub release: the .deb (romforge-bin's source;
-# the AUR is the only install route), the CLI on its own, and the AUR's
+# SHA-256 checksums, to a GitHub release: the .deb (Debian, Ubuntu and
+# romforge-bin's source), the .rpm (Fedora, openSUSE), the CLI on its own, and the AUR's
 # PKGBUILD for romforge-bin (pushed to the AUR by
 # hand: `makepkg --printsrcinfo`). The AUR's source package, romforge, is
 # packaging/aur/PKGBUILD: its version is set by hand, its checksum by the
@@ -103,7 +103,8 @@ jobs:
       - name: Collect them
         run: |
           mkdir out
-          cp target/release/bundle/deb/*.deb out/
+          cp target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm out/
+          test -f "out/romforge-$VERSION-1.x86_64.rpm"
           tar -czf "out/romforge-cli-$VERSION-x86_64-linux.tar.gz" -C target/release romforge-cli -C "$GITHUB_WORKSPACE" LICENSE README.md GUIDE.md
           deb="romforge_${VERSION}_amd64.deb"
           test -f "out/$deb"

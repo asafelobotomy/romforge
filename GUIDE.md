@@ -11,7 +11,7 @@ and what is still open.
 - [The RomForge folder](#the-romforge-folder) · [BIOS files](#bios-files) · [Manuals](#manuals)
 - [DOS, ScummVM and Japanese computers](#dos-scummvm-and-japanese-computers) · [Arcade](#arcade-mame-and-fbneo) · [Patches](#patches-translations-and-hacks)
 - [Cleanup and rename](#cleanup-and-rename-dry-run-apply-undo) · [CLI and app: the same features](#cli-and-app-the-same-features)
-- [Desktop app](#desktop-app) · [Fullscreen themes](#fullscreen-themes) · [Community themes](#community-themes) · [Steam and the Steam Deck](#steam-and-the-steam-deck)
+- [Desktop app](#desktop-app) · [Fullscreen themes](#fullscreen-themes) · [Community themes](#community-themes) · [Steam, the Steam Deck and other handhelds](#steam-the-steam-deck-and-other-handhelds)
 - [On the uQ desktop](#on-the-uq-desktop) · [Packages and building](#packages-and-building) · [Source layout](#source-layout) · [Licences and credits](#licences-and-credits)
 
 Scanning and identifying only read your files. Only the apply commands
@@ -2125,7 +2125,7 @@ index` writes it from the folders, refusing any theme romforge would refuse
 (its CI runs it with `--check`). `ROMFORGE_THEMES_INDEX` points romforge at
 another index: a URL, a `themes.json`, or a checkout's folder.
 
-## Steam and the Steam Deck
+## Steam, the Steam Deck and other handhelds
 
 romforge goes into Steam as one non-Steam game, started with
 `--fullscreen`: games are picked inside romforge, which starts each
@@ -2239,11 +2239,23 @@ file lacks, one Qt still marks `\default=true`, or melonDS's `-1`):
 | melonDS | nothing (`-1`) | SDL joystick numbers of an Xbox layout (Steam's virtual pad); D-pad on hat 0 or the left stick |
 | PPSSPP, Flycast, mGBA, xemu, MAME, ScummVM | a gamepad already (SDL's) | nothing |
 | RetroArch | its autoconfig profiles (the Flatpak's and Steam's have Steam's virtual pad) | nothing |
-| Dolphin, RPCS3, Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | on a Steam Deck, the Deck's controller (below); elsewhere nothing yet, as their bindings name the pad itself |
+| Dolphin, RPCS3 | keyboard | wherever Steam Input's virtual pad is (any handheld or desktop under Steam), that pad (below) |
+| Cemu, Eden/Citron/yuzu, Ryujinx | keyboard | on a Steam Deck, the Deck's controller (below); elsewhere nothing yet, as their bindings name the pad by an SDL GUID |
 
 Citra's last build has no `maptype`, so it isn't given one.
 
-On a Steam Deck (DMI vendor Valve, product Jupiter or Galileo) the five
+Under Steam Input, on any Linux machine (a ROG Ally or Legion Go under
+Bazzite, ChimeraOS or SteamOS, a desktop in Big Picture), games see one
+virtual pad: vendor 28de, product 11ff, evdev name `Microsoft X-Box 360
+pad 0`, which romforge looks for in `/proc/bus/input/devices`. There
+RPCS3 gets its evdev handler on that name, and Dolphin its SDL device
+under the name Steam gives SDL: `name` in `[slot 0]` of the file the
+`SteamVirtualGamepadInfo` variable names (SDL's
+`SDL_steam_virtual_gamepad.c`), such as `PS5 Controller` where Bazzite
+presents a handheld's pad as a DualSense. Without that file Dolphin is
+left alone (except on a Deck).
+
+On a Steam Deck (DMI vendor Valve, product Jupiter or Galileo) all five
 whose bindings name the pad get the Deck's controller as Steam Input
 presents it (`launch/controls/pads/deck.rs`): Dolphin's GameCube pad and
 Wii Remote with Nunchuk on `SDL/0/Steam Deck Controller`, RPCS3's evdev
@@ -2257,11 +2269,23 @@ still the emulator's keyboard default; Cemu's file only when there is
 none, Ryujinx's Player1 only once Ryujinx has written its `Config.json`
 (its first start is still on the keyboard).
 
-**On the Deck.** EmuDeck's AppImages are in `~/Applications`, where
-romforge looks; Flatpak emulators from Discover are found as Flatpaks.
-Steam's RetroArch (`steamapps/common/RetroArch`) is started in Steam's
-Linux runtime when Steam has it ([Launch](#launch)). The Flatpak can read SD cards
-and USB drives (`--filesystem=/run/media`, where SteamOS mounts them).
+**On the Deck and other distributions.** EmuDeck's AppImages are in
+`~/Applications`, where romforge looks; Flatpak emulators from Discover
+are found as Flatpaks. Steam's RetroArch (`steamapps/common/RetroArch`)
+is started in Steam's Linux runtime when Steam has it ([Launch](#launch)).
+Steam is found in `~/.local/share/Steam`, `~/.steam/steam`,
+`~/.steam/debian-installation` (Debian's and Ubuntu's package), the
+Flatpak's folder and the Snap's (`~/snap/steam/common/.local/share/Steam`).
+RetroArch cores are looked for in `/usr/lib/libretro` (Arch),
+`/usr/lib64/libretro` (Fedora, openSUSE) and Debian's multiarch folder for
+the machine (`/usr/lib/x86_64-linux-gnu/libretro`, or `aarch64-…` on ARM).
+The Flatpak looks for host programs in `/usr/games` too (Debian's MAME,
+ScummVM and Mednafen), and can read disks mounted under `/run/media`
+(SteamOS, Bazzite, Fedora, Arch), `/media` (Debian, Ubuntu, Mint) and
+`/mnt`. The in-game hotkeys' virtual keyboard needs `/dev/uinput` to be
+writable, which Steam's udev rules give (the `steam-devices` package on
+Fedora and Debian, `steam` or `game-devices-udev` on Arch); handheld
+distributions have them already.
 
 ## On the uQ desktop
 
@@ -2486,22 +2510,27 @@ Each [release](https://github.com/asafelobotomy/romforge/releases) has:
 - a `PKGBUILD` for `romforge-bin` (Arch, Manjaro; build it with
   `makepkg -si`), with the emulators as optional dependencies, and the
   `romforge_<version>_amd64.deb` it is made from (the app,
-  `romforge-cli`, `romforge-provider` and the `uq/` files);
+  `romforge-cli`, `romforge-provider` and the `uq/` files), which also
+  installs on Debian, Ubuntu and Mint;
+- `romforge-<version>-1.x86_64.rpm` (Fedora, openSUSE), with the same
+  files; it requires the WebKitGTK, GTK and tray libraries by file name,
+  so each distribution's own package fits;
+- `romforge.flatpak` and `romforge-x86_64.AppImage`, for any other
+  distribution and for immutable ones (SteamOS, Bazzite, Silverblue);
 - `romforge-cli-<version>-x86_64-linux.tar.gz`: the CLI alone;
 - `SHA256SUMS`.
 
-There is no Flatpak: romforge starts the emulators installed on your
-system and works with files on any drive, which a Flatpak's sandbox
-doesn't allow. A release is made by bumping the version (the same in
+A release is made by bumping the version (the same in
 `Cargo.toml`, `tauri.conf.json` and `app/package.json`) and pushing it to
 main: when that version has no tag yet, `.github/workflows/release.yml`
 runs the tests, builds the packages, tags the commit `vX.Y.Z` and
 releases them. Pushing a tag `vX.Y.Z` by hand does the same.
 To build the packages yourself: `cd app && npm ci && npx tauri build`
 (they land in `target/release/bundle/`). `tauri build` builds
-`romforge-cli` and `romforge-provider` first; the .deb carries both and
-the `uq/` files. The AUR is the only install route: there are no .rpm,
-AppImage or Flatpak builds.
+`romforge-cli` and `romforge-provider` first; the .deb and the .rpm carry
+both and the `uq/` files. The Flatpak and the AppImage are built by
+`flatpak.yml` and `appimage.yml` (`packaging/flatpak/`,
+`packaging/appimage/`).
 
 `packaging/aur/PKGBUILD` is the AUR's `romforge`, built from a release's
 source tarball: `tauri build --no-bundle`, then the app, `romforge-cli`,

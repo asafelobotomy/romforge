@@ -17,9 +17,16 @@
 //!   joystick numbers by GUID.
 //! - Ryujinx: `Config.json` Player1, SDL3 gamepad.
 //!
-//! Only on a Steam Deck (DMI: Valve's Jupiter or Galileo), and only where
-//! the user has no pad set: a device and its bindings are written
-//! together, when the device is still the emulator's keyboard default.
+//! Two of them need no Deck: under Steam Input every Linux machine's pad
+//! (another handheld's under Bazzite, ChimeraOS or SteamOS, a desktop's
+//! in Big Picture) is the same virtual pad, so RPCS3's evdev name is the
+//! same, and Dolphin's SDL name is the one Steam tells SDL, slot 0 of the
+//! file `SteamVirtualGamepadInfo` names (SDL's
+//! `SDL_steam_virtual_gamepad.c`). Cemu, Eden/Citron/yuzu and Ryujinx
+//! name the pad by an SDL GUID taken on a Deck, so they get it only on a
+//! Steam Deck (DMI: Valve's Jupiter or Galileo). Always only where the
+//! user has no pad set: a device and its bindings are written together,
+//! when the device is still the emulator's keyboard default.
 
 use std::path::Path;
 
@@ -34,6 +41,73 @@ pub(super) fn is_deck(vendor: &str, product: &str) -> bool {
 pub(super) fn on_deck() -> bool {
     let read = |f: &str| std::fs::read_to_string(Path::new("/sys/class/dmi/id").join(f)).unwrap_or_default();
     is_deck(&read("board_vendor"), &read("product_name"))
+}
+
+/// What is known of the pad a game will get.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(super) struct Seen {
+    /// This is a Steam Deck.
+    pub deck: bool,
+    /// Steam Input's virtual pad is there (`/proc/bus/input/devices`).
+    pub steam_pad: bool,
+    /// The name SDL gives the first pad, from Steam's own file.
+    pub sdl_name: Option<String>,
+}
+
+impl Seen {
+    pub(super) fn now() -> Self {
+        let devices = std::fs::read_to_string("/proc/bus/input/devices").unwrap_or_default();
+        let info = std::env::var_os("SteamVirtualGamepadInfo")
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .unwrap_or_default();
+        Seen {
+            deck: on_deck(),
+            steam_pad: steam_pad(&devices),
+            sdl_name: slot0_name(&info),
+        }
+    }
+
+    /// Anything to write at all.
+    pub(super) fn any(&self) -> bool {
+        self.deck || self.steam_pad
+    }
+
+    /// Dolphin's device: Steam's name for the pad, else the Deck's own.
+    fn dolphin(&self) -> Option<String> {
+        let name = self
+            .sdl_name
+            .clone()
+            .filter(|_| self.steam_pad)
+            .or_else(|| self.deck.then(|| "Steam Deck Controller".to_owned()))?;
+        Some(format!("SDL/0/{name}"))
+    }
+}
+
+/// Whether Steam Input's virtual pad (vendor 28de, product 11ff, named
+/// "Microsoft X-Box 360 pad N") is among `devices`, the text of
+/// `/proc/bus/input/devices`.
+pub(super) fn steam_pad(devices: &str) -> bool {
+    let (vendor, product) = crate::controller::STEAM_PAD;
+    let (vendor, product) = (format!("Vendor={vendor:04x}"), format!("Product={product:04x}"));
+    devices
+        .lines()
+        .any(|l| l.starts_with("I:") && l.contains(&vendor) && l.contains(&product))
+}
+
+/// The `name` of `[slot 0]` in Steam's `SteamVirtualGamepadInfo` file.
+pub(super) fn slot0_name(info: &str) -> Option<String> {
+    let mut in_slot0 = false;
+    for line in info.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_slot0 = line == "[slot 0]";
+        } else if in_slot0
+            && let Some(v) = line.strip_prefix("name=")
+            && !v.trim().is_empty()
+        {
+            return Some(v.trim().to_owned());
+        }
+    }
+    None
 }
 
 mod data;
@@ -135,19 +209,33 @@ fn guarded(w: ConfigWrite, guard: &str, unset: &[&str]) -> Fill {
     }
 }
 
-/// The Deck's controller for `emulator` (its settings name), whose own
-/// folder is `dir`.
-pub(super) fn deck(emulator: &str, dir: &Path, p: &mut Prepare) {
+/// `pairs` with Dolphin's `Device` set to `device`.
+fn dolphin_keys(section: &str, pairs: &[(&str, &str)], device: &str) -> Vec<(String, String)> {
+    let mut keys = keyed(section, "", pairs);
+    for (k, v) in &mut keys {
+        if k.ends_with("]Device") {
+            device.clone_into(v);
+        }
+    }
+    keys
+}
+
+/// The pad `seen` for `emulator` (its settings name), whose own folder is
+/// `dir`.
+pub(super) fn deck(emulator: &str, dir: &Path, seen: &Seen, p: &mut Prepare) {
     // Dolphin's keyboard default, before and after it has written the file.
     let dolphin_keyboard = ["XInput2/0/Virtual core pointer", ""];
     match emulator {
         "dolphin" => {
+            let Some(device) = seen.dolphin() else {
+                return;
+            };
             let config = dir.join("Config");
             p.fill.push(guarded(
                 write(
                     config.join("GCPadNew.ini"),
                     Format::Ini,
-                    keyed("[GCPad1]", "", DOLPHIN_GC),
+                    dolphin_keys("[GCPad1]", DOLPHIN_GC, &device),
                 ),
                 "[GCPad1]Device",
                 &dolphin_keyboard,
@@ -156,7 +244,7 @@ pub(super) fn deck(emulator: &str, dir: &Path, p: &mut Prepare) {
                 write(
                     config.join("WiimoteNew.ini"),
                     Format::Ini,
-                    keyed("[Wiimote1]", "", DOLPHIN_WII),
+                    dolphin_keys("[Wiimote1]", DOLPHIN_WII, &device),
                 ),
                 "[Wiimote1]Device",
                 &dolphin_keyboard,
@@ -170,6 +258,7 @@ pub(super) fn deck(emulator: &str, dir: &Path, p: &mut Prepare) {
                 &["Keyboard", "Null", "\"\""],
             ));
         }
+        _ if !seen.deck => {}
         "cemu" => p.fill.push(Fill {
             how: How::Missing,
             ..Fill::keys(
