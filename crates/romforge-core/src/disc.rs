@@ -15,7 +15,7 @@
 
 use std::fs::File;
 use std::io::BufReader;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::Error;
 use crate::hash::{Hashes, RawHasher};
@@ -27,89 +27,8 @@ const TRACK_PADDING: u64 = 4;
 /// The 12 bytes that start every raw CD data sector (audio has none).
 pub(crate) const SYNC: [u8; 12] = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0];
 
-/// One `FILE` of a cue sheet, or one track line of a GDI sheet.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SheetFile {
-    pub name: String,
-}
-
-/// The files a `.cue` sheet refers to, in order.
-pub fn parse_cue(text: &str) -> Vec<SheetFile> {
-    let mut out = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        // `FILE` in any case, then any whitespace (a tab too).
-        let Some((keyword, rest)) = line.split_once(char::is_whitespace) else {
-            continue;
-        };
-        if !keyword.eq_ignore_ascii_case("FILE") {
-            continue;
-        }
-        let rest = rest.trim();
-        let name = if let Some(q) = rest.strip_prefix('"') {
-            q.split('"').next().unwrap_or_default().to_owned()
-        } else {
-            // Unquoted: the name runs up to the file type (last word).
-            match rest.rsplit_once(char::is_whitespace) {
-                Some((n, _)) => n.trim().to_owned(),
-                None => rest.to_owned(),
-            }
-        };
-        if !name.is_empty() {
-            out.push(SheetFile { name });
-        }
-    }
-    out
-}
-
-/// The track files a `.gdi` sheet refers to (`n lba type size file offset`,
-/// the file name possibly quoted).
-pub fn parse_gdi(text: &str) -> Vec<SheetFile> {
-    let mut out = Vec::new();
-    for line in text.lines().skip(1) {
-        let mut rest = line.trim();
-        for _ in 0..4 {
-            rest = rest.trim_start();
-            match rest.find(char::is_whitespace) {
-                Some(i) => rest = &rest[i..],
-                None => {
-                    rest = "";
-                    break;
-                }
-            }
-        }
-        let rest = rest.trim();
-        let name = if let Some(q) = rest.strip_prefix('"') {
-            q.split('"').next().unwrap_or_default()
-        } else {
-            rest.split_whitespace().next().unwrap_or_default()
-        };
-        if !name.is_empty() {
-            out.push(SheetFile {
-                name: name.to_owned(),
-            });
-        }
-    }
-    out
-}
-
-/// The files a sheet next to `path` refers to, resolved in its folder.
-/// `None` when `path` is not a `.cue` or `.gdi`.
-pub fn sheet_files(path: &Path) -> Option<std::io::Result<Vec<PathBuf>>> {
-    let ext = path.extension()?.to_string_lossy().to_ascii_lowercase();
-    let parse = match ext.as_str() {
-        "cue" => parse_cue,
-        "gdi" => parse_gdi,
-        _ => return None,
-    };
-    let dir = path.parent().unwrap_or(Path::new("."));
-    Some(std::fs::read(path).map(|bytes| {
-        parse(&String::from_utf8_lossy(&bytes))
-            .into_iter()
-            .map(|f| dir.join(f.name))
-            .collect()
-    }))
-}
+mod sheets;
+pub use sheets::*;
 
 /// A track from CHD metadata (`CHTR`/`CHT2`/`CHGD`).
 #[derive(Debug, Clone, PartialEq, Eq)]

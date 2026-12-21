@@ -324,6 +324,7 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
         rows.insert(r.id.clone(), r);
     }
     folder_games(conn, &files, &mut rows)?;
+    super::discsets::disc_sets(conn, &files, &mut rows)?;
 
     let mut rows: Vec<GameRow> = rows.into_values().collect();
     let mut described = conn.prepare(

@@ -30,12 +30,14 @@ pub struct Hashes {
     /// ([`crate::ident`]), read from the data in the DAT's form.
     pub id: Option<crate::ident::GameId>,
     /// For a cue sheet: the file names its FILE lines give, in order (no
-    /// folders), to compare with a game's tracks by content.
+    /// folders), to compare with a game's tracks by content. For a
+    /// playlist (`.m3u`): the discs it lists.
     pub sheet: Option<Vec<String>>,
 }
 
 /// The track file names of a small text file that reads as a cue sheet
-/// (FILE lines) or a GDI sheet (a track count, then one line per track).
+/// (FILE lines) or a GDI sheet (a track count, then one line per track),
+/// or the discs a playlist lists.
 fn sheet_of(data: &[u8], size: u64) -> Option<Vec<String>> {
     if size > 64 * 1024 || data.contains(&0) {
         return None;
@@ -51,18 +53,49 @@ fn sheet_of(data: &[u8], size: u64) -> Option<Vec<String>> {
             n > 0 && lines.len() == n + 1 && lines[1..].iter().all(|l| l.split_whitespace().count() >= 6)
         })
     };
-    let files = if cue {
+    let files = if cue && crate::disc::is_toc(&text) {
+        crate::disc::parse_toc(&text)
+    } else if cue {
         crate::disc::parse_cue(&text)
     } else if gdi {
         crate::disc::parse_gdi(&text)
     } else {
-        return None;
+        return playlist_of(&text);
     };
     let names: Vec<String> = files
         .into_iter()
         .map(|f| f.name.rsplit(['/', '\\']).next().unwrap_or(&f.name).to_owned())
         .collect();
     (!names.is_empty()).then_some(names)
+}
+
+/// The files a multi-disc playlist (`.m3u`: one file per line, `#`
+/// comments) lists, when every line names a file with a ROM or archive
+/// extension (a disc's cue, CHD, image, a disk's zip).
+fn playlist_of(text: &str) -> Option<Vec<String>> {
+    let lines: Vec<&str> = text
+        .lines()
+        .map(|l| l.trim().trim_start_matches('\u{feff}'))
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let file = |l: &str| {
+        let name = l.rsplit(['/', '\\']).next().unwrap_or(l);
+        name.rsplit_once('.').is_some_and(|(stem, ext)| {
+            let ext = ext.to_ascii_lowercase();
+            !stem.is_empty()
+                && ext.chars().any(|c| c.is_ascii_alphabetic())
+                && (crate::systems::is_rom_extension(&ext) || crate::scan::is_archive(&ext))
+        })
+    };
+    if lines.is_empty() || lines.len() > 64 || !lines.iter().all(|l| file(l)) {
+        return None;
+    }
+    Some(
+        lines
+            .into_iter()
+            .map(|l| l.rsplit(['/', '\\']).next().unwrap_or(l).to_owned())
+            .collect(),
+    )
 }
 
 /// The first [`ident::ID_PREFIX_LEN`] bytes of a stream, for [`ident::read`].

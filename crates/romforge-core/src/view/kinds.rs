@@ -61,6 +61,10 @@ impl RowStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Category {
+    /// Another disc of the same release (Redump lists each disc of a
+    /// multi-disc game as a game of its own): one game, so it is listed
+    /// first, under "Other discs".
+    Disc,
     /// Another region or revision of the game.
     Region,
     /// A special edition, re-release, or not a retail release (demo,
@@ -78,7 +82,8 @@ pub enum Category {
 
 impl Category {
     /// In the order the list shows them under a game's original.
-    pub const ORDER: [Category; 6] = [
+    pub const ORDER: [Category; 7] = [
+        Category::Disc,
         Category::Region,
         Category::Edition,
         Category::Translation,
@@ -90,6 +95,7 @@ impl Category {
     /// The heading the list shows it under.
     pub fn heading(self) -> &'static str {
         match self {
+            Category::Disc => "Other discs",
             Category::Region => "Other regions",
             Category::Edition => "Editions",
             Category::Translation | Category::PatchTranslation => "Translations",

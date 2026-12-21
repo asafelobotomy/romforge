@@ -15,6 +15,7 @@ use serde::Serialize;
 use crate::Error;
 
 mod detail;
+mod discsets;
 mod folders;
 mod grouped;
 mod kinds;
