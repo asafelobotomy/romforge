@@ -1,6 +1,6 @@
 <script>
   import { untrack } from "svelte";
-  import { artSrc } from "../lib.js";
+  import { screenSrc } from "../lib.js";
   import { listLabel } from "../listLabel.js";
 
   // Attract mode (stage 2, step 6): games in turn, full screen (those with
@@ -41,12 +41,12 @@
     {#if game}
       <div class="slide">
         {#if pics(game).hero}
-          <img class="hero" src={artSrc(pics(game).hero)} alt="" />
+          <img class="hero" src={screenSrc(pics(game).hero)} alt="" />
         {:else if pics(game).boxart}
-          <img class="box" src={artSrc(pics(game).boxart)} alt="" />
+          <img class="box" src={screenSrc(pics(game).boxart)} alt="" />
         {/if}
         <div class="caption">
-          {#if pics(game).logo}<img class="logo" src={artSrc(pics(game).logo)} alt="" />{:else}<h1 data-fs-title>{listLabel(game)}</h1>{/if}
+          {#if pics(game).logo}<img class="logo" src={screenSrc(pics(game).logo)} alt="" />{:else}<h1 data-fs-title>{listLabel(game)}</h1>{/if}
           <p>{[game.system_name, game.year].filter(Boolean).join(" · ")}</p>
         </div>
       </div>

@@ -1,0 +1,4 @@
+# romforge's in-game hotkeys press each emulator's own keys on a virtual
+# keyboard (/dev/uinput). This gives /dev/uinput to the user at the seat,
+# as Steam's 60-steam-input.rules does; GUIDE.md, "Hotkeys".
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

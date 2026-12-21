@@ -165,7 +165,11 @@ pub(super) fn owned(
                 })
                 .or_else(|| file_only(e, &dir, user))
                 .map(|mut p| {
-                    super::controls::bind(name, options.hotkeys, &mut p.writes);
+                    let keys = options.hotkeys && super::controls::keys_here(name);
+                    super::controls::bind(name, options.hotkeys, keys, &mut p.writes);
+                    if keys {
+                        super::controls::keys::prepare(name, &dir, &mut p);
+                    }
                     super::controls::pads::pad(name, &dir, &mut p);
                     let p = with_settings(with_cheevos(p, name, &dir, options), &dir, options);
                     (dir, p)

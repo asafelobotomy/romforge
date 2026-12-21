@@ -57,7 +57,7 @@
         <button class="card" class:focus={focused && i === index} class:sel={i === index} data-fs-card={r.id} data-fs-selected={i === index ? "" : undefined} data-fs-art={src ? undefined : "missing"} onclick={() => (i === index ? open() : pick(i))} aria-label={fav.has(gameKey(r)) ? `${listLabel(r)}, favourite` : listLabel(r)}>
           {#if fav.has(gameKey(r))}<span class="star" data-fs-fav aria-hidden="true">★</span>{/if}
           {#if src}
-            <img {src} alt="" loading="lazy" decoding="async" />
+            <img {src} class:cut={art === "box3d"} alt="" loading="lazy" decoding="async" />
           {:else if theme.applied?.fallback === "platform" && icons[r.system]}
             <span class="placeholder icon"><img src={artSrc(icons[r.system])} alt="" /><span data-fs-title>{listLabel(r)}</span></span>
           {:else}
@@ -74,7 +74,11 @@
   .grid { position: relative; min-height: 0; height: 100%; }
   .cards { display: grid; grid-template-columns: repeat(var(--cols), var(--card-w)); grid-auto-rows: var(--card-h); gap: var(--gap); justify-content: center; padding: var(--room); }
   .card { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--fs-radius); background: none; cursor: pointer; transition: transform 0.15s ease; }
-  .card img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); filter: drop-shadow(0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
+  .card img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(var(--fs-radius) * 0.6); box-shadow: 0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent); }
+  /* A box-shadow (cheap to draw) under box art, which fills its box; a
+     drop-shadow (redrawn through a filter) only where the art has a shape
+     of its own (3D boxes). */
+  .card img.cut { box-shadow: none; filter: drop-shadow(0 0.8vh 1.2vh color-mix(in srgb, var(--fs-shadow) 75%, transparent)); }
   .card.sel { transform: scale(1.05); }
   /* An outline, not a border: WebKitGTK didn't draw a changed border on
      these scaled buttons. */
@@ -82,7 +86,7 @@
   .placeholder { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; padding: 1vh; border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); border: 1px solid var(--fs-line); color: var(--fs-text); font-size: calc(2vh * var(--fs-scale)); font-weight: 600; text-align: center; overflow: hidden; }
   .star { position: absolute; top: 0.6vh; right: 0.6vh; z-index: 1; color: var(--fs-accent); font-size: calc(2.6vh * var(--fs-scale)); text-shadow: 0 0 0.6vh var(--fs-shadow); }
   .placeholder.icon { grid-template-rows: 1fr auto; gap: 1vh; }
-  .placeholder.icon img { max-width: 60%; max-height: 100%; filter: none; border-radius: 0; }
+  .placeholder.icon img { max-width: 60%; max-height: 100%; filter: none; box-shadow: none; border-radius: 0; }
   .count { position: absolute; right: 0; bottom: -3.4vh; margin: 0; color: var(--fs-muted); font-size: calc(1.8vh * var(--fs-scale)); }
   .none { margin: 6vh 0; text-align: center; color: var(--fs-muted); font-size: calc(2.4vh * var(--fs-scale)); }
   @media (prefers-reduced-motion: reduce) {

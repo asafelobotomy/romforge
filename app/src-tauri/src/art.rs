@@ -149,33 +149,72 @@ type Job = Box<dyn FnOnce() + Send>;
 
 /// A few worker threads for `art://` requests: a grid asks for hundreds
 /// of thumbnails at once, and each may decode a big picture, so they wait
-/// their turn instead of each getting a thread.
+/// their turn instead of each getting a thread. The newest request goes
+/// first: scrolling a grid or the fullscreen mode asks for the pictures
+/// now in view after those scrolled past, which the page no longer shows.
+/// Half the cores at most, the rest left to the page drawing them.
 #[derive(Clone)]
-pub struct ArtPool(std::sync::mpsc::Sender<Job>);
+pub struct ArtPool(Arc<(std::sync::Mutex<Vec<Job>>, std::sync::Condvar)>);
 
 impl ArtPool {
     pub fn new() -> Self {
-        let n = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(2, 8));
-        let (tx, rx) = std::sync::mpsc::channel::<Job>();
-        let rx = Arc::new(std::sync::Mutex::new(rx));
+        let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+        Self::with_threads((cores / 2).clamp(2, 4))
+    }
+
+    fn with_threads(n: usize) -> Self {
+        let pool = Self(Arc::default());
         for _ in 0..n {
-            let rx = rx.clone();
+            let shared = pool.0.clone();
             std::thread::spawn(move || {
+                let (jobs, ready) = &*shared;
                 loop {
-                    // The lock is held only to take the next job.
-                    let job = rx.lock().unwrap_or_else(|e| e.into_inner()).recv();
-                    match job {
-                        Ok(job) => job(),
-                        Err(_) => break,
-                    }
+                    // The lock is held only to take the newest job.
+                    let mut queue = jobs.lock().unwrap_or_else(|e| e.into_inner());
+                    let job = loop {
+                        match queue.pop() {
+                            Some(job) => break job,
+                            None => queue = ready.wait(queue).unwrap_or_else(|e| e.into_inner()),
+                        }
+                    };
+                    drop(queue);
+                    job();
                 }
             });
         }
-        Self(tx)
+        pool
     }
 
     pub fn run(&self, job: impl FnOnce() + Send + 'static) {
-        // The workers live as long as the app, so this can't fail.
-        let _ = self.0.send(Box::new(job));
+        let (jobs, ready) = &*self.0;
+        jobs.lock().unwrap_or_else(|e| e.into_inner()).push(Box::new(job));
+        ready.notify_one();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ArtPool;
+    use std::sync::mpsc;
+
+    #[test]
+    fn newest_request_first() {
+        let pool = ArtPool::with_threads(1);
+        // The one worker held busy while three more requests come in.
+        let (hold, held) = mpsc::channel::<()>();
+        let (started, busy) = mpsc::channel();
+        pool.run(move || {
+            started.send(()).unwrap();
+            held.recv().unwrap();
+        });
+        busy.recv().unwrap();
+        let (done, order) = mpsc::channel();
+        for i in 1..=3 {
+            let done = done.clone();
+            pool.run(move || done.send(i).unwrap());
+        }
+        hold.send(()).unwrap();
+        let got: Vec<i32> = (0..3).map(|_| order.recv().unwrap()).collect();
+        assert_eq!(got, [3, 2, 1]);
     }
 }
