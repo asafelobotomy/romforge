@@ -1,10 +1,12 @@
 <script>
+  import Changed from "./Changed.svelte";
   // Settings, Rename & Cleanup tab: whether BIOS files imported into
   // RomForge's Bios folder stay where they were too.
   let { draft = $bindable() } = $props();
 </script>
 
 <section class="setting">
+  <Changed bind:draft keys={["bios_leave_in_place"]} />
   <span class="flabel">BIOS files</span>
   <label class="toggle">
     <input type="checkbox" bind:checked={draft.bios_leave_in_place} />

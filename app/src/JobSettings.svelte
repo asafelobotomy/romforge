@@ -1,4 +1,6 @@
 <script>
+  import Changed from "./Changed.svelte";
+  import { standardOf } from "./changes.js";
   import SaveCopiesSetting from "./SaveCopiesSetting.svelte";
 
   // Settings → Display: what romforge does while a game plays, how often
@@ -8,6 +10,7 @@
 </script>
 
   <section class="setting">
+    <Changed bind:draft keys={["while_playing"]} text="Hide romforge to the tray" />
     <label class="flabel" for="while-playing">While a game plays</label>
     <select id="while-playing" bind:value={draft.while_playing}>
       <option value="tray">Hide romforge to the tray</option>
@@ -18,6 +21,7 @@
   </section>
 
   <section class="setting">
+    <Changed bind:draft keys={["list_age_days"]} text={`Every ${standardOf("list_age_days")} days`} />
     <label class="flabel" for="list-age">Online lists on Refresh</label>
     <select id="list-age" bind:value={draft.list_age_days}>
       {#each [[7, "Every 7 days"], [14, "Every 14 days"], [30, "Every 30 days"], [0, "Never"]] as [d, label]}<option value={d}>{label}</option>{/each}
@@ -28,6 +32,7 @@
   </section>
 
   <section class="setting">
+    <Changed bind:draft keys={["auto_identify"]} />
     <label class="toggle">
       <input type="checkbox" bind:checked={draft.auto_identify} />
       Auto-identify after Scan folder and Refresh
@@ -35,9 +40,10 @@
     <p class="hint">Names the unidentified files Search is sure of, as Search → Auto-identify does: several facts agree, one read from the file itself, and no other game fits as well. They show as identified by you, never verified; Forget undoes one.</p>
   </section>
 
-  <SaveCopiesSetting bind:value={draft.save_copies} />
+  <SaveCopiesSetting bind:draft />
 
   <section class="setting">
+    <Changed bind:draft keys={draft.unpack_cache === "days" ? ["unpack_cache", "unpack_cache_days"] : ["unpack_cache"]} text="Clean up automatically" />
     <label class="flabel" for="unpack-cache">Unpack cache</label>
     <select id="unpack-cache" bind:value={draft.unpack_cache}>
       <option value="auto">Clean up automatically</option>
@@ -52,6 +58,7 @@
   </section>
 
   <section class="setting">
+    <Changed bind:draft keys={["threads"]} text="Automatic" />
     <label class="flabel" for="threads">Threads for long jobs</label>
     <select id="threads" bind:value={draft.threads}>
       <option value={0}>Automatic (one per CPU, at most 8)</option>

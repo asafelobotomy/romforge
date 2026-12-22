@@ -14,6 +14,8 @@ ColumnLayout {
     spacing: 6
 
     SwitchRow {
+        /// The name uQ knows the row by when it marks a changed setting.
+        readonly property string changedKey: "scan_downloads"
         objectName: "scan-downloads"
         settingId: "oysterav"
         label: "Check downloads with oysterAV"

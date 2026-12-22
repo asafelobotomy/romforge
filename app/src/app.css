@@ -128,6 +128,13 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .toggle { display: flex; gap: 0.5rem; align-items: center; }
 .app .setting label { display: block; font-size: 0.85rem; margin-top: 0.4rem; }
 .app .setting > input { width: 100%; box-sizing: border-box; }
+/* A setting that isn't at its default (Changed.svelte), marked as uQ
+   Settings marks its own; uQ's one switch turns that off for every app. */
+.app .setting:has(> .changed-mark) { position: relative; margin: 0 -0.6rem; padding-left: 0.6rem; padding-right: 0.6rem; background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 3px 0 var(--accent); }
+.app .changed-mark { position: absolute; top: 0.45rem; right: 0.5rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; }
+.app .changed-mark:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+:root[data-uq-changed="off"] .app .setting:has(> .changed-mark) { background: none; box-shadow: none; }
+:root[data-uq-changed="off"] .app .changed-mark { display: none; }
 .app h3.sub { color: var(--text); margin: 0; }
 .app .err { color: var(--bad); }
 .app .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }

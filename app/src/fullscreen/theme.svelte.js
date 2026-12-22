@@ -46,6 +46,11 @@ export function themeList(view) {
     .filter((t) => t.manifest && !t.problem)
     .map((t) => ({ id: t.id, label: t.manifest.name + (t.builtin ? "" : t.downloaded ? " (downloaded)" : " (yours)") }));
 }
+// Whether two selections pick the same (options are kept per theme, and
+// only the picked theme's count).
+export const samePick = (a, b) =>
+  ["theme", "scheme", "layout", "text_size"].every((k) => a[k] === b[k]) &&
+  JSON.stringify(a.options?.[a.theme] ?? {}) === JSON.stringify(b.options?.[b.theme] ?? {});
 export const withTheme = (id) => ({ theme: id, scheme: "", layout: "" });
 
 // What a theme pick offers (`view`: themes_view), the same in Settings and

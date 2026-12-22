@@ -1,4 +1,5 @@
 <script>
+  import Changed from "./Changed.svelte";
   import { open as pickFolder } from "@tauri-apps/plugin-dialog";
   import { DETAILS, SHOWN, toggled } from "./fullscreen/fsdetails.js";
   import { SHELF } from "./fullscreen/fsshelf.js";
@@ -20,6 +21,7 @@
 </script>
 
 <section class="setting">
+  <Changed bind:draft keys={["attract_minutes", "screensaver_minutes"]} />
   <span class="flabel">Fullscreen mode when idle</span>
   <div class="grid">
     <label for="fs-attract">Attract mode after</label>
@@ -35,6 +37,7 @@
 </section>
 
 <section class="setting">
+  <Changed bind:draft keys={["music_volume", "music_shuffle"]} />
   <label for="fs-music">Music in the fullscreen mode</label>
   <div class="bar">
     <input id="fs-music" value={draft.music_dir ?? ""} placeholder="None" readonly />
@@ -51,6 +54,7 @@
 </section>
 
 <section class="setting">
+  <Changed bind:draft keys={["fs_details"]} />
   <span class="flabel">Details of the game in focus</span>
   <div class="details">
     {#each DETAILS as d}
@@ -61,6 +65,7 @@
 </section>
 
 <section class="setting">
+  <Changed bind:draft keys={["fs_bookshelf"]} />
   <span class="flabel">The bookshelf layout</span>
   {#if draft.fs_bookshelf}
     <div class="grid">
