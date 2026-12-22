@@ -228,7 +228,7 @@ pub(super) fn ask(
             // A picture it has that wasn't reached (and no other of the
             // kind was kept): asked again next time.
             if !failed.iter().any(|k| wanted.contains(k)) {
-                got.push(Got::Asked(provider));
+                got.push(Got::Asked(provider.name()));
             }
         }
         Err(e) => {

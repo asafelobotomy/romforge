@@ -147,6 +147,7 @@ fn keyed_sources_fill_only_what_is_missing_in_order() {
         igdb_images: format!("{base}/igimg"),
         adb: format!("{base}/adb"),
         gametdb: format!("{base}/gametdb"),
+        pscovers: format!("{base}/pscovers"),
     };
     let report = lib.enrich(&opts, |_| {}).unwrap();
     assert!(report.errors.is_empty(), "{:?}", report.errors);
@@ -347,6 +348,7 @@ fn a_failed_picture_download_asks_again() {
         screenscraper: format!("{base}/ss"),
         adb: format!("{base}/adb"),
         gametdb: format!("{base}/gametdb"),
+        pscovers: format!("{base}/pscovers"),
         ..Bases::default()
     };
     let report = lib.enrich(&opts, |_| {}).unwrap();

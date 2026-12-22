@@ -26,6 +26,7 @@ pub mod extdb;
 pub mod fetch;
 pub mod firmware;
 pub mod framegen;
+pub mod gamefile;
 pub mod gamescope;
 mod gone;
 pub mod guide;

@@ -262,6 +262,28 @@ pub struct Iso<R> {
     at: usize,
 }
 
+impl<R: Read + Seek> crate::gamefile::Forward for Iso<R> {
+    /// The groups that end before the place wanted aren't decoded.
+    fn pass(&mut self, n: u64) -> io::Result<()> {
+        let left = (self.buf.len() - self.at) as u64;
+        self.pos = self.pos.saturating_add(n);
+        if n <= left {
+            self.at += n as usize;
+            return Ok(());
+        }
+        (self.buf, self.at) = (Vec::new(), 0);
+        while self
+            .plan
+            .as_slice()
+            .get(1)
+            .is_some_and(|(from, _)| *from <= self.pos)
+        {
+            self.plan.next();
+        }
+        Ok(())
+    }
+}
+
 impl<R: Read + Seek> Read for Iso<R> {
     fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
         let size = self.rvz.iso_size;

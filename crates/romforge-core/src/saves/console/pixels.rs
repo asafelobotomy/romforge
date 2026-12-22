@@ -34,8 +34,8 @@ impl Rgba {
         }
     }
 
-    /// The picture as a `data:image/png;base64,…` URL.
-    pub fn data_url(&self) -> Option<String> {
+    /// The picture as a PNG file's bytes.
+    pub fn png(&self) -> Option<Vec<u8>> {
         let mut png = Vec::new();
         let enc = image::codecs::png::PngEncoder::new(&mut png);
         image::ImageEncoder::write_image(
@@ -46,9 +46,14 @@ impl Rgba {
             image::ExtendedColorType::Rgba8,
         )
         .ok()?;
+        Some(png)
+    }
+
+    /// The picture as a `data:image/png;base64,…` URL.
+    pub fn data_url(&self) -> Option<String> {
         Some(format!(
             "data:image/png;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(png)
+            base64::engine::general_purpose::STANDARD.encode(self.png()?)
         ))
     }
 }

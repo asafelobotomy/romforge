@@ -207,6 +207,7 @@ mod pick_tests {
             language: "en",
             year,
             serial: None,
+            serials: Vec::new(),
             video: false,
         };
         assert!(pick(&games, &job(None)).is_none(), "two of that name, no year");

@@ -23,7 +23,7 @@ fn deflate(data: &[u8]) -> Vec<u8> {
 
 /// A CSO/ZSO of `iso`: block `i` stored as `how(i, block)` gives (bytes,
 /// top bit), each padded to `1 << shift`.
-fn cso_of(
+pub(crate) fn cso_of(
     magic: &[u8; 4],
     version: u8,
     shift: u8,

@@ -231,7 +231,7 @@ pub use cached::{
 pub(crate) use chd::write_chd;
 pub(crate) use items::{archive_entries, safe_member_name};
 pub use parts::details_md;
-pub(crate) use parts::{named_parts, open_part, verified_parts};
+pub(crate) use parts::{named_parts, open_part, stream_member, verified_parts};
 pub(crate) use plan::TITLE_FOLDER_STAYS;
 use plan::plan_as;
 pub use recover::Recovered;

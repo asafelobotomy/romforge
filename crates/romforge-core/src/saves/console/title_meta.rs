@@ -40,8 +40,12 @@ fn le32(b: &[u8], i: usize) -> Option<u64> {
 /// A 3DS game file's (`.3ds`, `.cci`, `.cxi`, `.cia`) title ID, name and
 /// icon. `None` for anything else, a Z3DS file or an encrypted CIA.
 pub fn ctr(path: &Path) -> Option<TitleMeta> {
-    let mut f = std::fs::File::open(path).ok()?;
-    let head = at(&mut f, 0, 0x200)?;
+    ctr_in(&mut std::fs::File::open(path).ok()?)
+}
+
+/// [`ctr`] of a file already open.
+pub fn ctr_in<R: Read + Seek>(f: &mut R) -> Option<TitleMeta> {
+    let head = at(f, 0, 0x200)?;
     let ncch = if head.get(0x100..0x104)? == b"NCSD" {
         le32(&head, 0x120)? * UNIT
     } else if le32(&head, 0)? == 0x2020 && head.get(4..6)? == [0, 0] {
@@ -50,7 +54,7 @@ pub fn ctr(path: &Path) -> Option<TitleMeta> {
     } else {
         0
     };
-    let h = at(&mut f, ncch, 0x200)?;
+    let h = at(f, ncch, 0x200)?;
     if h.get(0x100..0x104)? != b"NCCH" {
         return None;
     }
@@ -62,7 +66,7 @@ pub fn ctr(path: &Path) -> Option<TitleMeta> {
     let plain = h.get(0x188 + 7).is_some_and(|&b| b & 0x04 != 0);
     let exefs = ncch + le32(&h, 0x1A0)? * UNIT;
     if plain && exefs > ncch {
-        let smdh = at(&mut f, exefs, 0x200).and_then(|ex| {
+        let smdh = at(f, exefs, 0x200).and_then(|ex| {
             let entry = ex
                 .as_chunks::<16>()
                 .0
@@ -70,7 +74,7 @@ pub fn ctr(path: &Path) -> Option<TitleMeta> {
                 .take(10)
                 .find(|e| e.starts_with(b"icon\0"))?;
             let (off, len) = (le32(entry, 8)?, le32(entry, 12)? as usize);
-            at(&mut f, exefs + 0x200 + off, len.min(0x36C0))
+            at(f, exefs + 0x200 + off, len.min(0x36C0))
         });
         if let Some(s) = smdh.filter(|s| s.starts_with(b"SMDH")) {
             meta.name = smdh_name(&s);

@@ -3012,7 +3012,13 @@ sources (licences and keys checked against house rule 10).
   needs it: the serial list's one ID for the title fills it
   (`artsources::wiiu_id`).
 
+**Built 2026-12-22** (GUIDE, Metadata and art): the pictures in a game's
+own file, before every source, and xlenore's PlayStation covers by
+serial, after the keyed sources. RetroArch's own art downloads are the
+same thumbnails romforge fetches, tied to its playlists: nothing to share.
+
 **Maybe:**
+- ZXInfo (Spectrum) and OpenRetro (Amiga): keyless, terms to be read;
 - RetroAchievements (free account and key, by hash);
 - ZXDB for the Spectrum (ODbL, a user download);
 - arcade history.xml and catver.ini (no licence, user downloads only).

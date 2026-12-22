@@ -262,7 +262,7 @@ pub(crate) fn open_part(part: &Part, staging: &Path) -> Result<Box<dyn Read>, Er
 /// A zip member's data read straight from its place in the file (its own
 /// handle, so no borrow of the archive): stored as is, or inflated.
 /// `None` for any other method, or an encrypted member.
-pub(super) fn stream_member<R: Read>(
+pub(crate) fn stream_member<R: Read>(
     zip: &Path,
     m: &zip::read::ZipFile<'_, R>,
 ) -> Result<Option<Box<dyn Read>>, Error> {
