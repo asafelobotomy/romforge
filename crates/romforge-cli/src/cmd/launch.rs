@@ -94,6 +94,18 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             for (name, values) in &v.values.emulators {
                 show(name, values);
             }
+            if v.values.global.is_empty() && v.values.emulators.is_empty() {
+                println!("nothing set: every setting is at its default");
+            }
+            // What `emulator set global KEY VALUE` takes, so the keys needn't be known.
+            let global = v.settings.iter().filter(|d| d.global);
+            let keys: Vec<String> = global
+                .map(|d| match d.default {
+                    "" => d.key.to_owned(),
+                    default => format!("{} ({default})", d.key),
+                })
+                .collect();
+            println!("for every emulator (default): {}", keys.join(", "));
             for tab in &v.installed {
                 println!(
                     "installed: {} ({})",

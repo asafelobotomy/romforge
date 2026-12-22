@@ -323,7 +323,13 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 }
             };
             println!("attract mode    {}", minutes(s.attract_minutes));
-            println!("screensaver     {}", minutes(s.screensaver_minutes));
+            // It follows attract mode: without that it never comes.
+            match (s.attract_minutes, s.screensaver_minutes) {
+                (0, n) if n > 0 => {
+                    println!("screensaver     never ({n} min after attract mode, which is off)")
+                }
+                (_, n) => println!("screensaver     {}", minutes(n)),
+            }
             match &s.music_dir {
                 Some(d) => println!(
                     "music           {} ({} tracks), volume {}, {}",

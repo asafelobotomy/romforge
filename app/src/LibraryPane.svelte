@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from "svelte";
   import PictureGrid from "./PictureGrid.svelte";
   import GameTable from "./GameTable.svelte";
   import SortButton from "./SortButton.svelte";
@@ -42,6 +43,8 @@
     const wait = setTimeout(() => (filter = t), 150);
     return () => clearTimeout(wait);
   });
+  // Cleared from outside (a game shown from another page): the box too.
+  $effect(() => void (filter === "" && untrack(() => typed) && (typed = "")));
 
   // A game pad on a game's row (App's rowPad); the rest of the pane is
   // padnav.js's.
@@ -51,7 +54,8 @@
   }
 </script>
 
-<section class="list" onpad={(e) => onRow(e, e.detail)} onpadfocus={(e) => onRow(e, "focus")}>
+<!-- A double click plays, as a pad's A does. -->
+<section class="list" onpad={(e) => onRow(e, e.detail)} onpadfocus={(e) => onRow(e, "focus")} ondblclick={(e) => e.target.closest?.("[data-pad-row]") && padRow?.("accept", e.target.closest("[data-pad-row]").dataset.padRow)}>
   <div class="viewbar">
     <input class="search" placeholder="Filter by title" bind:value={typed} />
     <ViewSwitch bind:mode={listMode} label="View" />

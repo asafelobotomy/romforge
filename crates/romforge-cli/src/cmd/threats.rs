@@ -82,7 +82,7 @@ pub fn print_check(check: Option<&AvCheck>) {
     let Some(c) = check else { return };
     match &c.engine {
         None if c.unchecked > 0 => eprintln!(
-            "malware: {} new file(s) not checked: neither oysterAV nor ClamAV is installed",
+            "malware: {} file(s) not checked yet: neither oysterAV nor ClamAV is installed",
             c.unchecked
         ),
         Some(e) if c.checked > 0 => eprintln!("malware: {e} looked at {} new file(s)", c.checked),

@@ -159,7 +159,13 @@ fn validated(s: &EmulatorSettings) -> Result<EmulatorSettings, Error> {
     let mut out = EmulatorSettings::default();
     for (key, value) in &s.global {
         let def = setting(key).filter(|d| d.global);
-        let def = def.ok_or_else(|| bad(format!("{key:?} can't be set for every emulator")))?;
+        let def = def.ok_or_else(|| {
+            let can: Vec<&str> = SETTINGS.iter().filter(|d| d.global).map(|d| d.key).collect();
+            bad(format!(
+                "{key:?} can't be set for every emulator (these can: {})",
+                can.join(", ")
+            ))
+        })?;
         if let Some(v) = checked(def, value).map_err(bad)? {
             out.global.insert(key.clone(), v);
         }

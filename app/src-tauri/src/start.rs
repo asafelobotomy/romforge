@@ -3,7 +3,7 @@
 
 const HELP: &str = "Usage: romforge-app [OPTION]
 
-romforge's window (the `romforge` command works from a terminal).
+romforge's window (the `romforge-cli` command works from a terminal).
 
   -f, --fullscreen      start in the fullscreen, controller-first view
   --overlay[=EMULATOR]  only the radial menu's overlay over a running game

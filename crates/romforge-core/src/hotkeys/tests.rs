@@ -9,18 +9,42 @@ fn a_chord_fires_once_when_its_last_button_goes_down() {
     let t = Instant::now();
     let mut c = Chords::new();
     assert!(c.press(0, Back, t).is_empty(), "Select alone does nothing");
-    assert_eq!(c.press(0, Start, t), [start(Action::Quit)]);
-    assert!(c.release(0, Start).is_empty(), "a one-shot has nothing to stop");
+    assert_eq!(c.press(0, RightShoulder, t), [start(Action::SaveState)]);
+    assert!(
+        c.release(0, RightShoulder).is_empty(),
+        "a one-shot has nothing to stop"
+    );
     assert_eq!(
-        c.press(0, Start, t),
-        [start(Action::Quit)],
+        c.press(0, RightShoulder, t),
+        [start(Action::SaveState)],
         "again while Select is held"
     );
-    c.release(0, Start);
+    c.release(0, RightShoulder);
     c.release(0, Back);
-    assert!(c.press(0, Start, t).is_empty(), "Start alone does nothing");
+    assert!(c.press(0, RightShoulder, t).is_empty(), "R1 alone does nothing");
     // Select pressed second completes the chord too.
-    assert_eq!(c.press(0, Back, t), [start(Action::Quit)]);
+    assert_eq!(c.press(0, Back, t), [start(Action::SaveState)]);
+}
+
+#[test]
+fn quit_needs_its_chord_held_a_moment() {
+    let t = Instant::now();
+    let long = t + QUIT_HOLD;
+    let mut c = Chords::new();
+    c.press(0, Back, t);
+    assert!(c.press(0, Start, t).is_empty(), "not at once");
+    assert!(c.tick(t + QUIT_HOLD / 2).is_empty(), "nor too soon");
+    assert_eq!(c.tick(long), [start(Action::Quit)]);
+    assert!(c.tick(long + QUIT_HOLD).is_empty(), "once");
+    // Let go in time (a slip, or the game's own use of the two): nothing.
+    c.release(0, Start);
+    c.press(0, Start, t);
+    c.release(0, Back);
+    assert!(c.tick(long).is_empty());
+    // A pad that goes away takes its hold with it.
+    c.press(0, Back, t);
+    c.disconnect(0);
+    assert!(c.tick(long).is_empty());
 }
 
 #[test]
@@ -186,6 +210,6 @@ fn the_ring_offers_only_what_romforge_does_itself() {
             .any(|h| RING_ONLY.iter().any(|(a, _)| *a == h.action))
     );
     assert_eq!(view(["retroarch:mgba"]).radial.len(), RADIAL.len());
-    assert_eq!(v.hint, "Select+Start quits · hold L3 for the menu");
+    assert_eq!(v.hint, "hold Select+Start to quit · hold L3 for the menu");
     assert_eq!(v.radial_button, "L3");
 }

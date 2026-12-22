@@ -17,7 +17,7 @@ pub(super) const LAUNCH: &[Setting] = &[
     Setting {
         key: "hotkeys",
         label: "Game pad hotkeys",
-        hint: "romforge's own hotkeys while a game runs (Select+Start quits; the Hotkeys tab lists them all). The emulators' own pad hotkeys stay off.",
+        hint: "romforge's own hotkeys while a game runs (Select+Start, held a moment, quits; the Hotkeys tab lists them all). The emulators' own pad hotkeys stay off.",
         kind: Kind::Bool,
         global: true,
         default: "true",
@@ -79,7 +79,7 @@ pub(super) const LAUNCH: &[Setting] = &[
     config(
         "rewind",
         "Rewind",
-        "Keep the last moments of play to step back through (uses memory and some speed).",
+        "Keep the last moments of play to step back through (uses memory and some speed). Not in RetroAchievements' hardcore mode.",
         &[ra("rewind_enable")],
     ),
     config(
@@ -91,7 +91,7 @@ pub(super) const LAUNCH: &[Setting] = &[
     config(
         "auto_state",
         "Resume where you left off",
-        "Save a state when the game closes and load it when it starts again.",
+        "Save a state when the game closes and load it when it starts again. Not in RetroAchievements' hardcore mode.",
         &[ra("savestate_auto_save"), ra("savestate_auto_load")],
     ),
 ];

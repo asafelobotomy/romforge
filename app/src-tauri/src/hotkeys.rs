@@ -74,6 +74,13 @@ fn now(app: &AppHandle) -> Option<std::sync::Arc<romforge_core::launch::Session>
 /// The Hotkeys tab: the table, the radial ring, and what each of these
 /// emulators gets.
 #[tauri::command]
-pub async fn hotkeys_view(emulators: Vec<String>) -> Result<romforge_core::hotkeys::HotkeysView, String> {
-    crate::db::blocking(move || Ok(romforge_core::hotkeys::view(emulators.iter().map(String::as_str)))).await
+pub async fn hotkeys_view(
+    db: tauri::State<'_, crate::db::Db>,
+    emulators: Vec<String>,
+) -> Result<romforge_core::hotkeys::HotkeysView, String> {
+    crate::db::read(&db, move |lib| {
+        let view = romforge_core::hotkeys::view(emulators.iter().map(String::as_str));
+        Ok(view.hardcore(lib.cheevos_options()?.hardcore))
+    })
+    .await
 }

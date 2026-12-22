@@ -296,7 +296,7 @@ pub(super) fn start(
     }
     why_not.extend(absent);
     Err(Error::Launch(format!(
-        "no emulator to start {game} [{}]: {}",
+        "no emulator to start {game} [{}]: {}. Emulator Settings installs them (`emulator install` in a terminal)",
         system.key,
         if why_not.is_empty() {
             "none known for this system; add one with `emulator add`".to_owned()

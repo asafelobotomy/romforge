@@ -1649,7 +1649,7 @@ reads nod's; not yet against Dolphin itself or a real disc.
   with a pad.
 - **Hotkeys** on the pad while a game runs, the same for every emulator
   (romforge reads them itself; the emulators' own pad hotkeys are off):
-  Select+Start quits, Select+R1 saves a state, Select+L1 loads it, L3+R3
+  Select+Start held for a moment quits (`QUIT_HOLD`, so a slip or a game's own use of the two doesn't), Select+R1 saves a state, Select+L1 loads it, L3+R3
   opens the emulator's menu, Select+R2 held fast-forwards and Select+L2
   held rewinds. Hold L3 for two seconds and a ring of the one-shot
   actions shows over the game, each with an icon (quit, save, load, the
