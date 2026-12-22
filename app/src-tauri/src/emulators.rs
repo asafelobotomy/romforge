@@ -263,6 +263,34 @@ pub async fn install_all(
     .await
 }
 
+/// The installed emulators with a newer release (`obtain/update.rs`).
+#[tauri::command]
+pub async fn emulator_updates(
+    db: tauri::State<'_, Db>,
+    refresh: bool,
+) -> Res<Vec<romforge_core::obtain::Update>> {
+    read_net(&db, move |lib| lib.emulator_updates(refresh)).await
+}
+
+/// Update one emulator, or with none named every one, as one job.
+#[tauri::command]
+pub async fn update_emulators(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, Db>,
+    emulator: Option<String>,
+    job: Option<u64>,
+) -> Res<Vec<romforge_core::obtain::CoreDownload>> {
+    let mut job = crate::jobs::Job::start(&app, job);
+    read_net(&db, move |lib| match emulator {
+        Some(name) => Ok(vec![(
+            name.clone(),
+            lib.update_emulator(&name).map_err(|e| e.to_string()),
+        )]),
+        None => lib.update_emulators(|n, total, name| job.count(n, total, format!("Updating {name}"))),
+    })
+    .await
+}
+
 /// All settings: every key in romforge's copy of an emulator's config.
 #[tauri::command]
 pub async fn raw_settings(

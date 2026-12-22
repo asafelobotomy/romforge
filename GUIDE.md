@@ -512,6 +512,7 @@ romforge-cli emulator install duckstation [--apply]    # from Flathub
 romforge-cli emulator install rpcs3 --appimage --apply  # its official AppImage
 romforge-cli emulator install --all [--apply]          # every emulator not installed
 romforge-cli emulator install --games [--apply] [--yes] # what your identified games need
+romforge-cli emulator update [NAME] [--apply]           # newer releases of the installed ones
 romforge-cli emulator install-cia "Game (USA)" [--apply] # a 3DS CIA into Azahar
 romforge-cli emulator import-setup pcsx2 [--apply | --undo]
 romforge-cli emulator move-data rpcs3 [--apply | --undo]
@@ -592,6 +593,23 @@ before anything is installed, with what is left out and why
 folder), non-commercial cores are asked about, and it runs as one job,
 one that fails said and the rest going on (`obtain/all.rs`,
 `obtain/catalog.rs`, `obtain/versions.rs`).
+
+An installed emulator that is behind its latest release says **update
+available** there and has an **Update** button, and **Update all** does
+every one as one job (`romforge-cli emulator update [NAME] [--apply]`;
+`obtain/update.rs`). It covers what romforge installs. An official
+AppImage in `RomForge/Emulators/` is behind when the latest release's
+file (its name, and its size, as Flycast's has the same name in every
+release) isn't there: Update downloads it as Install does, checked the
+same way, and the one it replaces moves to `Emulators/old/`, in place of
+the one kept there before, so there is one step back (move it up a
+folder, and the newer one away, to use it again). A Flatpak is behind
+when `flatpak remote-ls --updates` lists it, in your own installation or
+the system's (asked each time the list opens; it needs the network), and
+Update runs `flatpak update` for it there; the system's may ask for your
+password. An emulator from your distribution, or a program you set
+yourself, is your package manager's and yours to update; RetroArch's
+cores have their own updates on its tab.
 romforge prefers each emulator's official build. An official Flatpak is
 one from where its developers publish it: Flathub for those that publish
 there themselves (verified on Flathub), Dolphin's own repository
@@ -1487,6 +1505,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
 | Only your systems' DATs | `dat recognise [DIR]`, `dat download --mine` | DATs → Download DATs for my systems |
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
+| Updates for installed emulators | `emulator update [NAME] [--apply]` | Emulator Settings → Global, Emulators by platform: Update, Update all |
 | An emulator of your own | `emulator add` / `emulator remove` | Emulator Settings → Global → Advanced |
 | Files the antivirus flagged | `threats`, `threats quarantine/restore/delete/allow ID` | Flagged files (opens after a scan finds any; Settings → Online sources) |
 | The library at a glance, retro news | `dashboard [--json]`, `news [--list \| --feeds IDS \| --refresh]` | Dashboard (its layout only in the app) |
