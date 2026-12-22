@@ -67,6 +67,8 @@ pub fn serve(uri_path: &str) -> tauri::http::Response<Vec<u8>> {
 pub struct ThemesView {
     pub themes: Vec<Entry>,
     pub selection: Selection,
+    /// What the mode starts with, for marking a pick that differs.
+    pub standard: Selection,
     pub applied: Applied,
     pub text_sizes: &'static [u32],
     /// The folder for the user's own themes.
@@ -79,6 +81,7 @@ pub async fn themes_view(db: tauri::State<'_, Db>) -> Res<ThemesView> {
         Ok(ThemesView {
             themes: lib.themes(),
             selection: lib.theme_selection()?,
+            standard: Selection::default(),
             applied: lib.theme_applied()?,
             text_sizes: TEXT_SIZES,
             dir: lib.themes_dir(),

@@ -47,6 +47,8 @@ pub async fn set_fs_bookshelf(
 
 #[derive(serde::Serialize)]
 pub struct SettingsInfo {
+    /// What each setting starts as, for marking the ones that were changed.
+    defaults: romforge_core::settings::Settings,
     default_staging: String,
     /// The languages descriptions can be fetched in: (code, name).
     languages: &'static [(&'static str, &'static str)],
@@ -62,6 +64,7 @@ pub struct SettingsInfo {
 #[tauri::command]
 pub async fn settings_info() -> Res<SettingsInfo> {
     Ok(SettingsInfo {
+        defaults: romforge_core::settings::Settings::default(),
         default_staging: default_staging_dir().display().to_string(),
         languages: romforge_core::settings::LANGUAGES,
         system_language: romforge_core::settings::Settings::default().language(),

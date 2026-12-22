@@ -1,4 +1,5 @@
 <script>
+  import Changed from "./Changed.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import BiosSetting from "./BiosSetting.svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -16,6 +17,7 @@
   import ScummvmNameSetting from "./ScummvmNameSetting.svelte";
   import ArcadeFirstSetting from "./ArcadeFirstSetting.svelte";
   import ResetSetting from "./ResetSetting.svelte";
+  import { knowDefaults } from "./changes.js";
 
   // `call` is the app's invoke that reports errors on the status line;
   // `load` reloads the library (its Media/ paths change with a move).
@@ -99,6 +101,7 @@
     systemLanguage = info?.system_language ?? "en";
     arcadeSystems = info?.arcade_systems ?? [];
     knowFsInfo(info);
+    knowDefaults(info);
     open = true;
   }
 
@@ -172,6 +175,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["staging_dir"]} />
         <label for="staging">Staging folder</label>
         <p class="hint">Scratch space for cleanup (tracks inside 7z archives are unpacked here). Must be outside the Source and Library.</p>
         <div class="pick">
@@ -183,6 +187,7 @@
       {/if}
       {:else if stab === "cleanup"}
       <section class="setting">
+        <Changed bind:draft keys={["in_place", "keep_originals"]} text="Move, then trash originals" />
         <span class="flabel">Rename &amp; Cleanup</span>
         {#each [
           ["trash", "Move, then trash originals", "Each game is renamed, repacked and moved into " + (homeRoot ? "RomForge" : "the Library") + "; the original goes to the trash once the new file is verified (Undo puts it back)."],
@@ -215,6 +220,7 @@
       <FullscreenSettings bind:draft />
 
       <section class="setting">
+        <Changed bind:draft keys={["platform_icons"]} text="Platform logos" />
         <label for="icons">Platform icons</label>
         <p class="hint">The picture beside each platform in the sidebar, fetched once: each platform's own logo from Wikimedia Commons (else its Simple Icons mark), or controllers and systems from RetroArch's own icon sets.</p>
         {#each [["", "Platform logos"], ["flatui", "Controller icons"], ["systematic", "System icons"]] as [v, label]}
@@ -226,6 +232,7 @@
       </section>
 
       <section class="setting">
+        <Changed when={!!regionsText.trim()} back={() => (regionsText = "")} text="USA, World, Europe, Japan" />
         <label for="regions">Preferred regions</label>
         <p class="hint">Every version of a game is kept and listed under one row; that row shows the version from the first region here that you have.</p>
         <input id="regions" bind:value={regionsText} placeholder="USA, World, Europe, Japan" />
@@ -233,6 +240,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["language"]} text="The system's" />
         <label for="language">Descriptions in</label>
         <p class="hint">Enrich reads a game's Wikipedia article (and ScreenScraper's synopsis) in this language, else in English.</p>
         <select id="language" bind:value={draft.language}>
@@ -242,6 +250,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["region_flags"]} text="Flag emojis" />
         <span class="flabel">Region and language</span>
         <label class="toggle">
           <input type="radio" name="region-display" checked={draft.region_flags !== false} onchange={() => (draft.region_flags = true)} />
@@ -255,6 +264,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["show_missing_versions"]} />
         <label class="toggle">
           <input type="checkbox" bind:checked={draft.show_missing_versions} />
           Display missing versions
@@ -263,6 +273,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["start_fullscreen"]} />
         <label class="toggle">
           <input type="checkbox" bind:checked={draft.start_fullscreen} />
           Start in the fullscreen mode
@@ -273,6 +284,7 @@
       <JobSettings bind:draft />
 
       <section class="setting">
+        <Changed bind:draft keys={["show_empty_media"]} />
         <label class="toggle">
           <input type="checkbox" bind:checked={draft.show_empty_media} />
           Show empty media boxes
@@ -281,6 +293,7 @@
       </section>
 
       <section class="setting">
+        <Changed bind:draft keys={["video_snaps"]} />
         <label class="toggle">
           <input type="checkbox" bind:checked={draft.video_snaps} />
           Download video snaps

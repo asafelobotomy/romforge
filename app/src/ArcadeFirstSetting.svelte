@@ -1,10 +1,12 @@
 <script>
+  import Changed from "./Changed.svelte";
   // Settings, Rename & Cleanup tab: which arcade system Import puts a set
   // in when several arcade systems' DATs verify it.
   let { draft = $bindable(), systems = [] } = $props();
 </script>
 
 <section class="setting">
+  <Changed bind:draft keys={["arcade_first"]} text={systems[0]?.[1] ?? "Arcade"} />
   <label for="arcade-first">Arcade sets that fit several systems</label>
   <select id="arcade-first" bind:value={draft.arcade_first}>
     <option value="">{systems[0]?.[1] ?? "Arcade"} (the default)</option>

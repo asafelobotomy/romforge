@@ -1,7 +1,8 @@
 <script>
+  import Changed from "./Changed.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { theme, loadThemes, pickTheme, themeChoices, withTheme } from "./fullscreen/theme.svelte.js";
+  import { theme, loadThemes, pickTheme, samePick, themeChoices, withTheme } from "./fullscreen/theme.svelte.js";
   import ThemeStore from "./ThemeStore.svelte";
   let storeOpen = $state(false);
 
@@ -15,11 +16,15 @@
   let c = $derived(themeChoices(v));
   let m = $derived(c?.manifest);
   let refused = $derived(v?.themes.filter((t) => t.problem) ?? []);
+  // What the mode starts with (the core's Selection::default).
+  let plain = $derived(v?.standard);
+  let away = $derived(!!plain && !!sel && !samePick(sel, plain));
   const set = (change) => pickTheme({ ...sel, ...change });
 </script>
 
 {#if c}
   <section class="setting">
+    <Changed when={away} back={() => set(plain)} text={v.themes.find((t) => t.id === plain.theme)?.manifest?.name} />
     <span class="flabel">Fullscreen theme</span>
     <p class="hint">How the fullscreen mode looks. Kept as soon as you change it.</p>
     <div class="grid">

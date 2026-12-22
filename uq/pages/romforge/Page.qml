@@ -69,6 +69,14 @@ SettingsPage {
     }
 
     /// Turns "check downloads with oysterAV" on or off; the overview is read again after.
+    /// The settings that aren't at their default: Settings marks their rows and puts one back.
+    readonly property var changedSettings: page.overview.scanDownloads ? ({ scan_downloads: "Off" }) : ({})
+
+    function resetSetting(key) {
+        if (key === "scan_downloads")
+            page.setScanDownloads(false);
+    }
+
     function setScanDownloads(on) {
         if (!page.ctx)
             return;

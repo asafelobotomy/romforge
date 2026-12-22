@@ -254,6 +254,10 @@ Item {
             compare(fake.calls[0], ["run", "scan-setting", ["true"]]);
             tryVerify(() => loader.item.overview.scanDownloads === true);
             tryVerify(() => root.findByName("scan-downloads").value === true);
+            compare(loader.item.changedSettings, { scan_downloads: "Off" });
+            fake.calls = [];
+            loader.item.resetSetting("scan_downloads");
+            compare(fake.calls[0], ["run", "scan-setting", ["false"]]);
         }
     }
 }
