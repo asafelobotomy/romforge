@@ -1,7 +1,7 @@
 <script>
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { open as pickFolder } from "./dialogs.js";
   import Wordmark from "./Wordmark.svelte";
 
   // First run (milestone 13): where the RomForge folder goes. `root` is
@@ -68,7 +68,7 @@
       {/if}
       {#if homeError}<ErrorLine text={homeError} />{/if}
       <div class="actions">
-        <button onclick={() => (open = false)} disabled={creating} title="Continue without a RomForge folder; you can create one later in Settings">Not now</button>
+        <button data-pad-back onclick={() => (open = false)} disabled={creating} title="Continue without a RomForge folder; you can create one later in Settings">Not now</button>
         <span class="spacer"></span>
         <button class="primary" onclick={create} disabled={!parent.trim() || creating}>
           {creating ? "Creating…" : "Create RomForge folder"}

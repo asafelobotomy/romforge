@@ -168,7 +168,7 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <header class="cardhead" onpointerdown={(e) => dragStart(e, c.id)} onpointermove={dragMove} onpointerup={dragEnd} onpointercancel={dragEnd}>
         {#if editing}
-          <button class="grip" aria-label="Move {k.name}: drag, or use the arrow keys" title="Drag to move" onkeydown={(e) => gripKey(e, c.id)}>⠿</button>
+          <button class="grip" data-pad-skip aria-label="Move {k.name}: drag, or use the arrow keys" title="Drag to move" onkeydown={(e) => gripKey(e, c.id)}>⠿</button>
         {/if}
         <h3>{k.name}</h3>
       </header>
@@ -186,7 +186,7 @@
       <div class="body">{@render body(c.id)}</div>
       {#if editing}
         <span class="size" aria-hidden="true">{c.w}×{c.h}</span>
-        <button class="corner" aria-label="Resize {k.name}" title="Drag to resize" onpointerdown={(e) => sizeStart(e, c)} onpointermove={sizeMove} onpointerup={sizeEnd} onpointercancel={sizeEnd}></button>
+        <button class="corner" data-pad-skip aria-label="Resize {k.name}" title="Drag to resize" onpointerdown={(e) => sizeStart(e, c)} onpointermove={sizeMove} onpointerup={sizeEnd} onpointercancel={sizeEnd}></button>
       {/if}
     </article>
   {/each}

@@ -2,7 +2,7 @@
   import ErrorLine from "./ErrorLine.svelte";
   import BiosSetting from "./BiosSetting.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { open as pickFolder } from "./dialogs.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { iconCredits } from "./facts.js";
   import { edit } from "./jobs.svelte.js";

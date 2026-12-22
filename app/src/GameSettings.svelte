@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { edit } from "./jobs.svelte.js";
 
@@ -29,7 +30,8 @@
   $effect(() => {
     row.system;
     row.title;
-    load();
+    // Not on what load() itself sets: it would load again without end.
+    untrack(load);
   });
 
   const options = (s) => (s.kind === "bool" ? [["true", "On"], ["false", "Off"]] : s.choices);

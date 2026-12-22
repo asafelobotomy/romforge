@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFile } from "@tauri-apps/plugin-dialog";
+  import { open as pickFile } from "./dialogs.js";
 
   // Advanced, in Emulator Settings → Global: an emulator of your own for a
   // platform, tried before romforge's defaults (what the CLI's
