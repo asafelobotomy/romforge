@@ -5,6 +5,8 @@
 // as favourites and play time are kept.
 
 import { displayTitle, sortTitle } from "../labels.js";
+import { inCollection } from "../lists.js";
+import { passes } from "./fsfilter.js";
 
 export const gameKey = (r) => `${r.system}\t${r.title}`;
 
@@ -18,6 +20,9 @@ export function virtualPlatforms(all, marks) {
     ...(fav ? [{ system: "*fav", name: "Favourites", short: "★", games: fav }] : []),
     ...(played ? [{ system: "*recent", name: "Recently played", short: "RECENT", games: Math.min(played, RECENT) }] : []),
     ...(played ? [{ system: "*most", name: "Most played", short: "MOST", games: Math.min(played, RECENT) }] : []),
+    ...[...(marks.collections ?? [])]
+      .map(([name, c]) => ({ system: `*c:${name}`, name, short: name.slice(0, 6).toUpperCase(), games: n((r) => inCollection(c, r, [r])) }))
+      .filter((p) => p.games),
   ];
 }
 
@@ -53,7 +58,8 @@ export const sortLabel = (sort) => SORTS.find(([v]) => v === sort)?.[1] ?? "Titl
 // The games of platform `key`, in `sort` order (one of SORTS; ties, and
 // games the order says nothing of, by title); the history lists keep
 // their own order (latest, or longest played, first).
-export function gamesFor(key, all, marks, sort) {
+export function gamesFor(key, every, marks, sort, filters = null) {
+  const all = filters ? every.filter((r) => passes(filters, r)) : every;
   const played = (r) => marks.played.get(gameKey(r));
   if (key === "*recent" || key === "*most") {
     const by = key === "*recent" ? (p) => p.last_played : (p) => p.seconds;
@@ -62,8 +68,9 @@ export function gamesFor(key, all, marks, sort) {
       .sort((a, b) => by(played(b)) - by(played(a)) || byTitle(titleOf(a), titleOf(b)))
       .slice(0, RECENT);
   }
+  const held = key.startsWith("*c:") ? marks.collections?.get(key.slice(3)) : null;
   return all
-    .filter((r) => key === "*" || (key === "*fav" ? marks.favourites.has(gameKey(r)) : r.system === key))
+    .filter((r) => key === "*" || (key === "*fav" ? marks.favourites.has(gameKey(r)) : held ? inCollection(held, r, [r]) : r.system === key))
     .sort((a, b) => (ORDER[sort]?.(a, b, played) ?? 0) || byTitle(titleOf(a), titleOf(b)));
 }
 

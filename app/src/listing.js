@@ -1,7 +1,8 @@
 import { sorted } from "./sort.js";
 import { versionLines } from "./versions.js";
 import { displayTitle, statusRank, sortTitle } from "./labels.js";
-import { inList, inOrder } from "./lists.js";
+import { filterWords, inList, inOrder, lowered } from "./lists.js";
+export { filterWords };
 
 // How the library is shown: a list, or cards of box art, 3D boxes or
 // banners (kept for next time). Each one's icon is its key in uiicons.js.
@@ -80,31 +81,6 @@ export function libraryRows({ all, members }, platform, filter, isOpen, list = "
     if (r.group && isOpen(r.group)) out.push(...versionLines(r.group, groupOf(r).filter((m) => !m.main), isOpen));
   }
   return out;
-}
-
-// What the filter asks for: the text a title must hold, and the words
-// it must not ("soccer -fifa": soccer games but FIFA's; a lone "-" or a
-// hyphen inside a word is plain text).
-export function filterWords(filter) {
-  const lacks = [];
-  const has = filter
-    .toLowerCase()
-    .replace(/(^|\s)-(\S+)/g, (_, space, word) => (lacks.push(word), space))
-    .replace(/\s+/g, " ")
-    .trim();
-  return { has, lacks };
-}
-
-// A row's titles as the filter reads them, worked out once per row (kept
-// while the row is), not on each letter typed.
-const filterText = new WeakMap();
-function lowered(r) {
-  let t = filterText.get(r);
-  if (t === undefined) {
-    t = `${r.title.toLowerCase()}\n${(r.name?.title || "").toLowerCase()}`;
-    filterText.set(r, t);
-  }
-  return t;
 }
 
 // Whether a row is one of a platform's (its game's group, folded or not).

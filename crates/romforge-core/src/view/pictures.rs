@@ -59,16 +59,28 @@ pub(super) fn pictures(conn: &Connection, rows: &mut [GameRow]) -> Result<(), Er
     Ok(())
 }
 
-/// Each row's release year: its own, else (a translation, hack or patch)
-/// its game's.
+/// Each row's release year, genre and players: its own, else (a
+/// translation, hack or patch) its game's.
 pub(super) fn release_years(conn: &Connection, rows: &mut [GameRow]) -> Result<(), Error> {
-    let years: HashMap<(i64, String), i32> = conn
-        .prepare("SELECT system_id, title, value FROM game_meta WHERE field = 'releaseyear'")?
-        .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get::<_, String>(2)?)))?
-        .filter_map(|r| r.ok())
-        .filter_map(|(k, v)| Some((k, v.trim().get(..4)?.parse().ok()?)))
-        .collect();
-    if years.is_empty() {
+    let mut facts: HashMap<(i64, String), [Option<String>; 3]> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT system_id, title, field, value FROM game_meta WHERE field IN ('releaseyear', 'genre', 'users')",
+    )?;
+    let found = stmt.query_map([], |r| {
+        Ok((
+            (r.get::<_, i64>(0)?, r.get::<_, String>(1)?),
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+        ))
+    })?;
+    for (key, field, value) in found.filter_map(|r| r.ok()) {
+        let at = ["releaseyear", "genre", "users"].iter().position(|f| *f == field);
+        let value = value.trim();
+        if let Some(at) = at.filter(|_| !value.is_empty()) {
+            facts.entry(key).or_default()[at] = Some(value.to_owned());
+        }
+    }
+    if facts.is_empty() {
         return Ok(());
     }
     let bases: HashMap<(i64, String), String> = conn
@@ -82,10 +94,15 @@ pub(super) fn release_years(conn: &Connection, rows: &mut [GameRow]) -> Result<(
             .as_ref()
             .map(|(t, _)| t.clone())
             .or_else(|| bases.get(&(sid, r.title.clone())).cloned());
-        r.year = years
-            .get(&(sid, r.title.clone()))
-            .or_else(|| base.and_then(|b| years.get(&(sid, b))))
-            .copied();
+        let own = facts.get(&(sid, r.title.clone()));
+        let game = base.and_then(|b| facts.get(&(sid, b)));
+        let fact = |i: usize| {
+            own.and_then(|f| f[i].clone())
+                .or_else(|| game.and_then(|f| f[i].clone()))
+        };
+        r.year = fact(0).and_then(|v| v.get(..4)?.parse().ok());
+        r.genre = fact(1);
+        r.players = fact(2);
     }
     Ok(())
 }

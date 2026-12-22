@@ -33,6 +33,8 @@ pub(crate) fn bare_row(id: String, system_id: Option<i64>, title: &str, status: 
         category: None,
         edition: None,
         year: None,
+        genre: None,
+        players: None,
         pictures: BTreeMap::new(),
         box_aspect: 72,
         box_size: [0; 3],

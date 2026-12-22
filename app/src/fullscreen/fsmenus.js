@@ -12,8 +12,10 @@ import { bookshelfMenu } from "./fsshelf.js";
 import { canStart, UNPACK_CHOICES } from "../unpack.js";
 import { jobs } from "../jobs.svelte.js";
 import { nextSort, sortLabel } from "./fshome.js";
+import { fs } from "./fs.svelte.js";
+import { active, choices, labelOf as filterLabel, NONE, passes } from "./fsfilter.js";
 import { STATUSES, statusLabel } from "../lists.js";
-import { setStatus, statusOf } from "./marks.svelte.js";
+import { inCollectionNow, marks, setInCollection, setStatus, statusOf } from "./marks.svelte.js";
 
 // Not marked → playing → finished → dropped → not marked.
 const nextStatus = (s) => [...STATUSES.map(([v]) => v), null][STATUSES.findIndex(([v]) => v === s) + 1];
@@ -31,6 +33,7 @@ export function mainMenu(act, { sort, art }) {
       ...(act.framegen ? [{ label: "Frame generation…", run: () => act.framegen() }] : []),
       { label: "Details…", run: () => detailsMenu(act, act.details()) },
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
+      { label: active(fs.filters) ? `Filters (${active(fs.filters)} on)…` : "Filters…", run: () => filterMenu(act.all()) },
       { label: `Sort: ${sortLabel(sort)} (change)`, run: () => act.sort(nextSort(sort)) },
       { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => act.art(art === "box3d" ? "boxart" : "box3d") },
       ...(act.hidden?.() ? [{ label: "Hidden games…", run: () => act.hidden() }] : []),
@@ -40,16 +43,48 @@ export function mainMenu(act, { sort, art }) {
   };
 }
 
+// Start → Filters…: genre, players and region, over every platform's
+// games; each opens its choices (with how many games), Any first.
+export function filterMenu(games, index = 0) {
+  const pick = (kind, i) => ({
+    title: { genre: "Genre", players: "Players", region: "Region" }[kind],
+    index: 0,
+    items: [[null, "Any", games.length], ...choices(kind, games)].map(([v, label, n]) => ({ label: `${label} (${n})`, run: () => ((fs.filters = { ...fs.filters, [kind]: v }), filterMenu(games, i)) })),
+  });
+  const item = (kind, name, i) => ({ label: `${name}: ${filterLabel(kind, fs.filters[kind])}`, run: () => pick(kind, i) });
+  const left = games.filter((r) => passes(fs.filters, r)).length;
+  return {
+    title: active(fs.filters) ? `Filters: ${left} of ${games.length} games` : "Filters",
+    index,
+    items: [item("genre", "Genre", 0), item("players", "Players", 1), item("region", "Region", 2), ...(active(fs.filters) ? [{ label: "Clear the filters", run: () => ((fs.filters = { ...NONE }), filterMenu(games, 0)) }] : [])],
+  };
+}
+
 // Select: what can be done with the focused game, else the platform.
 export function contextMenu(act, game, versions, index = 0) {
   const items = [];
   if (game && versions.length) items.push({ label: `Versions (${versions.length})`, run: () => versionsMenu(act, game, versions) });
   const at = items.length;
   if (game) items.push({ label: `Status: ${statusLabel(statusOf(game)) || "not marked"} (change)`, run: () => (setStatus(game, nextStatus(statusOf(game))), contextMenu(act, game, versions, at)) });
+  if (game && lists().length) items.push({ label: "Collections…", run: () => collectionsMenu(game) });
   if (game) items.push({ label: "Hide this game", run: () => ask(`Hide ${displayTitle(game)}? Start → Hidden games shows it again.`, () => act.hide(game)) });
   if (game) items.push({ label: "Show in desktop", run: () => act.desktop(game) });
   items.push({ label: "Back to desktop", run: () => act.leave() });
   return { title: game ? displayTitle(game) : "Platform", index, items };
+}
+
+// The collections that are lists of games (a saved search holds what it finds).
+const lists = () => [...marks.collections].filter(([, c]) => !c.search).map(([name]) => name);
+
+// Select → Collections…: each one ticked when the game is in it; pressing
+// puts it in or takes it out. Made in the window (the lists' drop-down).
+function collectionsMenu(game, index = 0, now = new Map()) {
+  const has = (name) => now.get(name) ?? inCollectionNow(name, game);
+  return {
+    title: `${displayTitle(game)}: collections`,
+    index,
+    items: lists().map((name, i) => ({ label: `${has(name) ? "☑" : "☐"} ${name}`, run: () => (setInCollection(name, game, !has(name)), collectionsMenu(game, i, new Map(now).set(name, !has(name)))) })),
+  };
 }
 
 // North on a game: play it, play another version, see it on the desktop.

@@ -88,3 +88,33 @@ fn a_status_is_one_of_three_and_can_be_cleared() {
     lib.set_status("snes", "Chrono Trigger", None).unwrap();
     assert_eq!(lib.marks().unwrap().status.len(), 1);
 }
+
+#[test]
+fn collections_hold_games_or_a_saved_search() {
+    let lib = crate::Library::open_in_memory().unwrap();
+    lib.set_in_collection("Couch co-op", "snes", "Secret of Mana", true)
+        .unwrap();
+    lib.set_in_collection("Couch co-op", "n64", "Mario Kart 64", true)
+        .unwrap();
+    lib.create_collection("To finish", None).unwrap();
+    lib.create_collection("Zelda", Some(" zelda -cd-i ")).unwrap();
+    // Made again, a list keeps its games; a saved search takes the new filter.
+    lib.create_collection("Couch co-op", None).unwrap();
+    lib.create_collection("Zelda", Some("zelda")).unwrap();
+    assert!(lib.create_collection("  ", None).is_err());
+    assert!(lib.set_in_collection("x", "", "Game", true).is_err());
+    let all = lib.marks().unwrap().collections;
+    let names: Vec<&str> = all.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["Couch co-op", "To finish", "Zelda"]);
+    assert_eq!(all[0].games.len(), 2);
+    assert_eq!(all[2].search.as_deref(), Some("zelda"));
+    lib.set_in_collection("Couch co-op", "n64", "Mario Kart 64", false)
+        .unwrap();
+    assert_eq!(lib.marks().unwrap().collections[0].games.len(), 1);
+    lib.delete_collection("Couch co-op").unwrap();
+    let left = lib.marks().unwrap().collections;
+    assert_eq!(left.len(), 2);
+    // Made again, it starts empty.
+    lib.create_collection("Couch co-op", None).unwrap();
+    assert!(lib.marks().unwrap().collections[0].games.is_empty());
+}

@@ -7,9 +7,10 @@
   import ContextMenu from "./ContextMenu.svelte";
   import UiIcon from "./UiIcon.svelte";
   import { statusLabel } from "./labels.js";
-  import { LISTS } from "./lists.js";
+  import { collectionOf, LISTS } from "./lists.js";
+  import { ask } from "./dialogs.js";
   import { gameMenu } from "./gameMenu.js";
-  import { marks, setPlatformHidden } from "./fullscreen/marks.svelte.js";
+  import { createCollection, deleteCollection, marks, setPlatformHidden } from "./fullscreen/marks.svelte.js";
 
   // The library's games: the filter, the view switch, the sort (for the
   // picture views; the list sorts by its headings) and the games as a list
@@ -79,6 +80,31 @@
     if (games.length) open(games[Math.floor(Math.random() * games.length)].id);
   }
   const EMPTY = { fav: "No favourites yet: right-click a game (or press Select on it) to make it one.", recent: "Nothing played yet.", most: "Nothing played yet.", never: "Every game here has been played.", hidden: "Nothing is hidden. A game's menu (right click) hides it from every list but this one." };
+  // Collections: "New collection…" and "Save this filter…" in the lists'
+  // drop-down ask for a name in the bar; the list picked before stays.
+  let naming = $state(null);
+  let name = $state("");
+  let was = "all";
+  $effect(() => {
+    if (list !== "new" && list !== "save") return void (was = list);
+    naming = list;
+    name = list === "save" ? typed : "";
+    list = was;
+  });
+  async function create(e) {
+    e.preventDefault();
+    const n = name.trim();
+    if (!n) return;
+    const saved = naming === "save";
+    await createCollection(n, saved ? typed : null).then(() => ((naming = null), saved && (typed = ""), (list = `c:${n}`)), (err) => menuFor?.fail(String(err)));
+  }
+  let held = $derived(collectionOf(list, marks));
+  // One that is gone (deleted here or from the command line): back to all.
+  $effect(() => void (list.startsWith("c:") && !held && (list = "all")));
+  async function remove() {
+    const n = list.slice(2);
+    if (await ask(`Take the collection ${n} away? Its games stay in the library.`, { title: "Delete collection", kind: "warning" })) await deleteCollection(n);
+  }
   let hiddenPlatforms = $derived(lib.platforms.filter((p) => p.system && marks.hiddenPlatforms.has(p.system)));
 </script>
 
@@ -95,12 +121,27 @@
     <input class="search" placeholder="Filter by title" bind:value={typed} />
     {#if platform !== ""}
       <select class="lists" bind:value={list} aria-label="Which games to list" title="Which games to list: all, your favourites, by when or how much you played, or the hidden ones">
-        {#each LISTS as [k, name]}<option value={k}>{name}</option>{/each}
+        {#each LISTS as [k, label]}<option value={k}>{label}</option>{/each}
+        {#if marks.collections.size}
+          <optgroup label="Collections">
+            {#each marks.collections as [c] (c)}<option value={`c:${c}`}>{c}</option>{/each}
+          </optgroup>
+        {/if}
+        <option value="new">New collection…</option>
+        {#if typed.trim()}<option value="save">Save this filter as a collection…</option>{/if}
       </select>
       <button class="random" onclick={random} disabled={!rows.length} title="Pick a game at random from the ones listed" aria-label="Random game"><UiIcon name="random" size={16} /></button>
     {/if}
     <ViewSwitch bind:mode={listMode} label="View" />
   </div>
+  {#if naming}
+    <form class="naming" onsubmit={create}>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input bind:value={name} maxlength="60" placeholder={naming === "save" ? `A name for the games "${typed}" finds` : "A name for the collection"} aria-label="The collection's name" autofocus />
+      <button type="submit" disabled={!name.trim()}>{naming === "save" ? "Save" : "Create"}</button>
+      <button type="button" onclick={() => (naming = null)}>Cancel</button>
+    </form>
+  {/if}
   <ContextMenu bind:menu />
   {#if listMode !== "list" && lib.rows.length}
     <p class="sortbar">
@@ -120,6 +161,7 @@
     <div class="empty">
       {#if filter}<p>No games match “{filter}”.</p>
       {:else if platform !== "" && EMPTY[list]}<p>{EMPTY[list]}</p>
+      {:else if platform !== "" && held}<p>{held.search ? `No title here matches the saved filter “${held.search}”.` : "Nothing in this collection yet: a game's menu (right click) adds it."}</p>
       {:else if platform === "*"}<p>No games identified yet. Your files are under Unidentified: download DATs on the DATs screen, then Refresh.</p>
       {:else}<p>Nothing here yet.</p>{/if}
     </div>
@@ -127,6 +169,9 @@
     <PictureGrid bind:this={table} {rows} mode={listMode} {selected} {picked} {isOpen} {open} {toggle} {statusLabel} {regionFlags} />
   {:else}
     <GameTable bind:this={table} {rows} {selected} {picked} platformCol={platform === "*"} {isOpen} {toggle} {open} {statusLabel} {regionFlags} {icons} {iconStyle} platforms={lib.platforms} bind:sort={listSort} />
+  {/if}
+  {#if held && platform !== ""}
+    <p class="foot">{held.search ? `A saved search: every title “${held.search}” finds.` : "A collection: a game's menu adds it or takes it out."} <button class="link" onclick={remove}>Delete this collection</button></p>
   {/if}
   {#if list === "hidden" && platform !== "" && hiddenPlatforms.length}
     <p class="foot">Hidden platforms: {#each hiddenPlatforms as p}<button class="link" onclick={() => setPlatformHidden(p.system, false)} title="Show {p.name} in the lists again">Show {p.name}</button>{" "}{/each}</p>
@@ -150,6 +195,8 @@
   .viewbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem; }
   .viewbar .search { margin: 0; flex: 1; min-width: 8rem; }
   .viewbar .lists { margin: 0; width: auto; font-size: 0.8rem; padding: 0.25rem 0.4rem; }
+  .naming { display: flex; gap: 0.4rem; margin: 0 0.5rem 0.5rem; }
+  .naming input { margin: 0; flex: 1; min-width: 6rem; }
   .viewbar .random { padding: 0.3rem 0.45rem; color: var(--muted); }
   .list :global(.sortbar) { margin: 0 0.5rem 0.4rem; justify-content: flex-start; }
   .foot { margin: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); }

@@ -1509,6 +1509,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Undo any earlier batch | `organize undo --batch N`, `cleanup undo --batch N` | Advanced: earlier batches, on Organize and in the Rename & Cleanup dialog |
 | Favourites and play time | `favourite add/remove/list` | a game's menu and the lists beside the filter; the fullscreen mode |
 | Playing, finished, dropped | `status [GAME [STATUS]]` | a game's menu, the Playing, Finished and Dropped lists; fullscreen Select |
+| Collections and saved searches | `collection list/add/remove/search/delete` | the lists' drop-down, a game's menu; fullscreen platforms and Select → Collections |
 | Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
 | The emulator a game always uses | `emulator pick GAME [NAME \| --clear]` | the fullscreen mode's Emulator menu |
@@ -1635,7 +1636,9 @@ against nod (MIT), an independent RVZ reader and writer: nod reads
 romforge's Wii and GameCube RVZs back to the same image, and romforge
 reads nod's; not yet against Dolphin itself or a real disc.
 - **Search**, **Enrich**, **Settings** (in tabs: Folders, Rename &
-  Cleanup, Display, Sources, Steam, Credits), **Emulator Settings** (see
+  Cleanup, Display, Sources, Steam, Credits; **Find a setting** beside
+  the tabs looks in every tab's headings and text, and a result opens
+  its tab at that setting), **Emulator Settings** (see
   [Emulators](#emulator-settings-cores-and-installs)), **Play**. Play shows a splash
   until the emulator is up; then romforge goes to the system tray
   (Settings → **While a game plays**: tray, minimise, or keep open). Its
@@ -1652,7 +1655,10 @@ reads nod's; not yet against Dolphin itself or a real disc.
   them, and a game's own page (A opens it, A again plays). Start opens
   the menu (Search, Random game, sort, art, Hidden games, Back to
   desktop, Quit; Sort goes through Title, Year, Platform, Most played
-  and Last played), Select more for a game (its status, and Hide this
+  and Last played; Filters… cuts every platform's games down by genre,
+  by number of players and by region, each choice with how many games
+  it has, until cleared or romforge is closed; the counts under the
+  platforms stay the whole library's), Select more for a game (its status, and Hide this
   game, are there),
   North (Y) its options; the shoulders page, and the triggers jump to
   the next or the previous letter (the year, when sorted by year), which
@@ -1792,7 +1798,20 @@ name, and a game marked playing, finished or dropped says so after it.
 The filter takes words to leave out: `soccer -fifa` lists the titles
 with "soccer" and without "fifa" (a hyphen inside a word is plain text).
 Titles are sorted, and jumped to by letter, without a leading "The", "A"
-or "An", in both modes. The die beside it picks a game at
+or "An", in both modes.
+
+**Collections** are lists of your own, under the built-in ones in the
+same drop-down. **New collection…** asks for a name; a game's menu then
+has **Add to** (or **Take out of**) each one. With a filter typed, **Save
+this filter as a collection…** keeps it as a saved search: a collection
+that holds whatever titles the filter finds, now and later. The foot of a
+collection's list has **Delete this collection** (its games stay). In the
+fullscreen mode each collection with games is a platform after Most
+played, and Select → Collections… puts the game in focus in one or takes
+it out. Kept in `user_games` (`user_games/collections.rs`): a collection
+as a row with no system, a game in it under `in:<name>`.
+`romforge-cli collection list|add NAME GAME|remove NAME GAME|search NAME
+FILTER|delete NAME`. The die beside it picks a game at
 random from the ones listed. Typing on the list goes to the first game
 whose title starts with what was typed (letters within a second of each
 other make one word; else the first with a word starting so).

@@ -124,6 +124,7 @@ pub struct Marks {
     /// The games marked playing, finished or dropped: system key, title
     /// and which.
     pub status: Vec<(String, String, String)>,
+    pub collections: Vec<collections::Collection>,
 }
 
 pub fn marks(conn: &Connection) -> Result<Marks, Error> {
@@ -143,6 +144,7 @@ pub fn marks(conn: &Connection) -> Result<Marks, Error> {
         .query_map([STATUS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<Result<_, _>>()?;
     Ok(Marks {
+        collections: collections::all(conn)?,
         status,
         favourites,
         played: play_summary(conn)?,
@@ -151,6 +153,7 @@ pub fn marks(conn: &Connection) -> Result<Marks, Error> {
     })
 }
 
+pub mod collections;
 pub mod versions;
 
 #[cfg(test)]

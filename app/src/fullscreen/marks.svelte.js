@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { gameKey } from "./fshome.js";
+import { filterWords } from "../lists.js";
 
 // Favourites, play time and what is hidden, for the lists of both modes
 // (Favourites, Recently played, Most played, Never played, Hidden): loaded
 // when the app and the fullscreen mode open and again after a game ends.
-export const marks = $state({ favourites: new Set(), played: new Map(), hidden: new Set(), hiddenPlatforms: new Set(), status: new Map() });
+export const marks = $state({ favourites: new Set(), played: new Map(), hidden: new Set(), hiddenPlatforms: new Set(), status: new Map(), collections: new Map() });
 
 export async function loadMarks() {
   const m = await invoke("marks").catch(() => null);
@@ -13,6 +14,7 @@ export async function loadMarks() {
   marks.played = new Map(m.played.map((p) => [gameKey(p), p]));
   marks.hidden = new Set((m.hidden ?? []).map(([system, title]) => gameKey({ system, title })));
   marks.hiddenPlatforms = new Set(m.hidden_platforms ?? []);
+  marks.collections = new Map((m.collections ?? []).map((c) => [c.name, { search: c.search, words: filterWords(c.search ?? ""), games: new Set(c.games.map(([system, title]) => gameKey({ system, title }))) }]));
   marks.status = new Map((m.status ?? []).map(([system, title, status]) => [gameKey({ system, title }), status]));
 }
 
@@ -61,3 +63,11 @@ export async function setStatus(r, status) {
   marks.status = next;
   await invoke("set_status", { system: r.system, title: r.title, status }).catch(() => loadMarks());
 }
+
+// Collections (lists.js): made, saved from a filter, taken away, and a
+// game put in or taken out. Each is kept, then the marks are read again.
+const kept = (cmd, args) => invoke(cmd, args).then(loadMarks);
+export const createCollection = (name, search = null) => kept("set_collection", { name, search });
+export const deleteCollection = (name) => kept("set_collection", { name, delete: true });
+export const inCollectionNow = (name, r) => !!r && !!marks.collections.get(name)?.games.has(gameKey(r));
+export const setInCollection = (name, r, on) => (r?.system ? kept("set_in_collection", { name, system: r.system, title: r.title, on }) : null);
