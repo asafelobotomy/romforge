@@ -2,7 +2,7 @@
   import DiscExtras from "./DiscExtras.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { ask, open as pickFiles } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFiles } from "./dialogs.js";
 
   // Advanced, on the DATs screen: DAT files from disk, the DATs of one
   // platform, and which of No-Intro's you lack or have an old copy of

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use gilrs::{Axis, EventType, Gilrs};
 
-use super::{Directions, PadEvent, PadId, action_of, parse_ignore, usable};
+use super::{Directions, PadEvent, PadId, STEAM_PAD, Scroll, Twins, action_of, parse_ignore, usable};
 use crate::Error;
 use crate::hotkeys::PadButton;
 
@@ -34,6 +34,9 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
                 .filter_map(|v| std::env::var(v).ok())
                 .flat_map(|v| parse_ignore(&v))
                 .collect();
+            let from_steam = crate::host::steam_app_id().is_some();
+            let mut twins = Twins::default();
+            let mut scroll = Scroll::default();
             let mut dirs = Directions::default();
             // Each pad's right stick (by its id).
             let mut right: std::collections::HashMap<usize, (f32, f32)> = Default::default();
@@ -49,12 +52,26 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
                         .collect();
                     let id: usize = ev.id.into();
                     let name = g.gamepad(ev.id).name().to_owned();
-                    let listened = usable(&pads, &ignore).contains(&id);
+                    let listened = usable(&pads, &ignore, from_steam).contains(&id);
                     let now = Instant::now();
+                    let steam = pads
+                        .iter()
+                        .any(|p| p.id == id && p.vendor.zip(p.product) == Some(STEAM_PAD));
+                    // A stick near its middle is noise, not the pad in use.
+                    let speaks = match ev.event {
+                        EventType::ButtonPressed(..) => true,
+                        EventType::AxisChanged(_, v, _) => v.abs() > 0.25,
+                        _ => false,
+                    };
+                    let listened = listened && (!speaks || twins.hear(steam, now));
                     match ev.event {
                         EventType::Connected if listened => on(PadEvent::Connected { name }),
                         EventType::Disconnected => {
                             right.remove(&id);
+                            // Pulled out mid-scroll: the page stops.
+                            if let Some(e) = scroll.stick(0.0, 0.0) {
+                                on(e);
+                            }
                             on(PadEvent::Disconnected { name, pad: id })
                         }
                         _ if !listened => {}
@@ -106,6 +123,9 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
                                 x: right.0,
                                 y: right.1,
                             });
+                            if let Some(e) = scroll.stick(right.0, right.1) {
+                                on(e);
+                            }
                         }
                         _ => {}
                     }

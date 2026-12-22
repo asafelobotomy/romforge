@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
   import { run } from "./jobs.svelte.js";
 
   // "Your saves" on an emulator's tab (milestone 27): saves it made in the

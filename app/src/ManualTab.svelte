@@ -2,7 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { edit, run } from "./jobs.svelte.js";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { ask, open as pick } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pick } from "./dialogs.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { artSrc, size } from "./lib.js";
   import { displayTitle } from "./labels.js";

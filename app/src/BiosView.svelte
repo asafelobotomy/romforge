@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
   import BiosImport from "./BiosImport.svelte";
   import BiosDialog from "./BiosDialog.svelte";
   import { planPlaces, summary } from "./biosCards.js";

@@ -76,7 +76,7 @@
 
 <section class="guide">
   <div class="bar">
-    <button onclick={back}>← {trail.length ? "Back" : closeLabel}</button>
+    <button onclick={back} data-pad-back>← {trail.length ? "Back" : closeLabel}</button>
     <strong class="name">{pageTitle(shown?.page ?? guide.page)}</strong>
     {#if shown}
       <button onclick={save} disabled={saving || loading} title="Keep the guide and its pictures to read without the internet">{saving ? "Saving…" : shown.saved ? "Saved offline ✓" : "Save offline"}</button>

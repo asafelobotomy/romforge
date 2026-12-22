@@ -1,7 +1,7 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { ask, open as pick } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pick } from "./dialogs.js";
   import GuideFinder from "./GuideFinder.svelte";
   import GuideText from "./GuideText.svelte";
   import { EXTENSIONS, decode, isGuide } from "./guides.js";

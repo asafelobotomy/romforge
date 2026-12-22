@@ -108,13 +108,13 @@
   let opening = 0;
   let loaded = null;
   $effect(() => () => {
-    loaded?.destroy();
+    loaded?.loadingTask.destroy();
     loaded = null;
   });
   async function open(url) {
     const mine = ++opening;
     doc = null;
-    loaded?.destroy();
+    loaded?.loadingTask.destroy();
     loaded = null;
     problem = "";
     search = null;
@@ -124,7 +124,7 @@
       const data = await res.arrayBuffer();
       if (data.byteLength < 5) throw new Error("empty file");
       const d = await pdfjs.getDocument({ data }).promise;
-      if (mine !== opening) return void d.destroy();
+      if (mine !== opening) return void d.loadingTask.destroy();
       loaded = d;
       pages = d.numPages;
       page = Math.min(Math.max(1, start), pages);
@@ -240,6 +240,15 @@
     e.preventDefault();
   }
 
+  // A game pad on the page: the shoulders turn it, A marks a part of it.
+  let views = $state([]);
+  function onpad(e) {
+    const act = { page_up: prev, page_down: next, first: () => go(1), last: () => go(pages), accept: () => rowId && views[0]?.startBox() }[e.detail];
+    if (e.target !== viewEl || !act) return;
+    e.preventDefault();
+    act();
+  }
+
   // Each page's share of the room, a few pixels short so fitting the width
   // never adds a sideways scrollbar.
   const roomW = $derived((width - 6 - 12 * (shown.length - 1)) / shown.length);
@@ -297,11 +306,11 @@
   {:else}
     <div class="body">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label={what === "manual" ? "Manual" : "Guide"} onkeydown={keys}>
+      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label={what === "manual" ? "Manual" : "Guide"} data-pad-kind="page" {onpad} onkeydown={keys}>
         <div class="sheets" bind:this={sheetsEl} class:fitpage={fit === "page"}>
           {#if doc && width}
-            {#each shown as n (n)}
-              <PageView {doc} {n} {roomW} roomH={height} {fit} {zoom} {mode} {color} {query} {rowId} {ocrLang} onscan={(k, s) => (scans[k] = s)} onerror={fail} marks={marks.filter((m) => m.page === n)} onmark={addMark} onopen={openMark} />
+            {#each shown as n, i (n)}
+              <PageView bind:this={views[i]} {doc} {n} {roomW} roomH={height} {fit} {zoom} {mode} {color} {query} {rowId} {ocrLang} onscan={(k, s) => (scans[k] = s)} onerror={fail} marks={marks.filter((m) => m.page === n)} onmark={addMark} onopen={openMark} />
             {/each}
           {/if}
         </div>

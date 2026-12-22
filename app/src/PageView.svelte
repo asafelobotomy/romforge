@@ -1,5 +1,7 @@
 <script>
   import { TextLayer } from "pdfjs-dist";
+  import PadBox from "./pad/PadBox.svelte";
+  import { holds } from "./pad/box.js";
   import { asTextContent, pageWords, smooth } from "./ocr.js";
 
   // One page of a manual (milestone 26): the page drawn by pdf.js, its
@@ -149,6 +151,21 @@
     open({ kind: "area", text: "", rects: [[x / size.w, y / size.h, w / size.w, h / size.h]], x: x + w, y: y + h });
   }
 
+  // A game pad marks with a box instead of a drag: in "area" mode the box
+  // itself, in "select" mode the text in it.
+  let padBox = $state(false);
+  export const startBox = () => (padBox = !pending);
+  function boxDone(box) {
+    padBox = false;
+    if (!box) return;
+    const at = { x: (box[0] + box[2]) * size.w, y: (box[1] + box[3]) * size.h };
+    if (mode === "area") return open({ kind: "area", text: "", rects: [box], ...at });
+    const page = frame.getBoundingClientRect();
+    const words = [...textBox.querySelectorAll("span")].filter((s) => s.textContent.trim() && !s.querySelector("span")).map((s) => ({ text: s.textContent, rect: frac(s.getBoundingClientRect(), page) })).filter((s) => holds(box, s.rect));
+    if (!words.length) return onerror?.("No text in the box: move it over some, or switch to Area to mark a picture.");
+    open({ kind: "highlight", text: words.map((s) => s.text).join(" "), rects: words.map((s) => s.rect), ...at });
+  }
+
   function save() {
     onmark?.({ page: n, kind: pending.kind, text: pending.text, rects: pending.rects, color: pick, note });
     pending = null;
@@ -212,6 +229,7 @@
     {@const [x, y] = m.rects[0]}
     <button class="pin {m.color}" style:left={pct(x)} style:top={pct(y)} title={m.note || (m.kind === "area" ? "Area note" : m.text)} onclick={() => onopen?.(m)}>{m.note ? "✎" : "•"}</button>
   {/each}
+  {#if padBox}<PadBox done={boxDone} />{/if}
   {#if drag}
     <div class="drag" style:left="{Math.min(drag.x0, drag.x1)}px" style:top="{Math.min(drag.y0, drag.y1)}px" style:width="{Math.abs(drag.x1 - drag.x0)}px" style:height="{Math.abs(drag.y1 - drag.y0)}px"></div>
   {/if}
@@ -220,7 +238,7 @@
       <div class="dots">
         {#each COLORS as c}<button class="dot {c}" class:on={pick === c} aria-label={c} aria-pressed={pick === c} title={c[0].toUpperCase() + c.slice(1)} onclick={() => (pick = c)}></button>{/each}
       </div>
-      <textarea use:focus bind:value={note} rows="2" aria-label="Note" placeholder={pending.kind === "area" ? "Your note on this part of the page" : "A note (optional)"}></textarea>
+      <textarea data-pad-first use:focus bind:value={note} rows="2" aria-label="Note" placeholder={pending.kind === "area" ? "Your note on this part of the page" : "A note (optional)"}></textarea>
       <div class="acts">
         <button onclick={cancel}>Cancel</button>
         <button class="primary" onclick={save} disabled={pending.kind === "area" && !note.trim()}>{pending.kind === "area" ? "Save note" : "Highlight"}</button>

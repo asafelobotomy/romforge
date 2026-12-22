@@ -17,11 +17,16 @@ fn steam_s_virtual_pad_wins_and_ignored_pads_go() {
         vendor: Some(0x28de),
         product: Some(0x11ff),
     };
-    assert_eq!(usable(&[xbox, ds], &[]), [0, 1]);
+    assert_eq!(usable(&[xbox, ds], &[], true), [0, 1]);
     assert_eq!(
-        usable(&[xbox, ds, steam], &[]),
+        usable(&[xbox, ds, steam], &[], true),
         [2],
         "each physical pad would come twice"
+    );
+    assert_eq!(
+        usable(&[xbox, ds, steam], &[], false),
+        [0, 1, 2],
+        "Steam only running beside romforge: its pad may never speak"
     );
     let ignore = parse_ignore("0x045e/0x028e, 0X054C/0X0CE6,bogus");
     assert_eq!(ignore, [(0x045e, 0x028e), (0x054c, 0x0ce6)]);
@@ -36,7 +41,8 @@ fn steam_s_virtual_pad_wins_and_ignored_pads_go() {
                     product: None
                 }
             ],
-            &ignore
+            &ignore,
+            true
         ),
         [3]
     );
@@ -82,4 +88,29 @@ fn a_held_direction_repeats_and_a_stick_has_slack() {
         None,
         "flipped at once: still Up until it passes the middle"
     );
+}
+
+#[test]
+fn of_steam_s_pad_and_the_one_behind_it_the_first_to_speak_counts() {
+    let t0 = Instant::now();
+    let ms = |n| t0 + Duration::from_millis(n);
+    let mut t = Twins::default();
+    assert!(t.hear(false, t0));
+    assert!(!t.hear(true, ms(2)), "the same press again");
+    assert!(t.hear(false, ms(400)));
+    assert!(!t.hear(true, ms(402)));
+    assert!(
+        t.hear(true, ms(950)),
+        "the other has been quiet: it is in use now"
+    );
+    assert!(!t.hear(false, ms(960)));
+}
+
+#[test]
+fn the_scroll_stick_speaks_only_when_it_moves() {
+    let mut s = Scroll::default();
+    assert_eq!(s.stick(0.1, -0.2), None, "a worn stick at rest");
+    assert_eq!(s.stick(0.0, -0.5), Some(PadEvent::Scroll { x: 0.0, y: -0.5 }));
+    assert_eq!(s.stick(0.0, -0.51), None);
+    assert_eq!(s.stick(0.0, 0.0), Some(PadEvent::Scroll { x: 0.0, y: 0.0 }));
 }
