@@ -5,7 +5,7 @@ import { filterWords } from "../lists.js";
 // Favourites, play time and what is hidden, for the lists of both modes
 // (Favourites, Recently played, Most played, Never played, Hidden): loaded
 // when the app and the fullscreen mode open and again after a game ends.
-export const marks = $state({ favourites: new Set(), played: new Map(), hidden: new Set(), hiddenPlatforms: new Set(), status: new Map(), collections: new Map() });
+export const marks = $state({ favourites: new Set(), played: new Map(), hidden: new Set(), hiddenPlatforms: new Set(), status: new Map(), collections: new Map(), steam: new Set() });
 
 export async function loadMarks() {
   const m = await invoke("marks").catch(() => null);
@@ -14,6 +14,7 @@ export async function loadMarks() {
   marks.played = new Map(m.played.map((p) => [gameKey(p), p]));
   marks.hidden = new Set((m.hidden ?? []).map(([system, title]) => gameKey({ system, title })));
   marks.hiddenPlatforms = new Set(m.hidden_platforms ?? []);
+  marks.steam = new Set((m.steam ?? []).map(([system, title]) => gameKey({ system, title })));
   marks.collections = new Map((m.collections ?? []).map((c) => [c.name, { search: c.search, words: filterWords(c.search ?? ""), games: new Set(c.games.map(([system, title]) => gameKey({ system, title }))) }]));
   marks.status = new Map((m.status ?? []).map(([system, title, status]) => [gameKey({ system, title }), status]));
 }
@@ -51,6 +52,10 @@ export async function setPlatformHidden(system, on) {
   marks.hiddenPlatforms = next;
   await invoke("set_platform_hidden", { system, on }).catch(() => loadMarks());
 }
+
+// A Steam entry of the game's own (Settings → Steam writes Steam's list).
+export const inSteam = (r) => !!r && marks.steam.has(gameKey(r));
+export const setInSteam = (r, on) => invoke("set_in_steam", { system: r.system, title: r.title, on }).then(loadMarks);
 
 export const statusOf = (r) => (r ? (marks.status.get(gameKey(r)) ?? null) : null);
 

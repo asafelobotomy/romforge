@@ -33,3 +33,17 @@ export async function playChoice(row, call, rows, pick) {
   return null;
 }
 
+
+// Started by a game's own Steam entry (`--play=`; `game`: [system key,
+// title]): that game starts at once, and romforge goes when it ends
+// (`quit`: not when romforge was already open).
+export async function steamPlay(game, quit, call, lib, playRow) {
+  if (!game) return;
+  const id = await call("row_to_play", { system: game[0], title: game[1] });
+  // The library may still be loading at the start.
+  for (let i = 0; id && i < 100 && !lib.rows.some((r) => r.id === id); i++) await new Promise((r) => setTimeout(r, 100));
+  const row = lib.rows.find((r) => r.id === id);
+  if (!row) return;
+  await playRow(row, { boxart: row.pictures?.boxart, box3d: row.pictures?.box3d });
+  if (quit) await call("quit_when_game_ends", undefined, true);
+}

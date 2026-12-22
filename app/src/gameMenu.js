@@ -3,7 +3,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { copyText } from "./copyText.js";
 import { displayTitle } from "./labels.js";
 import { canStart } from "./unpack.js";
-import { inCollectionNow, isFavourite, isHidden, marks, setHidden, setInCollection, setPlatformHidden, setStatus, statusOf, toggleFavourite } from "./fullscreen/marks.svelte.js";
+import { inCollectionNow, inSteam, isFavourite, isHidden, marks, setHidden, setInCollection, setInSteam, setPlatformHidden, setStatus, statusOf, toggleFavourite } from "./fullscreen/marks.svelte.js";
 import { STATUSES } from "./lists.js";
 
 // The menu of a game's row (a right click, the Menu key, a pad's Select):
@@ -25,6 +25,7 @@ export function gameMenu(r, d) {
     const now = statusOf(game);
     for (const [s, label] of STATUSES) items.push({ label: now === s ? `No longer ${label.toLowerCase()}` : `Mark as ${label.toLowerCase()}`, run: () => setStatus(game, now === s ? null : s) });
     for (const [name, c] of marks.collections) if (!c.search) items.push({ label: inCollectionNow(name, game) ? `Take out of ${name}` : `Add to ${name}`, run: () => setInCollection(name, game, !inCollectionNow(name, game)).catch((e) => d.fail(String(e))) });
+    items.push({ label: inSteam(game) ? "Take out of Steam" : "Add to Steam", run: () => setInSteam(game, !inSteam(game)).then(() => d.say(inSteam(game) ? `${displayTitle(game)} gets a Steam entry of its own: Settings → Steam puts it in Steam's list` : "Settings → Steam takes it out of Steam's list"), (e) => d.fail(String(e))) });
     if (platform) items.push({ label: `Show ${game.system_name ?? game.system} again`, run: () => setPlatformHidden(game.system, false) });
     else items.push({ label: isHidden(game) ? "Show in the lists again" : "Hide from the lists", run: () => (setHidden(game, !isHidden(game)), d.say(isHidden(game) ? `${displayTitle(game)} is hidden: the Hidden list has it` : "")) });
   }

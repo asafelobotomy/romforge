@@ -4,6 +4,7 @@ mod args;
 mod cmd;
 mod more;
 mod print;
+mod steam_games;
 mod subcommands;
 
 use anyhow::{Context, Result, bail};

@@ -23,6 +23,7 @@ pub use fill::Fill;
 pub use formats::Format;
 pub(crate) use formats::{merge, read};
 mod azahar;
+mod file_only;
 pub(crate) mod files;
 pub(crate) mod fill;
 mod fill_json;
@@ -65,6 +66,9 @@ pub struct Prepare {
     pub control: Option<super::controls::Channel>,
     /// Files of romforge's own, written whole (lsfg-vk's config).
     pub whole: Vec<(PathBuf, String)>,
+    /// Frames around the picture, drawn where they aren't yet
+    /// (`launch::bezel`): the file, the screen and the picture's shape.
+    pub frames: Vec<super::bezel::Frame>,
     /// (theirs, ours): the user's own settings file, copied to start
     /// romforge's from when it has none yet ([`existing::seed`]).
     pub seeds: Vec<(PathBuf, PathBuf)>,
@@ -133,7 +137,27 @@ pub(super) fn owned(
                 .filter(|(core, _)| system.cores.contains(core))
                 .map(|(_, d)| (bios.join(d), saves.join(d)))
                 .collect();
+            // Frames around the picture: on when Emulator Settings says so.
+            let framed = options.config.iter().any(|w| {
+                w.keys
+                    .iter()
+                    .any(|(k, v)| k == super::bezel::ENABLE && v == "true")
+            });
+            let mut system_keys = pairs(&per_system);
+            let (mut whole, mut frames) = (Vec::new(), Vec::new());
+            let system_remove =
+                match super::bezel::retroarch(&dir, system.key, framed, super::bezel::screen()) {
+                    Ok(b) => {
+                        system_keys.extend(b.keys);
+                        whole.push(b.overlay);
+                        frames.push(b.frame);
+                        b.remove
+                    }
+                    Err(remove) => remove,
+                };
             let prepare = Prepare {
+                whole,
+                frames,
                 links,
                 dirs: vec![bios, saves, states, shots],
                 writes: vec![
@@ -146,8 +170,8 @@ pub(super) fn owned(
                     ConfigWrite {
                         path: dir.join("systems").join(format!("{}.cfg", system.key)),
                         format: Format::RetroArch,
-                        keys: pairs(&per_system),
-                        remove: Vec::new(),
+                        keys: system_keys,
+                        remove: system_remove,
                     },
                 ],
                 control,
@@ -165,7 +189,7 @@ pub(super) fn owned(
                 .or_else(|| {
                     (name == "ryujinx").then(|| switch::ryujinx(&dir, &bios, &home.saves().join(system.key)))
                 })
-                .or_else(|| file_only(e, &dir, user))
+                .or_else(|| file_only::file_only(e, &dir, user))
                 .map(|mut p| {
                     let keys = options.hotkeys && super::controls::keys_here(name);
                     super::controls::bind(name, options.hotkeys, keys, &mut p.writes);
@@ -178,39 +202,6 @@ pub(super) fn owned(
                 })
         }
     }
-}
-
-/// The emulators romforge only points at its own settings file (the
-/// table's `config` flags): DOSBox Staging, DOSBox-X, ScummVM and MAME,
-/// that copy started from the user's own.
-fn file_only(e: &KnownEmulator, dir: &Path, user: Option<&existing::UserDirs>) -> Option<Prepare> {
-    let (file, format) = match e.settings_name() {
-        "dosbox-staging" => (files::STAGING, Format::Ini),
-        "dosbox-x" => (files::DOSBOX_X, Format::Ini),
-        "scummvm" => (files::SCUMMVM, Format::Ini),
-        "mame" => (files::MAME, Format::Spaced),
-        _ => return None,
-    };
-    // ScummVM goes back to its own launcher when a game ends only if told
-    // to; a config seeded from yours might.
-    let keys = match e.settings_name() {
-        "scummvm" => vec![(
-            "[scummvm]gui_return_to_launcher_at_exit".to_owned(),
-            "false".to_owned(),
-        )],
-        _ => Vec::new(),
-    };
-    Some(Prepare {
-        dirs: vec![dir.to_path_buf()],
-        writes: vec![ConfigWrite {
-            path: dir.join(file),
-            format,
-            keys,
-            remove: Vec::new(),
-        }],
-        seeds: existing::seed(e, dir, user).into_iter().collect(),
-        ..Prepare::default()
-    })
 }
 
 /// `p` with the RetroAchievements sign-in (`options.cheevos`) for an
@@ -295,6 +286,7 @@ pub fn prepare(p: &Prepare) -> Result<(), Error> {
         }
     }
     fill::write_whole(&p.whole)?;
+    super::bezel::write(&p.frames)?;
     for f in &p.fill {
         fill::apply(f)?;
     }
