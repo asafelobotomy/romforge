@@ -77,7 +77,7 @@
   // By the platform's key, not the list's object: a favourite toggled
   // makes `platforms` anew without changing which one is shown.
   let pKey = $derived(platforms[pIndex]?.system ?? "*");
-  let games = $derived(gamesFor(pKey, all, listed, sort));
+  let games = $derived(gamesFor(pKey, all, listed, sort, fs.filters));
   $effect(() => void (pKey !== "*fav" && unmarked.size && (unmarked = new Set())));
   function favourite(g) {
     if (pKey === "*fav" && isFavourite(g)) unmarked = new Set(unmarked).add(gameKey(g));
@@ -172,6 +172,7 @@
     leave,
     quit: () => void invoke("quit"),
     sort: (s) => void (sort = s),
+    all: () => all,
     art: (a) => void (art = a),
     desktop: (g) => void desktop(g.id),
     play: (g) => void choose(g),

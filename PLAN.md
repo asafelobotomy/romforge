@@ -4202,10 +4202,13 @@ more sorts in the fullscreen mode (Platform, Most played, Last played);
 a game marked as playing, finished or dropped, with a list for each;
 words left out of the filter ("soccer -fifa").
 
-Still to build: collections of your own, and a search saved as one;
-filters in the fullscreen mode (genre, players, region); a game's
-facts edited by hand, and choosing which ones Enrich replaces; a search
-inside Settings; shaders and bezels per platform; a copy of the saves in a
+*(Built 2026-12-22.)* Collections of your own, and a search saved as
+one; filters in the fullscreen mode (genre, players, region; a game's
+genre and players now ride on its row); Find a setting in Settings (it
+reads the tabs themselves, so nothing lists the settings twice).
+
+Still to build: a game's
+facts edited by hand, and choosing which ones Enrich replaces; shaders and bezels per platform; a copy of the saves in a
 second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);
 chosen games as their own Steam entries; saving on quit and loading on
 start, per game; the console's language set once for every emulator; the

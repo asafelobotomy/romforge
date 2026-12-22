@@ -8,6 +8,8 @@ export const fs = $state({
   pad: null,
   // Whether a pad was seen (the help bar shows its buttons, else keys).
   padSeen: false,
+  // Start → Filters… (fsfilter.js): kept while romforge runs.
+  filters: { genre: null, players: null, region: null },
 });
 
 async function windowFullscreen(on) {

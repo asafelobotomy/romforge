@@ -46,6 +46,42 @@ function playOf(group, marks) {
   return last ? { seconds, last } : null;
 }
 
+// What the filter asks for: the text a title must hold, and the words
+// it must not ("soccer -fifa": soccer games but FIFA's; a lone "-" or a
+// hyphen inside a word is plain text).
+export function filterWords(filter) {
+  const lacks = [];
+  const has = filter
+    .toLowerCase()
+    .replace(/(^|\s)-(\S+)/g, (_, space, word) => (lacks.push(word), space))
+    .replace(/\s+/g, " ")
+    .trim();
+  return { has, lacks };
+}
+
+// A row's titles as the filter reads them, worked out once per row (kept
+// while the row is), not on each letter typed.
+const filterText = new WeakMap();
+export function lowered(r) {
+  let t = filterText.get(r);
+  if (t === undefined) {
+    t = `${r.title.toLowerCase()}\n${(r.name?.title || "").toLowerCase()}`;
+    filterText.set(r, t);
+  }
+  return t;
+}
+
+// The collection a list names ("c:<name>"), if it is one. `marks.collections`:
+// Map name → { search, words (its filter, read), games: Set of keys }.
+export const collectionOf = (list, marks) => (list?.startsWith?.("c:") ? (marks.collections?.get(list.slice(2)) ?? null) : null);
+
+// Whether a collection holds game `r` (`group`: its rows): one of its
+// games, or for a saved search a title its filter finds.
+export function inCollection(c, r, group) {
+  if (!c.search) return c.games.has(gameKey(r));
+  return group.some((m) => (!c.words.has || lowered(m).includes(c.words.has)) && !c.words.lacks.some((w) => lowered(m).includes(w)));
+}
+
 // Whether list `list` holds game `r` (`group`: its rows). A hidden game
 // is in Hidden and nowhere else.
 export function inList(list, r, group, marks) {
@@ -53,6 +89,8 @@ export function inList(list, r, group, marks) {
   if (list === "fav") return marks.favourites.has(gameKey(r));
   if (list === "recent" || list === "most") return !!playOf(group, marks);
   if (list === "never") return !playOf(group, marks);
+  const c = collectionOf(list, marks);
+  if (c) return inCollection(c, r, group);
   if (STATUSES.some(([s]) => s === list)) return marks.status?.get(gameKey(r)) === list;
   return list === "all";
 }

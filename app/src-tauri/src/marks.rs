@@ -34,6 +34,34 @@ pub async fn set_status(
     edit(&db, move |lib| lib.set_status(&system, &title, status.as_deref())).await
 }
 
+/// Make a collection (with `search`, a filter saved as one), or with
+/// `delete` take one away.
+#[tauri::command]
+pub async fn set_collection(
+    db: tauri::State<'_, Db>,
+    name: String,
+    search: Option<String>,
+    delete: Option<bool>,
+) -> Res<()> {
+    edit(&db, move |lib| match delete {
+        Some(true) => lib.delete_collection(&name),
+        _ => lib.create_collection(&name, search.as_deref()),
+    })
+    .await
+}
+
+/// Put a game in a collection, or take it out.
+#[tauri::command]
+pub async fn set_in_collection(
+    db: tauri::State<'_, Db>,
+    name: String,
+    system: String,
+    title: String,
+    on: bool,
+) -> Res<()> {
+    edit(&db, move |lib| lib.set_in_collection(&name, &system, &title, on)).await
+}
+
 /// Hide a whole platform from the lists, or show it again.
 #[tauri::command]
 pub async fn set_platform_hidden(db: tauri::State<'_, Db>, system: String, on: bool) -> Res<()> {

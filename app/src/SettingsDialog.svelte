@@ -1,5 +1,6 @@
 <script>
   import Changed from "./Changed.svelte";
+  import SettingsTabs from "./SettingsTabs.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import BiosSetting from "./BiosSetting.svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -141,11 +142,7 @@
     <div class="dialog tall" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
 
-      <div class="tabs" role="tablist">
-        {#each TABS as [k, label]}
-          <button role="tab" aria-selected={stab === k} class:active={stab === k} onclick={() => (stab = k)}>{label}</button>
-        {/each}
-      </div>
+      <SettingsTabs tabs={TABS} bind:stab />
 
       <div class="body">
       {#if stab === "folders"}

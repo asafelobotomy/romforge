@@ -188,6 +188,8 @@ pub(super) fn rows_of(conn: &Connection) -> Result<Vec<GameRow>, Error> {
             category: None,
             edition: None,
             year: None,
+            genre: None,
+            players: None,
             pictures: BTreeMap::new(),
             box_aspect: 72,
             box_size: [0; 3],

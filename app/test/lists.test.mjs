@@ -97,3 +97,25 @@ test("status lists, minus words and titles filed without their article", async (
   assert.deepEqual(gamesFor("*", the, none, "recent").map((r) => r.id), ["z", "b", "t"]);
   assert.equal(nextSort("recent"), "title");
 });
+
+test("the fullscreen mode's filters: genre, players, region", async () => {
+  const { active, choices, genresOf, passes, playersOf } = await import("../src/fullscreen/fsfilter.js");
+  const { gamesFor } = await import("../src/fullscreen/fshome.js");
+  const g = (id, genre, players, regions) => ({ ...row(id, id), genre, players, name: { region_codes: regions } });
+  const games = [g("a", "Action, Platform", "1", ["US"]), g("b", "Role-playing", "1-4", ["JP", "US"]), g("c", "Action/Shooter", "2", ["EU"]), g("d", null, null, [])];
+  assert.deepEqual(genresOf(games[2]), ["Action", "Shooter"]);
+  assert.deepEqual([playersOf(games[0]), playersOf(games[1]), playersOf(games[3])], [1, 4, null]);
+  const ids = (f) => games.filter((r) => passes(f, r)).map((r) => r.id);
+  assert.deepEqual(ids({ genre: "action" }), ["a", "c"]);
+  assert.deepEqual(ids({ players: 1 }), ["a"]);
+  assert.deepEqual(ids({ players: 2 }), ["b", "c"]);
+  assert.deepEqual(ids({ players: 3 }), ["b"]);
+  assert.deepEqual(ids({ region: "US" }), ["a", "b"]);
+  assert.deepEqual(ids({ genre: "Action", region: "EU", players: 2 }), ["c"]);
+  assert.deepEqual(ids(null), ["a", "b", "c", "d"]);
+  assert.deepEqual(choices("genre", games)[0], ["Action", "Action", 2]);
+  assert.deepEqual(choices("players", games).map((c) => [c[0], c[2]]), [[1, 1], [2, 2], [3, 1], [4, 1]]);
+  assert.deepEqual(choices("region", games).map((c) => c[0]), ["US", "EU", "JP"]);
+  assert.equal(active({ genre: "x", players: null, region: "US" }), 2);
+  assert.deepEqual(gamesFor("*", games, marks(), "title", { region: "US" }).map((r) => r.id), ["a", "b"]);
+});

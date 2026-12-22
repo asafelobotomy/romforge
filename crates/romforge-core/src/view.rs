@@ -113,6 +113,12 @@ pub struct GameRow {
     /// Its release year (a translation, hack or patch: its game's), from
     /// the metadata Enrich gathered.
     pub year: Option<i32>,
+    /// Its genre and number of players, as Enrich gathered them (a
+    /// version's: its game's), for the fullscreen mode's filters.
+    #[serde(default)]
+    pub genre: Option<String>,
+    #[serde(default)]
+    pub players: Option<String>,
     /// Pictures to show it by in the list's picture views: art kind
     /// (`boxart`, `box3d`, `hero`, `logo`) -> file. A translation, hack,
     /// patch or missing original borrows its game's.
