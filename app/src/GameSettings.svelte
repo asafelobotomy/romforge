@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { edit } from "./jobs.svelte.js";
+  import { connectedPads, padOptions } from "./padchoice.js";
 
   // "Settings for this game": the settings RetroArch (a game override) and
   // DuckStation (its game settings file) can have for one game, each "the
@@ -25,6 +26,7 @@
     const got = await invoke("game_settings", game).catch(() => null);
     if (seq !== asked) return;
     view = got;
+    connectedPads().then((p) => (pads = p));
     draft = { ...(got?.values ?? {}) };
     shownFor = game;
   }
@@ -35,7 +37,9 @@
     untrack(load);
   });
 
-  const options = (s) => (s.kind === "bool" ? [["true", "On"], ["false", "Off"]] : s.choices);
+  let pads = $state([]);
+  const options = (s) =>
+    s.kind === "bool" ? [["true", "On"], ["false", "Off"]] : s.kind === "pad" ? padOptions(pads, draft[s.key]) : s.choices;
   const names = { retroarch: "RetroArch", duckstation: "DuckStation" };
 
   async function save() {

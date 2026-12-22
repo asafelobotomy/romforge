@@ -31,6 +31,7 @@ export const flagged = new Set(["missing", "patch", "unknown", "candidate", "wro
 
 export const artLabel = {
   boxart: "Box art",
+  shot: "Your screenshot",
   box3d: "3D box",
   title: "Title screen",
   snap: "In-game",

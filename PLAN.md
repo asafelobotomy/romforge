@@ -4233,14 +4233,25 @@ one; filters in the fullscreen mode (genre, players, region; a game's
 genre and players now ride on its row); Find a setting in Settings (it
 reads the tabs themselves, so nothing lists the settings twice).
 
-Still to build: a game's
-facts edited by hand, and choosing which ones Enrich replaces; bezels per platform (the filters
-are built, below); a copy of the saves in a
-second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);
-chosen games as their own Steam entries; saving on quit and loading on
-start, per game; the console's language set once for every emulator; the
-screenshots you took on the game's page; choosing which controller is
-player 1.
+*(Built 2026-12-22.)* A game's facts edited by hand: one set by hand is
+the user's, and Enrich never replaces it (that is the choice of what
+Enrich replaces: per fact, by setting it; no separate list of locked
+fields). The screenshots you took, on the game's Details (RetroArch's
+only: no other emulator is pointed at `Screenshots/` yet; not on the
+fullscreen mode's game page).
+
+*(Built 2026-12-22.)* The console's language set once for every
+emulator that keeps it in its config (not the Switch emulators yet: their
+key wasn't read from source). Resume where you left off reaches Flycast
+and mGBA beside RetroArch (per game in RetroArch, as before; DuckStation
+and PCSX2 keep a resume state but only load it when asked, PPSSPP only
+loads). Player 1's controller: RetroArch's reserved device, so RetroArch
+only; the standalone emulators map controllers in files of their own.
+
+Still to build: a copy of the saves in a second folder (for Syncthing or
+a cloud drive; rule 7 rules out rclone); chosen games as their own Steam
+entries; bezels per platform (the filters are built, below; where
+bezels come from isn't settled).
 
 ## Later ideas (parked, do not build yet)
 

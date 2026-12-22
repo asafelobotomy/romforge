@@ -217,6 +217,11 @@ fn checked(def: &Setting, value: &str) -> Result<Option<String>, String> {
             Ok(Some(p.to_string_lossy().into_owned()))
         }
         Kind::Args => Ok(Some(value.split_whitespace().collect::<Vec<_>>().join(" "))),
+        Kind::Pad if crate::controller::is_pad(value) => Ok(Some(value.to_owned())),
+        Kind::Pad => Err(format!(
+            "{}: {value:?} is not a controller as `pads` lists them (054c:0ce6 Name)",
+            def.label
+        )),
     }
 }
 

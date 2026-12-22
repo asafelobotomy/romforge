@@ -35,6 +35,17 @@ impl Library {
         collections::put(&self.conn, name, system, title, on)
     }
 
+    /// Set one of a game's facts by hand, or clear it (`enrich/own.rs`).
+    pub fn set_fact(
+        &self,
+        system: &str,
+        title: &str,
+        field: &str,
+        value: Option<&str>,
+    ) -> Result<bool, Error> {
+        crate::enrich::set_fact(&self.conn, system, title, field, value)
+    }
+
     pub fn set_platform_hidden(&self, system: &str, on: bool) -> Result<(), Error> {
         crate::user_games::set_platform_hidden(&self.conn, system, on)
     }

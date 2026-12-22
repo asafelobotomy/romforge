@@ -62,6 +62,34 @@ pub async fn set_in_collection(
     edit(&db, move |lib| lib.set_in_collection(&name, &system, &title, on)).await
 }
 
+/// Set one of a game's facts by hand (none: clear it, for Enrich to fill).
+#[tauri::command]
+pub async fn set_fact(
+    db: tauri::State<'_, Db>,
+    system: String,
+    title: String,
+    field: String,
+    value: Option<String>,
+) -> Res<bool> {
+    edit(&db, move |lib| {
+        lib.set_fact(&system, &title, &field, value.as_deref())
+    })
+    .await
+}
+
+/// The screenshots you took of a game, newest first.
+#[tauri::command]
+pub async fn game_screenshots(db: tauri::State<'_, Db>, id: String) -> Res<Vec<String>> {
+    read(&db, move |lib| {
+        Ok(lib
+            .game_screenshots(&id)?
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect())
+    })
+    .await
+}
+
 /// Hide a whole platform from the lists, or show it again.
 #[tauri::command]
 pub async fn set_platform_hidden(db: tauri::State<'_, Db>, system: String, on: bool) -> Res<()> {
@@ -145,4 +173,10 @@ pub async fn set_platform_emulator(
         lib.set_platform_emulator(&system, name.as_deref())
     })
     .await
+}
+
+/// The controllers connected now, for "Player 1's controller".
+#[tauri::command]
+pub fn pads() -> Vec<romforge_core::controller::Pad> {
+    romforge_core::controller::connected()
 }

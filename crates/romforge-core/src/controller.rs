@@ -278,6 +278,9 @@ impl Directions {
     }
 }
 
+mod list;
+pub use list::{Pad, connected, is_pad};
+
 #[cfg(feature = "controller")]
 mod pad;
 #[cfg(feature = "controller")]

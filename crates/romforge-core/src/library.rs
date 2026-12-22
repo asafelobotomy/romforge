@@ -41,6 +41,7 @@ mod save_titles;
 mod saves;
 mod scan_report;
 mod scanning;
+mod screenshots;
 mod scummvm_io;
 mod searching;
 mod themes;
