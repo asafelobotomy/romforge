@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use romforge_core::Library;
+use romforge_core::browse::{Folder, Place};
 use romforge_core::home::Home;
 
 use crate::art::ArtRoots;
@@ -28,6 +29,36 @@ pub async fn home_info(db: tauri::State<'_, Db>) -> Res<HomeInfo> {
         })
     })
     .await
+}
+
+/// What `dir` holds, for the page's own file picker (`browse`), with the
+/// RomForge folder and the folders in Settings among its places.
+#[tauri::command]
+pub async fn list_folder(
+    db: tauri::State<'_, Db>,
+    dir: Option<PathBuf>,
+    files: bool,
+    extensions: Vec<String>,
+) -> Res<Folder> {
+    let places = read(&db, |lib| {
+        let set = lib.settings()?;
+        let named = [
+            ("RomForge", lib.home().map(|h| h.root().to_owned())),
+            ("Source", set.source_dir),
+            ("Library", set.library_dir),
+        ];
+        Ok(named
+            .into_iter()
+            .filter_map(|(name, path)| {
+                Some(Place {
+                    name: name.into(),
+                    path: path?,
+                })
+            })
+            .collect::<Vec<_>>())
+    })
+    .await?;
+    blocking(move || romforge_core::browse::list(dir.as_deref(), files, &extensions, places)).await
 }
 
 /// Create the RomForge folder in `parent`, move the current library into

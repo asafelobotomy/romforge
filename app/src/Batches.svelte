@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
 
   // Advanced: the earlier batches of Organize (`kind` "organize") or of
   // Rename & Cleanup, Convert and Import ("cleanup"), each with its own

@@ -1,6 +1,6 @@
 <script>
   import { untrack } from "svelte";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
   // The manual reader's side panel (milestone 26): the collection (every
   // highlight and note, by page: jump to one, edit its note or colour,
   // delete it) and search results, with a way to read (OCR) the scanned

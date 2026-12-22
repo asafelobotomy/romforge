@@ -29,6 +29,7 @@
     icons = {},
     iconStyle = "",
     autoIdentify = null,
+    padRow = null,
     searchAll = null,
   } = $props();
 
@@ -41,9 +42,16 @@
     const wait = setTimeout(() => (filter = t), 150);
     return () => clearTimeout(wait);
   });
+
+  // A game pad on a game's row (App's rowPad); the rest of the pane is
+  // padnav.js's.
+  function onRow(e, action) {
+    const id = e.target.dataset.padRow;
+    if (id !== undefined && padRow?.(action, id)) e.preventDefault();
+  }
 </script>
 
-<section class="list">
+<section class="list" onpad={(e) => onRow(e, e.detail)} onpadfocus={(e) => onRow(e, "focus")}>
   <div class="viewbar">
     <input class="search" placeholder="Filter by title" bind:value={typed} />
     <ViewSwitch bind:mode={listMode} label="View" />

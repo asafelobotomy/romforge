@@ -152,3 +152,11 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .search-dialog { width: min(64rem, calc(100vw - 2rem)); }
 .app .ctitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .badge.by_you, .app .badge.derivative, .app .badge.detected { color: var(--accent); }
+/* A game pad in use (padnav.js): a thick ring on what has the focus, and
+   room for the pad bar under the dialogs. */
+[data-pad] .app [data-pad-focus] { outline: 3px solid var(--warn); outline-offset: -2px; }
+[data-pad] .app :is(input[type="checkbox"], input[type="radio"], input[type="range"], .pic)[data-pad-focus] { outline-offset: 2px; }
+[data-pad] .app .scrim { bottom: 2.1rem; }
+[data-pad] .app .dialog { max-height: calc(100vh - 4.1rem); }
+[data-pad] .app :is(.tr, .cat) { scroll-margin-top: 28px; }
+[data-pad] .app .pic { scroll-margin: 14px; }

@@ -3,6 +3,7 @@
   import { thumbSrc } from "./lib.js";
   import { listLabel } from "./listLabel.js";
   import { flagged, markOf } from "./labels.js";
+  import { canStart } from "./unpack.js";
 
   // The library as pictures: box art, 3D boxes or banners (fanart with the
   // game's logo over it), nothing but the picture, in the same order and
@@ -106,7 +107,7 @@
   <div class="space" style="height: {lines.total}px">
     {#each visible as l (l.key)}
       {#if l.head}
-        <button class="head" style="top: {l.top}px; padding-left: {0.6 + l.head.depth * 1.1}rem" onclick={() => toggle(l.head.key)} aria-expanded={isOpen(l.head.key)}>
+        <button class="head" data-pad-kind="heading" style="top: {l.top}px; padding-left: {0.6 + l.head.depth * 1.1}rem" onclick={() => toggle(l.head.key)} aria-expanded={isOpen(l.head.key)}>
           {isOpen(l.head.key) ? "▾" : "▸"} {l.head.label} <span class="n">· {l.head.n}</span>
         </button>
       {:else}
@@ -117,6 +118,7 @@
             <div class="cell">
               <button
                 class="pic"
+                data-pad-row={scroll ? r.id : undefined} data-pad-kind={scroll ? "row" : undefined} data-pad-fold={r.main && r.versions > 1 && r.group ? "" : undefined} data-pad-play={canStart(r) ? "" : undefined}
                 class:sel={picked ? picked.has(r.id) : r.id === selected} class:focus={r.id === selected}
                 class:missing={r.status === "missing"}
                 style={mode === "banner" ? "" : `height: ${BOX}px; width: ${boxW(r)}px`}
@@ -131,7 +133,7 @@
                 {#if r.stores?.length}<span class="onpc"><StoreBadges stores={r.stores} size={12} /></span>{/if}
               </button>
               {#if r.main && r.versions > 1}
-                <button class="more" onclick={() => toggle(r.group)} aria-expanded={isOpen(r.group)} title="{r.versions - 1} more: other discs, regions, editions, translations, hacks and patches">
+                <button class="more" data-pad-skip={scroll ? "" : undefined} onclick={() => toggle(r.group)} aria-expanded={isOpen(r.group)} title="{r.versions - 1} more: other discs, regions, editions, translations, hacks and patches">
                   {isOpen(r.group) ? "▾" : "▸"} {r.versions - 1}
                 </button>
               {/if}

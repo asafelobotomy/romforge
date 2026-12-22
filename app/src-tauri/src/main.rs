@@ -252,6 +252,7 @@ fn main() {
             home::home_info,
             home::home_create,
             home::home_move,
+            home::list_folder,
             enrich::enrich,
             play::launch,
             manual::manual_info,
