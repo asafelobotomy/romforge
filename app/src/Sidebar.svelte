@@ -74,7 +74,9 @@
   .plat { display: flex; flex-direction: column; align-items: center; border: none; padding: 0.4rem 0.2rem; border-radius: var(--radius-control); gap: 0.15rem; }
   .plat:hover { background: var(--accent-bg); }
   .plat.active { background: var(--accent); color: var(--accent-text, white); }
-  .plat.small { font-size: 0.8rem; padding: 0.3rem; }
+  .plat.small { font-size: 0.8rem; padding: 0.3rem 0.1rem; }
+  /* One word each: small enough for "Achievements", never broken in two. */
+  .plat.small .pname { font-size: 0.68rem; overflow-wrap: normal; hyphens: manual; }
   .icon { width: 3rem; height: 2.4rem; border-radius: var(--radius-control); display: grid; place-items: center; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; color: white; background: #6b7078; }
   .picon { width: 3rem; height: 2.4rem; object-fit: contain; }
   /* Logos are often dark lettering on nothing: on a light tile. */

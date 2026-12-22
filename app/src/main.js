@@ -8,7 +8,9 @@ import "./app.css";
 import "./vendor/uq-tokens/uq-tokens.css";
 import "./vendor/uq-tokens/uq-scrollbar.css";
 import { followUq } from "./uq.svelte.js";
+import { keepFocusInDialogs } from "./modalfocus.js";
 
 followUq();
+keepFocusInDialogs();
 
 export default mount(App, { target: document.getElementById("app") });
