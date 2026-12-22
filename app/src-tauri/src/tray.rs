@@ -177,3 +177,21 @@ pub fn game_ended(app: &AppHandle) {
     let _ = app.remove_tray_by_id(TRAY);
     show_window(app);
 }
+
+/// Closing romforge while a game plays asks first, then stops the game (it
+/// saves) and keeps its play time; closing the main window quits romforge
+/// whole (the hidden hotkey ring would keep it running).
+pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if window.label() != "main" {
+        return;
+    }
+    let app = window.app_handle();
+    match event {
+        tauri::WindowEvent::CloseRequested { api, .. } if crate::play::game_running(app) => {
+            api.prevent_close();
+            crate::play::ask_to_quit(app);
+        }
+        tauri::WindowEvent::Destroyed => app.exit(0),
+        _ => {}
+    }
+}
