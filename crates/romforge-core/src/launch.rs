@@ -44,7 +44,8 @@ mod merged;
 mod refuse;
 pub use cia::{CiaInstalled, cia_of, install_cia, installed_app, is_cia, title_of};
 mod start;
-use start::*;
+#[cfg(test)]
+use start::start;
 mod running;
 mod table;
 pub use running::{none_running, running};
@@ -92,6 +93,9 @@ pub struct LaunchSpec {
     /// its BIOS file, one not installed).
     #[serde(default)]
     pub skipped: Vec<String>,
+    /// Frame generation for it (`framegen`).
+    #[serde(default)]
+    pub framegen: crate::framegen::Use,
 }
 
 /// An emulator a user added (`emulator add`).
@@ -249,7 +253,7 @@ impl Env {
         })
     }
 
-    fn known(&self, e: &KnownEmulator) -> Option<Runner> {
+    pub(crate) fn known(&self, e: &KnownEmulator) -> Option<Runner> {
         let user = self
             .user_paths
             .get(e.settings_name())

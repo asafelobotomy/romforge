@@ -38,6 +38,14 @@ pub enum EmulatorCommand {
         #[arg(allow_hyphen_values = true)]
         value: Option<String>,
     },
+    /// Frame generation (lsfg-vk): what it still needs here. Set it with
+    /// `emulator set global framegen 2` (or one emulator, or
+    /// `emulator game-settings` for one game)
+    Framegen {
+        /// Install lsfg-vk for the installed Flatpak emulators (Flathub)
+        #[arg(long)]
+        install: bool,
+    },
     /// Remove an emulator you added
     Remove { name: String },
     /// The emulator a game always starts in (what the fullscreen mode's

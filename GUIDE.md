@@ -2351,6 +2351,51 @@ rule for it, Steam's rules give it too (`steam-devices`), and handheld
 distributions have them already; for the Flatpak and the AppImage without
 Steam, see [Desktop app](#desktop-app).
 
+### Frame generation (lsfg-vk)
+
+romforge can turn on [lsfg-vk](https://lsfg-vk.dev) 2 for the games it
+starts: Lossless Scaling's frame generation as a Vulkan layer, the one the
+**Decky LSFG-VK** plugin installs on a Steam Deck. romforge ships neither;
+it needs, and says when it's missing:
+
+- lsfg-vk 2's layer (`VkLayer_LSFGVK_frame_generation.json`), from the
+  plugin or lsfg-vk.dev; version 1 isn't used;
+- Lossless Scaling from Steam with its `lsfg-vk` branch picked (Properties
+  → Game Versions & Betas), for `lsfg-vk.dll`;
+- for Flatpak emulators, Flathub's
+  `org.freedesktop.Platform.VulkanLayer.lsfgvk` for their runtime, which
+  romforge installs when you press the button.
+
+The settings are **Frame generation** (off, 2×, 3×, 4×), **motion detail**
+(lsfg-vk's flow scale) and **performance mode**, for every emulator, one
+emulator or one game: in Emulator Settings and a game's Settings tab, in
+the fullscreen mode under **Start → Frame generation…**, a game's options,
+and **Y** while a game plays, where a change applies at once. Unset, lsfg-vk decides itself, as the plugin has it.
+From the command line:
+
+```bash
+romforge-cli emulator framegen [--install]     # what is there, what is missing
+romforge-cli emulator set global framegen 2    # off, 2, 3, 4
+romforge-cli emulator set global framegen_flow 0.8
+romforge-cli emulator set global framegen_fast true
+```
+
+When it's on, the emulator starts with `LSFGVK_CONFIG` naming romforge's
+own `$XDG_CONFIG_HOME/romforge/lsfg-vk/<emulator>.toml` (your `conf.toml`
+is only read, for its `dll` and `allow_fp16`), and `ENABLE_GAMESCOPE_WSI=0`
+in Game Mode. A renderer left unset becomes Vulkan; one set to something
+else, an emulator without Vulkan (melonDS, mGBA, Mednafen, DOSBox,
+ScummVM) or a missing piece starts the game without frame generation and
+says why. A change reaches a running game only when it started with frame
+generation on.
+
+lsfg-vk's layer loads into every Vulkan program, and the plugin picks by
+Steam app id, which romforge's own window shares with its games. romforge
+therefore sets `DISABLE_LSFGVK=1` (and version 1's `DISABLE_LSFG`) for
+itself at start-up and drops the plugin's Zink variables, which would draw
+its window through Vulkan (`framegen/own.rs`). Emulators get all of them
+back as they were.
+
 ## On the uQ desktop
 
 romforge's side of uQ's Phase 4 integrations. Everything here is inert
@@ -2622,7 +2667,7 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   Flathub installs), `oysterav` and `av` (looking for malware in downloads and
   imports with oysterAV or ClamAV, and flagged files), `controller` and `hotkeys` (game pads and the hotkey
   chords), `music`, `themes`, `user_games` (favourites, the emulator
-  picked per game), `steam`, `uq` (uQ's launcher search and theme
+  picked per game), `framegen` (lsfg-vk), `steam`, `uq` (uQ's launcher search and theme
   tokens); one table of systems (`systems/table.rs`),
   one of copier headers and byte orders (`headers.rs`), one of game ID
   readers (`ident.rs`), and the one place a file's system is told from
