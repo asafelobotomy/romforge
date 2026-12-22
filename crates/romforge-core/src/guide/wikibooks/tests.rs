@@ -4,12 +4,13 @@ const MAIN: &str = r#"<html><head><script>{"wgPageName":"A_Game","x":1}</script>
 <table class="wikitable navbox"><tr><td><table><tr><td><a href="/wiki/A_Game/Menu">menu</a></td></tr></table></td></tr></table>
 <div class="mw-heading mw-heading2"><h2 id="Parts">Parts</h2><span class="mw-editsection"><span>[</span><a href="/w/index.php?title=A_Game&amp;action=edit">edit</a><span>]</span></span></div>
 <p>See the <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>.</p>
-<ul><li><a href="/wiki/A_Game/The_Caf%C3%A9" title="x">Café</a></li><li><a href="/w/index.php?title=A_Game/New&amp;action=edit&amp;redlink=1" class="new">New</a></li>
+<ul><li><a href="/wiki/A_Game/The_Caf%C3%A9" title="x">Café</a></li><li><a href="/wiki/A_Game/The_Caf%C3%A9/Roof">Roof</a></li><li><a href="/w/index.php?title=A_Game/New&amp;action=edit&amp;redlink=1" class="new">New</a></li>
 <li><a href="/wiki/A_Game/End#Boss">End</a></li><li><a href="/wiki/A_Game/Printable_version">Print</a></li><li><a href="/wiki/A_Game_2/Start">Another</a></li></ul>
 <a href="/wiki/File:Map.png" class="mw-file-description"><img alt="Map" src="//upload.wikimedia.org/wikipedia/commons/a/a1/Map.png?utm_source=x&amp;y=z" srcset="x 2x"></a>
 <figure typeof="mw:Error mw:File"><a href="//x" class="new"><span class="mw-broken-media">File:Lost.png</span></a><figcaption>Push the pot left.</figcaption></figure>
 <table class="messagebox metadata"><tr><td>First written on <a href="https://strategywiki.org/wiki/X">StrategyWiki</a>.</td></tr></table>
-<table class="toccolours"><tr><td><a class="mw-selflink selflink">A Game</a> <a href="/wiki/A_Game/The_Caf%C3%A9">Next one</a></td></tr></table>
+<h3><a href="/wiki/A_Game/Gameplay">Gameplay</a></h3>
+<p>A <i><a href="/wiki/A_Game/Printable_version">printable version</a></i> of it.</p>
 <div class="ambox"><div>This page or section is an undeveloped draft or outline.</div></div>
 <figure><a href="/wiki/File:S.png"><img alt="Sahwit" src="//upload.wikimedia.org/wikibooks/en/s.png"></a><figcaption>Sahwit</figcaption></figure>
 <img alt="Cover" src="//upload.wikimedia.org/wikibooks/en/b/b2/Cover.png">
@@ -29,9 +30,10 @@ fn a_book_becomes_one_file() {
         Ok(match p {
             "A Game" => Some(MAIN.to_owned()),
             "A Game/The Café" => Some(page(
-                r##"<p id="top">Go <a href="#top">up</a>, <a href="#Lost">lost</a>, <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>, <a href="/wiki/A_Game/Attic">attic</a>, <a href="/wiki/A_Game">start</a></p>"##,
+                r##"<table class="toccolours"><tr><td><a class="mw-selflink selflink">A Game</a> <a href="/wiki/A_Game/End">Next one</a></td></tr></table><p id="top">Go <a href="#top">up</a>, <a href="#Lost">lost</a>, <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>, <a href="/wiki/A_Game/Attic">attic</a>, <a href="/wiki/A_Game">start</a></p>"##,
             )),
             "A Game/The Café/Roof" => Some(page("<p>Jump.</p>")),
+            "A Game/Gameplay" => Some(page("<p>Run.</p>")),
             // A redirect to the roof.
             "A Game/Attic" => Some(format!(
                 r#"{{"wgPageName":"A_Game/The_Caf\u00e9/Roof","x":1}}{}"#,
@@ -46,7 +48,15 @@ fn a_book_becomes_one_file() {
     };
     let pages = chapters("A Game", &mut get, &Cancel::default(), &mut |_| {}).unwrap();
     let names: Vec<_> = pages.list.iter().map(|p| p.0.as_str()).collect();
-    assert_eq!(names, ["A Game", "A Game/The Café", "A Game/The Café/Roof"]);
+    assert_eq!(
+        names,
+        [
+            "A Game",
+            "A Game/The Café",
+            "A Game/The Café/Roof",
+            "A Game/Gameplay"
+        ]
+    );
 
     let map = "https://upload.wikimedia.org/wikipedia/commons/a/a1/Map.png";
     assert_eq!(page::pictures(&pages.list[0].1), [map], "only Commons'");
@@ -77,6 +87,9 @@ fn a_book_becomes_one_file() {
         "printfooter",
         "Lost.png",
         ">icon<",
+        ">printable version<",
+        "redlink=1",
+        "UploadWizard",
         "Next one",
         "undeveloped",
         "[Sahwit]",

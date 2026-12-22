@@ -7,10 +7,11 @@ use super::page::{Piece, VOID, pieces, tag_name};
 
 /// Said by Wikibooks' notices to its editors.
 const NOTICES: &[&str] = &[
-    "is an undeveloped draft or outline",
-    "requests that more images be included",
-    "needs to be de-wikified",
-    "A printable version of",
+    "undeveloped draft",
+    "more images be included",
+    "de-wikified",
+    "rintable version",
+    "this page for cleanup",
 ];
 /// A notice is short: more is a page's own text around one.
 const NOTICE: usize = 600;
@@ -41,42 +42,45 @@ fn element(html: &str) -> usize {
     at
 }
 
-/// The words of `html`, and how many of its characters are in links.
-fn words(html: &str) -> (String, usize) {
-    let (mut all, mut linked, mut link) = (String::new(), 0, false);
+/// How many characters `html`'s words have, how many of them are in
+/// links, and how many links there are.
+fn words(html: &str) -> (usize, usize, usize) {
+    let (mut all, mut linked, mut links, mut link) = (0, 0, 0, false);
     for p in pieces(html) {
         match p {
-            Piece::Tag(t) if tag_name(t) == "a" => link = !t.starts_with("</"),
+            Piece::Tag(t) if tag_name(t) == "a" => {
+                link = !t.starts_with("</");
+                links += usize::from(link);
+            }
             Piece::Tag(_) => {}
             Piece::Text(t) => {
-                let t = t.trim();
-                all += t;
-                all.push(' ');
+                let n = t.trim().len();
+                all += n;
                 if link {
-                    linked += t.len();
+                    linked += n;
                 }
             }
         }
     }
-    (all, linked)
+    (all, linked, links)
 }
 
 /// Whether an element is a menu (links, with the page's own name among
-/// them) or a notice to editors.
-fn extra(html: &str) -> bool {
-    let menu = html.contains("mw-selflink");
-    if !menu && !NOTICES.iter().any(|n| html.contains(n)) {
+/// them; unless `menus` stay) or a notice to editors.
+fn extra(html: &str, menus: bool) -> bool {
+    let menu = !menus && html.contains("mw-selflink");
+    let notice = !html.contains("strategywiki.org") && NOTICES.iter().any(|n| html.contains(n));
+    if !menu && !notice {
         return false;
     }
-    let (words, linked) = words(html);
-    (menu && linked * 2 > words.len())
-        || (words.len() < NOTICE
-            && !html.contains("strategywiki.org")
-            && NOTICES.iter().any(|n| words.contains(n)))
+    let (all, linked, links) = words(html);
+    // A row of numbers is a menu too, whatever is said before it.
+    (menu && (linked * 2 > all || (links >= 8 && all < 200))) || (notice && all < NOTICE)
 }
 
-/// `html` without its menus and notices to editors.
-pub fn trim(html: &str) -> String {
+/// `html` without its notices to editors and, unless `menus`, its menus
+/// (the first page's is the book's contents).
+pub fn trim(html: &str, menus: bool) -> String {
     let mut out = String::with_capacity(html.len());
     let mut at = 0;
     while let Some(p) = pieces(&html[at..]).next() {
@@ -86,7 +90,7 @@ pub fn trim(html: &str) -> String {
             && ["table", "div", "p", "dl"].contains(&tag_name(t)));
         if block {
             let whole = element(&html[at..]);
-            if extra(&html[at..at + whole]) {
+            if extra(&html[at..at + whole], menus) {
                 len = whole;
             } else {
                 out += s;

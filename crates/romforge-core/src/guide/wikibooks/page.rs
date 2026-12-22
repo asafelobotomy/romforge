@@ -146,29 +146,34 @@ fn kept(html: &str) -> impl Iterator<Item = Piece<'_>> {
     })
 }
 
-/// The pages of `book` the content links to: its lists' and tables' in
-/// order, then those only a sentence names.
+/// The pages of `book` the content links to, in order: a list's or a
+/// heading's link gives a page its place, before one in a sentence.
 pub fn links(html: &str, book: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut said = Vec::new();
-    let mut listed = 0;
+    // Each page, and whether only sentences have named it so far.
+    let mut out: Vec<(String, bool)> = Vec::new();
+    let mut sentence = false;
     for p in kept(html) {
         let Piece::Tag(t) = p else { continue };
-        if ["ol", "ul", "table"].contains(&tag_name(t)) {
-            listed += if t.starts_with("</") { -1 } else { 1 };
+        if tag_name(t) == "p" {
+            sentence = !t.starts_with("</");
         }
         let Some((page, _)) = attr(t, "href").filter(|_| tag_name(t) == "a").and_then(page_of) else {
             continue;
         };
         let sub = page.strip_prefix(book).and_then(|r| r.strip_prefix('/'));
-        let to = if listed > 0 { &mut out } else { &mut said };
-        if sub.is_some_and(|s| !s.is_empty() && s != "Printable version") && !to.contains(&page) {
-            to.push(page);
+        if sub.is_none_or(|s| s.is_empty() || s == "Printable version") {
+            continue;
         }
+        match out.iter().position(|(p, _)| *p == page) {
+            Some(i) if out[i].1 && !sentence => {
+                out.remove(i);
+            }
+            Some(_) => continue,
+            None => {}
+        }
+        out.push((page, sentence));
     }
-    said.retain(|p| !out.contains(p));
-    out.extend(said);
-    out
+    out.into_iter().map(|(p, _)| p).collect()
 }
 
 fn picture(tag: &str) -> Option<String> {
@@ -237,6 +242,8 @@ pub fn clean(
     // and whether the caption has begun.
     let mut words: Option<String> = None;
     let (mut figure, mut caption) = (false, false);
+    // In a link to a page or picture that isn't there: only its words.
+    let mut lost = false;
     for p in kept(html) {
         let t = match p {
             Piece::Text(t) => {
@@ -255,6 +262,11 @@ pub fn clean(
                 figure = false;
                 out += &words.take().unwrap_or_default();
             }
+            ("a", false) if attr(t, "class").is_some_and(|c| c.split(' ').any(|c| c == "new")) => {
+                lost = true;
+                continue;
+            }
+            ("a", true) if std::mem::take(&mut lost) => continue,
             _ => {}
         }
         if tag_name(t) == "img" {

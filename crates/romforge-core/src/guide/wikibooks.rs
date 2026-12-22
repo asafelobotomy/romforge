@@ -148,7 +148,7 @@ fn chapters(
         let n = out.list.len();
         out.names.insert(name, n);
         out.names.insert(real.clone(), n);
-        out.list.push((real, trim::trim(text)));
+        out.list.push((real, trim::trim(text, n == 0)));
     }
     Ok(out)
 }
