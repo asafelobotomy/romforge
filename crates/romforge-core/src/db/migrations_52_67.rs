@@ -54,4 +54,17 @@ pub(super) const MIGRATIONS_52_67: &[&str] = &[
         body       TEXT NOT NULL,
         fetched_at INTEGER NOT NULL
     );",
+    // 58: a game's guides, the owner's own files (a PDF, text, Markdown or
+    // HTML), by system key and title, and where reading each stopped (a
+    // PDF's page, else how far down the text, 0 to 1).
+    "CREATE TABLE guides (
+        guide_id INTEGER PRIMARY KEY,
+        system   TEXT NOT NULL,
+        game     TEXT NOT NULL,
+        name     TEXT NOT NULL,
+        path     TEXT NOT NULL,
+        place    REAL NOT NULL DEFAULT 0,
+        added_at TEXT NOT NULL
+    );
+    CREATE INDEX guides_game ON guides (system, game);",
 ];

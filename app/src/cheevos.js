@@ -44,22 +44,27 @@ export function day(at) {
   return isNaN(d) ? at.slice(0, 10) : d.toLocaleDateString();
 }
 
-// Site pictures, fetched once each into the cache (path -> art:// URL or
+// Pictures, fetched once each into the cache (path -> art:// URL or
 // null), shared by every picture on screen.
 const pictures = new Map();
-export function picture(path) {
-  if (!path) return Promise.resolve(null);
-  if (!pictures.has(path)) {
+function fetched(key, cmd, args) {
+  if (!pictures.has(key)) {
     pictures.set(
-      path,
-      invoke("cheevos_picture", { path }).then(
+      key,
+      invoke(cmd, args).then(
         (f) => (f ? artSrc(f) : null),
-        () => null,
+        // Asked again next time: the network may be back.
+        () => (pictures.delete(key), null),
       ),
     );
   }
-  return pictures.get(path);
+  return pictures.get(key);
 }
+export const picture = (path) => (path ? fetched(path, "cheevos_picture", { path }) : Promise.resolve(null));
+// A guide's button: what the wiki's list calls it ("Full guide", "Items").
+export const guideLabel = (g) => (/guide/i.test(g.label) ? g.label : `Guide: ${g.label}`);
+// A picture in one of the guides wiki's guides, by its address.
+export const guidePicture = (url) => (/^https?:\/\//i.test(url) ? fetched(url, "cheevos_guide_picture", { url }) : Promise.resolve(null));
 
 // An achievement's badge: its locked (grey) picture until earned.
 export const badge = (a, earned) => (earned ? `/Badge/${a.badge}.png` : `/Badge/${a.badge}_lock.png`);

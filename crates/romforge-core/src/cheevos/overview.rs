@@ -8,8 +8,9 @@ use std::collections::HashMap;
 use rusqlite::Connection;
 use serde::Serialize;
 
+use super::guides::{self, Guide};
 use super::link::{self, Linked};
-use super::{Award, GameDetail, GameProgress, Options, Profile, Unlock, account, options, store};
+use super::{Account, Award, GameDetail, GameProgress, Options, Profile, Unlock, account, options, store};
 use crate::Error;
 
 /// The account as the page shows it: no secrets, only whether they are set.
@@ -22,6 +23,16 @@ pub struct AccountView {
     pub web: bool,
 }
 
+impl AccountView {
+    pub fn of(a: &Account) -> Self {
+        AccountView {
+            user: a.user.clone(),
+            emulators: a.token.is_some(),
+            web: a.web_key.is_some(),
+        }
+    }
+}
+
 /// A game played, with its play time and its library row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Played {
@@ -32,6 +43,7 @@ pub struct Played {
     /// romforge's own, in seconds.
     pub local_seconds: u64,
     pub row_id: Option<String>,
+    pub guides: Vec<Guide>,
 }
 
 /// A game of the library with a set, and how far the account is in it.
@@ -41,6 +53,7 @@ pub struct InLibrary {
     pub linked: Linked,
     pub earned: i64,
     pub local_seconds: u64,
+    pub guides: Vec<Guide>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -75,11 +88,7 @@ pub struct Overview {
 }
 
 pub fn overview(conn: &Connection) -> Result<Overview, Error> {
-    let account = account(conn)?.map(|a| AccountView {
-        user: a.user,
-        emulators: a.token.is_some(),
-        web: a.web_key.is_some(),
-    });
+    let account = account(conn)?.map(|a| AccountView::of(&a));
     let mut out = Overview {
         account,
         options: options(conn)?,
@@ -119,6 +128,9 @@ pub fn overview(conn: &Connection) -> Result<Overview, Error> {
         .map(|d| (d.game_id, d))
         .collect();
 
+    let guides = guides::index(conn)?.map(|(i, _)| i).unwrap_or_default();
+    let guides_for = |id: i64| guides.get(&id).cloned().unwrap_or_default();
+
     let games: Vec<GameProgress> = store::value(conn, store::GAMES)?.unwrap_or_default();
     let earned: HashMap<i64, i64> = games.iter().map(|g| (g.game_id, g.earned)).collect();
     let t = &mut out.totals;
@@ -139,6 +151,7 @@ pub fn overview(conn: &Connection) -> Result<Overview, Error> {
             let (row_id, local_seconds) = rows.get(&g.game_id).cloned().unwrap_or((None, 0));
             let playtime = details.get(&g.game_id).map(|d| d.playtime);
             Played {
+                guides: guides_for(g.game_id),
                 progress: g,
                 playtime,
                 local_seconds,
@@ -158,6 +171,7 @@ pub fn overview(conn: &Connection) -> Result<Overview, Error> {
         .map(|l| InLibrary {
             earned: earned.get(&l.set.game_id).copied().unwrap_or(0),
             local_seconds: seconds(&l),
+            guides: guides_for(l.set.game_id),
             linked: l,
         })
         .collect();

@@ -26,6 +26,7 @@ pub(super) const PATH_COLUMNS: &[(&str, &str)] = &[
     ("patch_files", "path"),
     ("wikidata_pictures", "path"),
     ("manuals", "path"),
+    ("guides", "path"),
     ("firmware_outputs", "path"),
     ("setup_import_files", "path"),
     ("setup_import_files", "backup"),

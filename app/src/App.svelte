@@ -55,8 +55,7 @@
   // A quick action a dialog is waiting on (long jobs are in the queue).
   let busy = $state("");
   let note = $state("");
-  // Which dialogs are open (Escape closes the top one; the list keys stay
-  // out of their way).
+  // Which dialogs are open (Escape closes the top one; the list keys stay out of their way).
   let shown = $state({ jobs: false, preview: false, runopts: false, home: false, settings: false, emu: false, clean: false, search: false, naming: false, patch: false, picker: false, play: false });
   reportTo((e) => (error = e), (n) => (note = n));
 
@@ -189,6 +188,7 @@
   }
 
   $effect(() => void (ui.biosPaths && untrack(() => show("bios")))); // "Import to BIOS…": its plan on the BIOS page
+  $effect(() => void (ui.showAchievements && untrack(() => ((ui.showAchievements = false), show("achievements")))));
   $effect(() => void (ui.savesSystem && untrack(() => show("saves")))); // a game's saves: its system's tab
   $effect(() => void (platform, untrack(() => selected && !onPlatform(sortedLib, platform, selected) && (selected = null)))); // another platform: Details empties unless its game is there too
 

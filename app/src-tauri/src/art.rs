@@ -64,12 +64,16 @@ pub fn serve_art(roots: &[PathBuf], uri_path: &str, query: Option<&str>) -> taur
         Some("png") => Some("image/png"),
         Some("jpg" | "jpeg") => Some("image/jpeg"),
         Some("webp") => Some("image/webp"),
+        Some("gif") => Some("image/gif"),
         // Platform logos: Simple Icons' marks and romforge's own glyphs.
         Some("svg") => Some("image/svg+xml"),
         // Video snaps Enrich saved (Settings), played from a Blob.
         Some("mp4") => Some("video/mp4"),
         // Manuals (milestone 26), read with pdf.js.
         Some("pdf") => Some("application/pdf"),
+        // Guides, sanitized by the page that shows them: never a page
+        // of their own, whatever they hold.
+        Some("txt" | "md" | "markdown" | "html" | "htm") => Some("text/plain"),
         // Tesseract's language files, read by the OCR worker.
         Some("traineddata") => Some("application/octet-stream"),
         _ => None,

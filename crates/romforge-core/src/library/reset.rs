@@ -29,6 +29,7 @@ const METADATA_TABLES: &[&str] = &[
     "wikidata_pictures",
     "manuals",
     "manual_ocr",
+    "guides",
 ];
 
 /// The `settings` rows saying which lists were checked or are in: gone

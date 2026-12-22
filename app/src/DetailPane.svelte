@@ -1,6 +1,8 @@
 <script>
   import DetailsTab from "./DetailsTab.svelte";
   import DevelopmentTab from "./DevelopmentTab.svelte";
+  import AchievementsTab from "./AchievementsTab.svelte";
+  import GuideTab from "./GuideTab.svelte";
   import ManualTab from "./ManualTab.svelte";
   import SeriesTab from "./SeriesTab.svelte";
   import VersionsTab from "./VersionsTab.svelte";
@@ -80,7 +82,7 @@
       </p>
     </div>
     <div class="tabs" role="tablist">
-      {#each [["details", "Details"], ["manual", "Manual"], ["development", "Development"], ["series", "Series"], ["versions", "Versions"], ["links", "Links"], ["settings", "Settings"]] as [k, label]}
+      {#each [["details", "Details"], ["manual", "Manual"], ["guide", "Guide"], ["achievements", "Achievements"], ["development", "Development"], ["series", "Series"], ["versions", "Versions"], ["links", "Links"], ["settings", "Settings"]] as [k, label]}
         <button role="tab" aria-selected={ui.tab === k} class:active={ui.tab === k} onclick={() => (ui.tab = k)}>{label}</button>
       {/each}
     </div>
@@ -89,6 +91,10 @@
       <DetailsTab {row} {detail} {showEmpty} {artPicker} />
     {:else if ui.tab === "manual"}
       {#if row.system && row.playable}<ManualTab {row} bind:note bind:error />{:else}<p class="hint">Manuals are for identified games.</p>{/if}
+    {:else if ui.tab === "guide"}
+      {#if row.system && row.playable}<GuideTab {row} bind:note bind:error />{:else}<p class="hint">Guides are for identified games.</p>{/if}
+    {:else if ui.tab === "achievements"}
+      {#if row.system && row.playable}<AchievementsTab {row} />{:else}<p class="hint">Achievements are for identified games.</p>{/if}
     {:else if ui.tab === "development"}
       <DevelopmentTab {detail} bind:error />
     {:else if ui.tab === "versions"}

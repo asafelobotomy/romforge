@@ -44,6 +44,13 @@ pub enum AchievementsAction {
         #[arg(long)]
         fresh: bool,
     },
+    /// RetroAchievements' guides for a game of your library, or one's text
+    Guides {
+        game: String,
+        /// Print guide N's Markdown
+        #[arg(long)]
+        read: Option<usize>,
+    },
     /// Show or change the options
     Options {
         /// Sign the emulators in on every start
@@ -212,6 +219,26 @@ pub fn run(lib: &mut Library, args: AchievementsArgs) -> Result<()> {
                 }
                 for b in &boards {
                     println!("  #{:<6} {}  {}", b.rank, b.score, b.title);
+                }
+            })
+        }
+        Some(AchievementsAction::Guides { game, read }) => {
+            lib.cheevos_refresh_guides(false, &Cancel::default())?;
+            let row = lib.find_row(&game)?;
+            let guides = lib.cheevos_for_game(&row.id)?.guides;
+            if let Some(n) = read {
+                let g = guides
+                    .get(n.saturating_sub(1))
+                    .ok_or_else(|| anyhow::anyhow!("{}: no guide {n}", row.title))?;
+                let p = lib.cheevos_guide_page(&g.page, false)?;
+                return print(json, &p, || println!("{}\n\n{}", p.url, p.text));
+            }
+            print(json, &guides, || {
+                if guides.is_empty() {
+                    println!("{}: no guide on RetroAchievements", row.title);
+                }
+                for (i, g) in guides.iter().enumerate() {
+                    println!("{}. {}: {}", i + 1, g.label, g.page);
                 }
             })
         }

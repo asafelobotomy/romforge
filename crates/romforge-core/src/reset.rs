@@ -60,7 +60,7 @@ impl Part {
             Part::Games => "Games in the RomForge folder",
             Part::Dats => "DATs",
             Part::Databases => "Downloaded databases",
-            Part::Metadata => "Metadata, art and manuals",
+            Part::Metadata => "Metadata, art, manuals and guides",
             Part::Bios => "BIOS files",
             Part::Saves => "Saves, states and screenshots",
             Part::Emulators => "Downloaded emulators and cores",
@@ -85,7 +85,7 @@ impl Part {
             Part::Databases => "Delete OpenVGDB, LaunchBox and ScummVM's list, downloaded into Databases/.",
             Part::Metadata => {
                 "Forget what Enrich found (facts, credits, Wikidata matches) and delete the art, \
-                 videos and manuals in Media/. Your manual notes stay."
+                 videos, manuals and your copies of guides in Media/. Your manual notes stay."
             }
             Part::Bios => "Delete every file in the RomForge folder's Bios/.",
             Part::Saves => "Delete every in-game save, save state and screenshot in Saves/ and Screenshots/.",

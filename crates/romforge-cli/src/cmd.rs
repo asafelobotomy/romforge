@@ -9,6 +9,7 @@ pub mod emulator_config;
 pub mod enrich;
 pub mod firmware;
 pub mod games;
+pub mod guide;
 pub mod launch;
 pub mod manual;
 pub mod marks;
