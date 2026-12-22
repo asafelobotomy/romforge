@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.32.0" date="2026-12-22">
+      <description><p>Guides for your games and an Achievements tab for each one, a recommended emulator for every platform, disc files kept together as one game, frame generation, search by part of a title, window mode with a game pad, changed settings marked, a fix for every problem reported in uQ, and thin scroll bars that stay in sight.</p></description>
+    </release>
     <release version="0.31.0" date="2026-12-18">
       <description><p>Install all emulators, or just the ones your games need, from a list by platform with each one's latest version; Search all unidentified, Enrich all and Rename and Cleanup all in the toolbar; on a Steam Deck, emulators no longer inherit the AppImage's drivers and PCSX2, DuckStation, Dolphin, RPCS3, Cemu, the yuzu line and Ryujinx get the Deck's controller; Azahar, Lime3DS and melonDS get the first gamepad without setup.</p></description>
     </release>

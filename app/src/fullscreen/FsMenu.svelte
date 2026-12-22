@@ -26,7 +26,7 @@
 <style>
   .scrim { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--fs-scrim); }
   .menu { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 88vh; min-width: 32vw; max-width: 60vw; padding: 3vh 2.4vw; border-radius: calc(var(--fs-radius) * 1.6); background: var(--fs-panel); border: 1px solid var(--fs-line); box-shadow: 0 3vh 6vh var(--fs-shadow); }
-  .items { display: grid; gap: 1vh; padding: 0.4vh; overflow-y: auto; scrollbar-width: none; }
+  .items { display: grid; gap: 1vh; padding: 0.4vh; overflow-y: auto; }
   h2 { margin: 0 0 1vh; font-size: calc(2.8vh * var(--fs-scale)); }
   button { padding: 1.3vh 1.4vw; border: 0.3vh solid transparent; border-radius: var(--fs-radius); background: none; color: var(--fs-text); font-size: calc(2.4vh * var(--fs-scale)); text-align: left; cursor: pointer; }
   button.focus { border-color: var(--fs-focus); background: color-mix(in srgb, var(--fs-focus) 15%, transparent); }
