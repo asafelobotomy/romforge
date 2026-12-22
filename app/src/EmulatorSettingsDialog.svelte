@@ -1,4 +1,5 @@
 <script>
+  import Changed from "./Changed.svelte";
   import ErrorLine from "./ErrorLine.svelte";
   import GameDataPanel from "./GameDataPanel.svelte";
   import SavesPanel from "./SavesPanel.svelte";
@@ -134,6 +135,7 @@
         {#each globals() as s}
           {@const users = usedBy(s.key)}
           <section class="setting">
+            <Changed when={!!draft.global[s.key] && draft.global[s.key] !== s.default} back={() => (draft.global[s.key] = "")} text={s.default ? shown(s, s.default) : "Each emulator's own"} />
             {#if s.kind === "bool" && s.default}
               <label class="toggle">
                 <input type="checkbox" checked={globalValue(s.key) === "true"} onchange={(ev) => (draft.global[s.key] = ev.currentTarget.checked ? "true" : "false")} />
@@ -195,6 +197,7 @@
         {/key}
         {#each e.settings.map(def) as s}
           <section class="setting">
+            <Changed when={!!mine[s.key]} back={() => (mine[s.key] = "")} text={s.global ? "As Global" : ""} />
             {#if s.kind === "bool" || s.kind === "choice"}
               <label for="emu-{s.key}">{s.label}</label>
               <p class="hint">{s.hint}</p>
