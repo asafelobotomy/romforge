@@ -18,6 +18,7 @@ mod dats;
 mod db;
 mod emulators;
 mod enrich;
+mod first_paint;
 mod firmware;
 mod home;
 mod hotkeys;
@@ -163,6 +164,7 @@ fn main() {
                     .show(move |_| handle.exit(1));
                 return Ok(());
             }
+            first_paint::create_window(app)?;
             // uQ's theme, when romforge runs on uQ.
             uq_tokens::watch(app.handle());
             // An added uQ search follows a new romforge (a new AppImage
