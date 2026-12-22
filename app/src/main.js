@@ -6,6 +6,7 @@ import "./app.css";
 // uQ's theme, when romforge runs on uQ (uq.svelte.js); its fallbacks are
 // romforge's own colours.
 import "./vendor/uq-tokens/uq-tokens.css";
+import "./vendor/uq-tokens/uq-scrollbar.css";
 import { followUq } from "./uq.svelte.js";
 
 followUq();

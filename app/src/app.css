@@ -152,3 +152,10 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .search-dialog { width: min(64rem, calc(100vw - 2rem)); }
 .app .ctitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .badge.by_you, .app .badge.derivative, .app .badge.detected { color: var(--accent); }
+
+/* The scroll bars (vendor/uq-tokens/uq-scrollbar.css) in romforge's own colours, whichever theme is on. */
+:root {
+  --uq-scrollbar-ink: var(--text);
+  --uq-scrollbar-ground: var(--panel);
+  --uq-scrollbar-accent: var(--accent);
+}

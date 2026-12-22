@@ -203,7 +203,7 @@
   .key { min-width: 6.2vh; height: 6.2vh; padding: 0 1vw; border: 1px solid var(--fs-line); border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); color: var(--fs-text); font: inherit; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; cursor: pointer; }
   .key.wide { min-width: 18vh; }
   .key.on, .hit.on { background: var(--fs-accent); color: var(--fs-accent-text); outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
-  .results { list-style: none; margin: 0; padding: 0.4vh; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 0.6vh 2vw; }
+  .results { list-style: none; margin: 0; padding: 0.4vh; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 0.6vh 2vw; }
   .hit { display: flex; gap: 1vw; align-items: baseline; width: 100%; padding: 0.8vh 1vw; border: 0; border-radius: calc(var(--fs-radius) * 0.6); background: none; color: var(--fs-text); font: inherit; font-size: calc(2.2vh * var(--fs-scale)); text-align: left; cursor: pointer; }
   .hit span[data-fs-title] { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sys { color: inherit; opacity: 0.7; font-size: 0.8em; white-space: nowrap; }
