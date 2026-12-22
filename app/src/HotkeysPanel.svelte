@@ -22,6 +22,7 @@
     romforge's own hotkeys, the same for every emulator: it reads them on the pad while a game runs. Select is the hotkey button.
     {on ? "" : "They are off: turn on Game pad hotkeys in the Global tab."}
   </p>
+  {#if v.hardcore}<p class="hint"><strong>{v.hardcore}</strong></p>{/if}
   <table class="keys">
     <tbody>
       {#each v.hotkeys as h}

@@ -10,6 +10,7 @@ import { detailsMenu } from "./fsdetails.js";
 import { versionKind, versionName } from "../versions.js";
 import { bookshelfMenu } from "./fsshelf.js";
 import { canStart, UNPACK_CHOICES } from "../unpack.js";
+import { jobs } from "../jobs.svelte.js";
 
 export function mainMenu(act, { sort, art }) {
   return {
@@ -25,7 +26,8 @@ export function mainMenu(act, { sort, art }) {
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
       { label: `Sort: ${sort === "title" ? "Title" : "Year"} (change)`, run: () => act.sort(sort === "title" ? "year" : "title") },
       { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => act.art(art === "box3d" ? "boxart" : "box3d") },
-      { label: "Quit romforge", run: () => ask("Quit romforge?", () => act.quit()) },
+      // A job cut off by quitting is said so first (its label, without the "…").
+      { label: "Quit romforge", run: () => ask(jobs.active ? `${jobs.active.label.replace(/…$/, "")} is still running. Quit romforge and stop it?` : "Quit romforge?", () => act.quit()) },
     ],
   };
 }

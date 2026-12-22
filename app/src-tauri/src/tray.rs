@@ -191,6 +191,11 @@ pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             api.prevent_close();
             crate::play::ask_to_quit(app);
         }
+        // A scan, an import or a download would be cut off: asked first.
+        tauri::WindowEvent::CloseRequested { api, .. } if crate::jobs::running(app) => {
+            api.prevent_close();
+            crate::jobs::ask_to_quit(app);
+        }
         tauri::WindowEvent::Destroyed => app.exit(0),
         _ => {}
     }

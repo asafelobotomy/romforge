@@ -101,11 +101,15 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             } else {
                 emulator
             };
-            let v = hotkeys::view(emulators.iter().map(String::as_str));
+            let v =
+                hotkeys::view(emulators.iter().map(String::as_str)).hardcore(lib.cheevos_options()?.hardcore);
             println!("{}", v.hint);
+            if let Some(note) = v.hardcore {
+                println!("{note}");
+            }
             for h in &v.hotkeys {
                 println!(
-                    "  {:<16} {}{}",
+                    "  {:<22} {}{}",
                     h.label,
                     h.chord.join("+"),
                     if h.hold { " (hold)" } else { "" }

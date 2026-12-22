@@ -115,12 +115,16 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             romforge_core::view::sort_rows(&mut v.rows, by, desc);
             let line = |r: &GameRow, indent: &str| {
                 let gathered = format!("{}{}", if r.metadata { "info " } else { "" }, r.art.join(" "));
+                // What Enrich gathered, when it gathered anything.
+                let gathered = match gathered.trim() {
+                    "" => String::new(),
+                    g => format!("  [{g}]"),
+                };
                 println!(
-                    "{:<11} {:<16} {indent}{}  [{}]",
+                    "{:<11} {:<16} {indent}{}{gathered}",
                     format!("{:?}", r.status).to_lowercase(),
                     r.system.as_deref().unwrap_or("-"),
                     r.label.as_deref().unwrap_or(&r.title),
-                    gathered.trim()
                 );
             };
             // A game's original, then its versions under their headings.
@@ -148,7 +152,10 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 .iter()
                 .map(|p| format!("{} {}", p.games, p.name))
                 .collect();
-            println!("{} rows; {}", v.rows.len(), n.join(", "));
+            match n.is_empty() {
+                true => println!("{} rows", v.rows.len()),
+                false => println!("{} rows; {}", v.rows.len(), n.join(", ")),
+            }
         }
         _ => unreachable!(),
     }

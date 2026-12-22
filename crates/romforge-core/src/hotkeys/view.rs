@@ -48,6 +48,21 @@ pub struct HotkeysView {
     /// A one-line reminder for while a game runs.
     pub hint: String,
     pub support: Vec<SupportRow>,
+    /// RetroAchievements' hardcore mode is on: what that takes away
+    /// ([`HotkeysView::hardcore`]).
+    pub hardcore: Option<&'static str>,
+}
+
+/// What hardcore mode does to the hotkeys (its emulators refuse these
+/// themselves; fast forward stays).
+pub const HARDCORE_NOTE: &str = "RetroAchievements' hardcore mode is on (Achievements, Options): in emulators signed in to it, Save state, Load state and Rewind do nothing, nor does Resume where you left off.";
+
+impl HotkeysView {
+    /// With the note for hardcore mode when it is `on`.
+    pub fn hardcore(mut self, on: bool) -> Self {
+        self.hardcore = on.then_some(HARDCORE_NOTE);
+        self
+    }
 }
 
 /// A slot of the radial menu's ring.
@@ -91,7 +106,12 @@ pub fn view<'a>(emulators: impl IntoIterator<Item = &'a str>) -> HotkeysView {
             .iter()
             .map(|h| HotkeyRow {
                 action: h.action,
-                label: h.label,
+                // The ring's Quit is a pick; the chord's is held ([`QUIT_HOLD`]).
+                label: if h.action == Action::Quit {
+                    "Quit (held a moment)"
+                } else {
+                    h.label
+                },
                 chord: h.chord.iter().map(|b| b.label()).collect(),
                 hold: h.hold,
             })
@@ -105,8 +125,12 @@ pub fn view<'a>(emulators: impl IntoIterator<Item = &'a str>) -> HotkeysView {
             .collect(),
         radial_hold_secs: RADIAL_HOLD.as_secs(),
         radial_button: RADIAL_BUTTON.label(),
-        hint: format!("{quit_chord} quits · hold {} for the menu", RADIAL_BUTTON.label()),
+        hint: format!(
+            "hold {quit_chord} to quit · hold {} for the menu",
+            RADIAL_BUTTON.label()
+        ),
         quit_chord,
+        hardcore: None,
         support: emulators
             .into_iter()
             .map(|e| SupportRow {

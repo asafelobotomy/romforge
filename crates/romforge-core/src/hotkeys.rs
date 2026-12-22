@@ -15,81 +15,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-/// A pad button, by SDL GameController's names (South is A on an Xbox pad,
-/// Cross on a PlayStation one; Back is Select).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PadButton {
-    South,
-    East,
-    North,
-    West,
-    Back,
-    Start,
-    LeftShoulder,
-    RightShoulder,
-    LeftTrigger,
-    RightTrigger,
-    LeftStick,
-    RightStick,
-    DPadUp,
-    DPadDown,
-    DPadLeft,
-    DPadRight,
-}
-
-impl PadButton {
-    /// A gilrs button (by its `Debug` name) as SDL names it: gilrs calls
-    /// the shoulders `LeftTrigger`/`RightTrigger` and the triggers
-    /// `LeftTrigger2`/`RightTrigger2`. The guide button (`Mode`) is left
-    /// to Steam and the system.
-    pub fn from_gilrs(name: &str) -> Option<PadButton> {
-        use PadButton::*;
-        Some(match name {
-            "South" => South,
-            "East" => East,
-            "North" => North,
-            "West" => West,
-            "Select" => Back,
-            "Start" => Start,
-            "LeftTrigger" => LeftShoulder,
-            "RightTrigger" => RightShoulder,
-            "LeftTrigger2" => LeftTrigger,
-            "RightTrigger2" => RightTrigger,
-            "LeftThumb" => LeftStick,
-            "RightThumb" => RightStick,
-            "DPadUp" => DPadUp,
-            "DPadDown" => DPadDown,
-            "DPadLeft" => DPadLeft,
-            "DPadRight" => DPadRight,
-            _ => return None,
-        })
-    }
-
-    /// How the Hotkeys tab shows it.
-    pub fn label(self) -> &'static str {
-        use PadButton::*;
-        match self {
-            South => "A",
-            East => "B",
-            North => "Y",
-            West => "X",
-            Back => "Select",
-            Start => "Start",
-            LeftShoulder => "L1",
-            RightShoulder => "R1",
-            LeftTrigger => "L2",
-            RightTrigger => "R2",
-            LeftStick => "L3",
-            RightStick => "R3",
-            DPadUp => "Up",
-            DPadDown => "Down",
-            DPadLeft => "Left",
-            DPadRight => "Right",
-        }
-    }
-}
-
 /// What a hotkey does in the running game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -200,6 +125,11 @@ pub const RADIAL_BUTTON: PadButton = LeftStick;
 /// How long [`RADIAL_BUTTON`] is held alone before the radial menu opens.
 pub const RADIAL_HOLD: Duration = Duration::from_secs(2);
 
+/// How long Quit's chord is held before the game is asked to quit: a game
+/// that reads the same buttons for a moment (a soft reset, a menu), or a
+/// slip of the thumbs, doesn't end it.
+pub const QUIT_HOLD: Duration = Duration::from_millis(600);
+
 /// What [`Chords`] makes of the pad.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -229,6 +159,8 @@ pub struct Chords {
     held: BTreeMap<usize, BTreeSet<PadButton>>,
     running: Vec<(usize, Action)>,
     l3_since: Option<(usize, Instant)>,
+    /// Quit's chord, held by this pad since then ([`QUIT_HOLD`]).
+    quit_since: Option<(usize, Instant)>,
     /// Open by this pad, with the slot pointed at.
     radial: Option<(usize, Option<usize>)>,
 }
@@ -266,6 +198,10 @@ impl Chords {
             .filter(|h| h.chord.contains(&b) && h.chord.iter().all(|c| held.contains(c)))
             .max_by_key(|h| h.chord.len());
         let Some(h) = done else { return Vec::new() };
+        if h.action == Action::Quit {
+            self.quit_since = Some((pad, now));
+            return Vec::new();
+        }
         if h.hold {
             if self.running.iter().any(|(_, a)| *a == h.action) {
                 return Vec::new();
@@ -313,11 +249,17 @@ impl Chords {
     fn stop_let_go(&mut self) -> Vec<HotkeyEvent> {
         let mut out = Vec::new();
         let held = &self.held;
-        self.running.retain(|(pad, a)| {
-            let still = HOTKEYS.iter().find(|h| h.action == *a).is_some_and(|h| {
+        let holds = |pad: &usize, a: Action| {
+            HOTKEYS.iter().find(|h| h.action == a).is_some_and(|h| {
                 held.get(pad)
                     .is_some_and(|held| h.chord.iter().all(|c| held.contains(c)))
-            });
+            })
+        };
+        if self.quit_since.is_some_and(|(pad, _)| !holds(&pad, Action::Quit)) {
+            self.quit_since = None;
+        }
+        self.running.retain(|(pad, a)| {
+            let still = holds(pad, *a);
             if !still {
                 out.push(HotkeyEvent::Stop { action: *a });
             }
@@ -343,6 +285,13 @@ impl Chords {
     /// Time passing: the radial menu opens once [`RADIAL_BUTTON`] has been
     /// held alone long enough.
     pub fn tick(&mut self, now: Instant) -> Vec<HotkeyEvent> {
+        if self
+            .quit_since
+            .is_some_and(|(_, t)| now.duration_since(t) >= QUIT_HOLD)
+        {
+            self.quit_since = None;
+            return vec![HotkeyEvent::Start { action: Action::Quit }];
+        }
         match self.l3_since {
             Some((pad, t))
                 if self.radial.is_none()
@@ -386,8 +335,10 @@ fn slot_at(x: f32, y: f32, was: Option<usize>) -> Option<usize> {
     Some(((angle / std::f32::consts::TAU * n).round() as usize) % RADIAL.len())
 }
 
+mod button;
 mod view;
 mod watch;
+pub use button::PadButton;
 pub use view::*;
 pub use watch::Watcher;
 

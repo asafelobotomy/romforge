@@ -39,6 +39,10 @@ fn select_and_start_quit_the_game() {
     assert!(w.pad(Some(&game), &button(Back, true), grace).is_empty());
     assert!(game.is_running());
     assert!(w.pad(Some(&game), &button(Start, true), grace).is_empty());
+    assert!(w.pad(Some(&game), &PadEvent::Tick, grace).is_empty());
+    assert!(game.is_running(), "held a moment first");
+    std::thread::sleep(crate::hotkeys::QUIT_HOLD + Duration::from_millis(50));
+    assert!(w.pad(Some(&game), &PadEvent::Tick, grace).is_empty());
     wait_for("the game to be stopped", || !game.is_running());
 }
 

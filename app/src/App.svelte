@@ -33,9 +33,9 @@
   import ThreatsDialog from "./ThreatsDialog.svelte";
   import Fullscreen from "./fullscreen/Fullscreen.svelte";
   import { fs, enter as enterFs, leave as leaveFs, toggle as toggleFs } from "./fullscreen/fs.svelte.js";
-  import { desktopPad, rowPad } from "./desktopKeys.js";
+  import { desktopPad, libraryKey, rowPad } from "./desktopKeys.js";
   import { playChoice, startGame } from "./play.js";
-  import { readyToPlay, unpacker } from "./unpack.js";
+  import { canStart, readyToPlay, unpacker } from "./unpack.js";
   import { edit, run as queue, reportTo } from "./jobs.svelte.js";
   import { remembered, remember } from "./sort.js";
   import { statusLabel } from "./labels.js";
@@ -301,17 +301,18 @@
     select(click({ picked, anchor, focus: selected }, rows, id, e));
   }
 
+  const showGame = (id) => ((view = "library"), (platform = "*"), (filter = ""), pick(id)); // from another page or the fullscreen mode: nothing left hiding it
   let table = $state(null);
 
-  // The selection keys (selection.js) when no text field has focus.
+  // The selection keys (selection.js), Enter and Ctrl+F: not a key something else took, nor one for a field, a page being read or a question.
   function listKeys(e) {
     const dialog = Object.values(shown).some(Boolean) || ui.viewer;
     if (view !== "library" || dialog) return;
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    const s = selectKey({ picked, anchor, focus: selected }, rows, e);
-    if (!s) return;
-    e.preventDefault();
-    select(s);
+    const at = document.activeElement;
+    const free = !(e.defaultPrevented || ["INPUT", "TEXTAREA", "SELECT"].includes(at?.tagName) || at?.closest?.('[role="document"], [role="dialog"], .scrim'));
+    const s = free && selectKey({ picked, anchor, focus: selected }, rows, e);
+    if (s) return void (e.preventDefault(), select(s));
+    if (libraryKey(e, at, free) === "play" && canStart(row) && !playing) play();
   }
 
   // The open dialog Escape closes first (the art picker not while busy).
@@ -319,10 +320,11 @@
 
   // Game pads: the fullscreen mode's when it is on, else the library's (not while `away`).
   const reveal = () => (rows.some((r) => r.id === selected) ? (select({ picked, anchor, focus: selected }), selected) : null);
-  const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators }) });
+  const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators, busy }) });
   const padRow = (a, id) => rowPad(a, id, { rows, sel: { picked, anchor, focus: selected }, select, count: () => picked.size, isOpen, toggle, play, playing });
   const unPad = listen("pad", (e) => hearPad(e.payload, { playing, say: (n) => (note = n), app: padApp }));
-  onDestroy(() => unPad.then((f) => f()));
+  const unStart = listen("start-fullscreen", () => fs.on || enterFs()); // started again with --fullscreen (Steam's shortcut)
+  onDestroy(() => Promise.all([unPad, unStart]).then((fs) => fs.forEach((f) => f())));
 
   load().finally(started).then(() => forgetGone(load)); // the start screen (index.html) goes once the library is there
   // Details' empty boxes: read at start and whenever Settings closes (above).
@@ -343,7 +345,7 @@
     if (e.key === "F11") (e.preventDefault(), toggleFs());
     else if (fs.on) return;
     else if (e.key === "Escape" && ui.viewer) ui.viewer = null;
-    else if (e.key === "Escape" && escapable()) shown[escapable()] = false;
+    else if (e.key === "Escape" && escapable()) escapable() === "settings" ? settings.close() : (shown[escapable()] = false);
     else listKeys(e);
   }}
 />
@@ -377,8 +379,8 @@
       <DetailPane {row} {detail} {lib} {busy} {listSort} {showEmpty} {regionFlags} open={pick} {forget} {applyPatchRow} {patcher} {artPicker} bind:note bind:error />
     {/if}
     <DatsView bind:this={dats} active={view === "dats"} {busy} bind:note bind:error {call} {run} {load} />
-    <SavesView bind:this={saves} active={view === "saves"} bind:note bind:error openGame={(id) => ((view = "library"), (platform = "*"), pick(id))} />
-    <AchievementsView active={view === "achievements"} {busy} bind:note bind:error {run} openGame={(id) => ((view = "library"), (platform = "*"), pick(id))} />
+    <SavesView bind:this={saves} active={view === "saves"} bind:note bind:error openGame={showGame} />
+    <AchievementsView active={view === "achievements"} {busy} bind:note bind:error {run} openGame={showGame} />
     <BiosView bind:this={bios} active={view === "bios"} {busy} bind:note bind:error {run} bind:needs={biosNeeds} {icons} {iconStyle} />
     <DashboardView active={view === "dashboard"} {icons} {iconStyle} go={(v, p) => (show(v), p !== undefined && (platform = p))} convert={() => cleanup.openCleanup(null, "convert")} />
     <OrganizeView active={view === "organize"} {busy} bind:note bind:confirmUndo {homeRoot} openImport={() => cleanup.openCleanup()} {run} {load} />
@@ -389,7 +391,7 @@
   <PadLayer />
 </div>
 <!-- Outside .app: none of the desktop's shared styles reach it. -->
-{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} {unpack} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}
+{#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} {unpack} desktop={(id) => (leaveFs(), showGame(id))} />{/if}
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; }
