@@ -119,9 +119,6 @@ jobs:
       # uQ's uq-speed kit: the real window opens fast, rests while idle, and quits.
       # WebKit goes on compiling the page's scripts for a while after it shows.
       - run: sudo apt-get install -y xvfb dbus
-      # The document portal mounts a folder in the check's temporary home, which then can't always
-      # be removed: the check passed and still failed. romforge doesn't need that portal here.
-      - run: sudo rm -f /usr/share/dbus-1/services/org.freedesktop.portal.Documents.service
       - name: Opens fast, rests, quits
         run: python3 scripts/check-uq-speed.py --settle 20 -- target/release/romforge-app
 
