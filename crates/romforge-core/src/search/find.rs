@@ -2,9 +2,9 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use super::{candidates_for, default_text, similarity};
-use crate::view;
+use super::{candidates_for, default_text};
 use crate::{Error, systems, wikidata};
+use crate::{titles, view};
 
 /// Where a Search result comes from (the "Scraper" of the dialog).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -34,6 +34,17 @@ impl std::str::FromStr for Scraper {
 /// Wikidata's entity search API (not the SPARQL query service).
 pub const WIKIDATA_API: &str = "https://www.wikidata.org/w/api.php";
 
+/// As the platform searched: the ones the file's header or extension
+/// points at (every one, for Wikidata), whatever the row is listed under.
+pub const ANY_THAT_FITS: &str = "";
+/// As the platform searched: every one, whatever the file looks like.
+pub const EVERY_PLATFORM: &str = "*";
+
+/// How many results a search gives, at most: for what the owner typed (a
+/// word like "mario" names many), and for a file's own name.
+const TYPED_LIMIT: usize = 100;
+const LIMIT: usize = 30;
+
 /// One row of the results table.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Found {
@@ -62,7 +73,8 @@ pub struct Found {
 
 /// Search one scraper for a row of `v` (the library's list). `text`: what
 /// the owner typed (the row's title or file name when empty); `system`:
-/// limit to this platform key.
+/// limit to this platform key, [`ANY_THAT_FITS`] or [`EVERY_PLATFORM`]
+/// (`None`: the row's own platform, else what fits the file).
 #[allow(clippy::too_many_arguments)]
 pub fn find(
     conn: &Connection,
@@ -75,13 +87,15 @@ pub fn find(
     databases: Option<&std::path::Path>,
 ) -> Result<Vec<Found>, Error> {
     let d = view::detail_in(conn, v, row_id)?;
+    let text = text.map(str::trim).filter(|t| !t.is_empty());
     match scraper {
         Scraper::Dat => {
+            let limit = if text.is_some() { TYPED_LIMIT } else { LIMIT };
             let mut year = conn.prepare_cached(
                 "SELECT value FROM game_meta m JOIN systems s ON s.system_id = m.system_id
                  WHERE s.key = ?1 AND m.title = ?2 AND m.field = 'releaseyear'",
             )?;
-            crate::suggest::for_detail(conn, databases, &d, text, system, 30)?
+            crate::suggest::for_detail(conn, databases, &d, text, system, limit)?
                 .into_iter()
                 .map(|t| {
                     let y: Option<String> = year
@@ -106,26 +120,36 @@ pub fn find(
                 .collect()
         }
         Scraper::Wikidata => {
-            let text = text
-                .filter(|t| !t.trim().is_empty())
-                .map(str::to_owned)
-                .unwrap_or_else(|| strip_tags(&default_text(&d)));
-            let system = system.map(str::to_owned).or(d.row.system.clone());
-            // When the platform is known, only video games on that platform
-            // (same P400 + P31 filter Enrich uses). Else any entity.
+            let text = text.map_or_else(|| strip_tags(&default_text(&d.row)), str::to_owned);
+            let system = match system {
+                Some(ANY_THAT_FITS | EVERY_PLATFORM) => None,
+                Some(key) => Some(key.to_owned()),
+                None => d.row.system.clone(),
+            };
+            // Only video games, on that platform when it is known (same
+            // P400 + P31 filter Enrich uses).
             let platforms = system
                 .as_deref()
                 .and_then(systems::by_key)
                 .map(|s| s.wikidata)
                 .filter(|p| !p.is_empty());
             let mut out = match platforms {
-                Some(p) => search_on_platforms(api, &text, p, system.as_deref())?,
+                Some(p) => search_games(api, &text, p, system.as_deref())?,
                 None => {
+                    let games = search_games(api, &text, &[], system.as_deref())?;
                     let url = format!(
                         "{api}?action=wbsearchentities&format=json&language=en&uselang=en&type=item&limit=20&search={}",
                         crate::fetch::encode_segment(&text)
                     );
-                    parse_entity_search(&crate::fetch::get_small(&url)?, &text, system.as_deref())?
+                    // By how labels start too ("golden" for GoldenEye),
+                    // which finds films and books as well: those go.
+                    let mut by_label =
+                        parse_entity_search(&crate::fetch::get_small(&url)?, &text, system.as_deref())?;
+                    by_label.retain(|f| {
+                        f.description.as_deref().is_none_or(|d| d.contains("game"))
+                            && !games.iter().any(|g| g.id == f.id)
+                    });
+                    games.into_iter().chain(by_label).collect()
                 }
             };
             // The candidates Enrich found equally good come too.
@@ -133,7 +157,7 @@ pub fn find(
                 if !out.iter().any(|f| f.id == c.qid) {
                     out.push(Found {
                         scraper,
-                        score: similarity(&text, &c.label),
+                        score: titles::score_typed(&text, &c.label),
                         year: c.years.first().copied(),
                         id: c.qid,
                         title: c.label,
@@ -155,17 +179,26 @@ pub fn find(
     }
 }
 
-/// MediaWiki search + entity labels, limited to video games on `platforms`.
-fn search_on_platforms(
+/// MediaWiki search + entity labels: video games, on `platforms` only
+/// (any, when empty).
+fn search_games(
     api: &str,
     text: &str,
     platforms: &[&str],
     system: Option<&str>,
 ) -> Result<Vec<Found>, Error> {
+    let on: Vec<String> = if platforms.is_empty() {
+        vec![String::new()]
+    } else {
+        platforms
+            .iter()
+            .map(|p| format!(" haswbstatement:P400={p}"))
+            .collect()
+    };
     let mut ids: Vec<String> = Vec::new();
-    for platform in platforms {
+    for on in on {
         let sr = format!(
-            "{text} haswbstatement:P400={platform} haswbstatement:P31={}|P31={}",
+            "{text}{on} haswbstatement:P31={}|P31={}",
             wikidata::GAME,
             wikidata::EDITION
         );
@@ -179,6 +212,8 @@ fn search_on_platforms(
             }
         }
     }
+    // As many as one request for labels takes.
+    ids.truncate(50);
     if ids.is_empty() {
         return Ok(Vec::new());
     }
@@ -268,7 +303,7 @@ fn found(id: String, title: String, description: Option<String>, text: &str, sys
     let year = description.as_deref().and_then(first_year);
     Found {
         scraper: Scraper::Wikidata,
-        score: similarity(text, &title),
+        score: titles::score_typed(text, &title),
         id,
         title,
         system: system.map(str::to_owned),

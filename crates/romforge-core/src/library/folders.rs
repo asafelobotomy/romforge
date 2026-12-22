@@ -53,6 +53,7 @@ impl Library {
             None => self.kept_scope(root)?,
         };
         let mut report = self.scan_with(root, scope, opts, progress)?;
+        report.gone = self.forget_gone()?;
         report.auto_named = self.auto_identify_after_scan(&opts.cancel)?;
         Ok(FolderScan {
             report,
@@ -304,9 +305,11 @@ impl Library {
                 Err(e) => out.push(Err((path, e.to_string()))),
             }
         }
+        // Folders not rescanned here may have lost files too.
+        let gone = self.forget_gone()?;
         let named = self.auto_identify_after_scan(&opts.cancel)?;
         if let Some(Ok(last)) = out.iter_mut().rev().find(|r| r.is_ok()) {
-            last.auto_named = named;
+            (last.gone, last.auto_named) = (gone, named);
         }
         Ok(out)
     }

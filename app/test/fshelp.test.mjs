@@ -17,13 +17,14 @@ test("the help bar for uQ's keyboard, the results and a game running", () => {
   assert.deepEqual(helpBar({ screen: "search", keyboard: "uq" }).at(-1), ["back", "Close keyboard"]);
   assert.deepEqual(helpBar({ screen: "search", keyboard: "uq", searchOn: "results" })[1], ["accept", "Open"]);
   assert.deepEqual(helpBar({ screen: "search" })[1], ["accept", "Type"]);
-  assert.deepEqual(helpBar({ screen: "game", playing: true, quitChord: "Select+Start" }), [["accept", "Stop the game"], ["Select+Start", "Quits a game"]]);
+  assert.deepEqual(helpBar({ screen: "game", playing: true, quitChord: "Select+Start" }), [["accept", "Stop the game"], ["north", "Frame generation"], ["Select+Start", "Quits a game"]]);
   assert.deepEqual(helpBar({ screen: "game", playing: true, menu: {} })[1], ["accept", "Choose"], "the Stop question");
 });
 
 test("the search's help bar on a keyboard names its keys", () => {
-  const keys = helpBar({ screen: "search", keys: true });
-  assert.deepEqual(keys[1], ["accept", "Results"], "Enter goes to the results");
+  const keys = helpBar({ screen: "search", keys: true, searchOn: "typed" });
+  assert.deepEqual(keys[0], ["accept", "Results"], "once typed, Enter goes to the results");
+  assert.deepEqual(helpBar({ screen: "search", keys: true })[1], ["accept", "Type"], "before that, Enter presses the key lit");
   assert.deepEqual(keys.at(-1), ["back", "Close"], "Escape leaves");
   assert.deepEqual(helpBar({ screen: "search", keys: true, searchOn: "results" })[2], ["back", "Keyboard"]);
 });
