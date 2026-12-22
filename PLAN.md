@@ -4126,7 +4126,16 @@ Sources looked at (coverage measured on the owner's 84 games):
 - *GameFAQs*: the authors keep the copyright and allow hosting there only:
   a link at most (P4769, 60 of the 84).
 - *Scans of printed guides* (archive.org): copyrighted, and some were taken
-  down at Nintendo's request: not used.
+  down at Nintendo's request: not used. Of its strategy guides collection
+  (3,773 items) 31 have a licence set, none believable for a game of the
+  84; the GameFAQs dumps there state none. A search opens in the browser.
+- *Wikibooks* (owner's choice, 2026-12-22): used. CC BY-SA 4.0. Its
+  robots.txt allows `/wiki/` pages, not its API. 69 books on console games
+  were looked through; `guide/wikibooks/books.tsv` lists the usable ones
+  (9 of the 84 games), and its own "completed" labels aren't reliable.
+  Left out: books citing outside FAQs nothing shows may be copied (Medal of
+  Honor: Frontline, Mario Adventure, Infiltrator II), and pictures hosted
+  on Wikibooks itself (fair use).
 
 Still open:
 

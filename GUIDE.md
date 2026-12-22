@@ -1123,6 +1123,8 @@ file is downloaded from Tesseract's `tessdata_fast` when first used, into
 romforge-cli guide add "Super Metroid" ~/walkthrough.txt
 romforge-cli guide list "Super Metroid"
 romforge-cli guide remove "Super Metroid" --pick 1 --yes
+romforge-cli guide find "Chrono Trigger"       # Wikibooks', numbered
+romforge-cli guide download "Chrono Trigger" --pick 1
 ```
 
 A game's **Guide** tab keeps guides of your own: PDF, plain text, Markdown
@@ -1134,6 +1136,22 @@ text size. Plain text may be UTF-8, UTF-16 or Windows-1252. HTML and
 Markdown are sanitized first (DOMPurify): no scripts, styles, forms or
 frames, and pictures the file links to aren't loaded (a link stands in);
 save the page as a PDF to keep them.
+
+**Wikibooks' guides** can be downloaded there too, for about thirty
+well-known games (Chrono Trigger, Final Fantasy IV, VI and VII, most Zelda
+and Mario games…): the ones on [Wikibooks](https://en.wikibooks.org) that
+were looked through and found usable, each with what it covers. A download
+joins the book's chapters into one HTML file with its pictures, kept like
+your own guides and read offline. It takes about a second for each chapter,
+as Wikibooks is asked for one page at a time. The text is under CC BY-SA
+4.0; the copy names its source, its contributors and the licence. Only
+Wikimedia Commons' pictures are taken, as the others on Wikibooks may not
+be free to copy.
+
+**Find more** (on the tab, when it has a guide) also opens a search for the
+game on GameFAQs, VGMaps or archive.org in your browser. romforge doesn't
+download from those: their guides and maps are their authors' and
+publishers'. A file you save from one can be dropped on the tab.
 
 RetroAchievements' guides are on the **Achievements** tab; see
 [RetroAchievements](#retroachievements).

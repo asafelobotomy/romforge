@@ -6,13 +6,13 @@
 //! Wikimedia Commons' (free licences; each links to the page that names
 //! its author), as Wikibooks' own may be there as fair use. The books
 //! offered are the ones read through and found usable (`books.tsv`);
-//! many others are stubs.
+//! many others are stubs, or take from guides nothing says may be copied.
 //!
 //! Only `/wiki/` pages are read, as its robots.txt allows (not its API),
 //! one at a time. A book's chapters are joined into one HTML file with
 //! its pictures inside, so it reads offline.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -28,6 +28,8 @@ use crate::{Error, wikidata};
 
 mod page;
 
+/// The notice on a page that may not be Wikibooks' to share.
+const COPIED: &str = "might have been copied from outside Wikibooks";
 const SITE: &str = "https://en.wikibooks.org";
 /// Book page, how much it covers, system keys, titles (`|` between).
 const BOOKS: &str = include_str!("wikibooks/books.tsv");
@@ -35,7 +37,7 @@ const BOOKS: &str = include_str!("wikibooks/books.tsv");
 const MAX_PAGE: u64 = 8 << 20;
 /// The most chapters taken, and bytes of pictures put in the file (its
 /// Base64 is a third more, and a text guide is 16 MB at most).
-const MAX_CHAPTERS: usize = 80;
+const MAX_CHAPTERS: usize = 200;
 const MAX_PICTURES: usize = 9 << 20;
 
 /// A book Wikibooks has for a game.
@@ -91,50 +93,70 @@ fn get_page(page: &str) -> Result<Option<String>, Error> {
     Ok(body.map(|b| String::from_utf8_lossy(&b).into_owned()))
 }
 
-/// The book's pages in reading order, each with its content's HTML: the
-/// main page, its chapters as it links them, and theirs after each.
+/// A book's pages.
+#[derive(Default)]
+struct Pages {
+    /// In reading order: each name, and its content's HTML.
+    list: Vec<(String, String)>,
+    /// Each name a page goes by (a redirect's too), and its number.
+    names: BTreeMap<String, usize>,
+}
+
+/// Read the book: its main page, its chapters as that links them, and
+/// theirs after each.
 fn chapters(
     book: &str,
     get: &mut dyn FnMut(&str) -> Result<Option<String>, Error>,
     cancel: &Cancel,
     step: &mut dyn FnMut(Step),
-) -> Result<Vec<(String, String)>, Error> {
-    let gone = || Error::Guide(format!("Wikibooks has no page “{book}” romforge can read"));
-    let mut out: Vec<(String, String)> = Vec::new();
+) -> Result<Pages, Error> {
+    let mut out = Pages::default();
     let mut todo = vec![(book.to_owned(), 0)];
-    let mut seen = vec![book.to_owned()];
+    let mut seen = BTreeSet::from([book.to_owned()]);
     while let Some((name, depth)) = todo.pop() {
         cancel.check()?;
-        step(Step::new(out.len() as u64, seen.len() as u64, "Chapters"));
-        let html = get(&name)?;
-        let Some(text) = html.as_deref().and_then(page::content) else {
-            if out.is_empty() {
-                return Err(gone());
+        step(Step::new(out.list.len() as u64, seen.len() as u64, "Chapters"));
+        let html = get(&name)?.unwrap_or_default();
+        let Some(text) = page::content(&html) else {
+            if out.list.is_empty() {
+                return Err(Error::Guide(format!(
+                    "Wikibooks has no page “{book}” romforge can read"
+                )));
             }
             continue;
         };
+        let real = page::real_name(&html).unwrap_or_else(|| name.clone());
+        if let Some(&n) = out.names.get(&real) {
+            out.names.insert(name, n);
+            continue;
+        }
+        // Wikibooks' own doubt about where a page is from.
+        if text.contains(COPIED) {
+            continue;
+        }
         if depth < 2 {
             let mut next: Vec<(String, u8)> = Vec::new();
             for link in page::links(text, book) {
-                if seen.len() < MAX_CHAPTERS && !seen.contains(&link) {
-                    seen.push(link.clone());
+                if seen.len() < MAX_CHAPTERS && seen.insert(link.clone()) {
                     next.push((link, depth + 1));
                 }
             }
             // Taken from the end: the first link is read next.
             todo.extend(next.into_iter().rev());
         }
-        out.push((name, text.to_owned()));
+        let n = out.list.len();
+        out.names.insert(name, n);
+        out.names.insert(real.clone(), n);
+        out.list.push((real, text.to_owned()));
     }
     Ok(out)
 }
 
-/// One HTML file of the chapters, its pictures' places given by
-/// `picture` (a `data:` address, or none).
-fn bind(book: &str, pages: &[(String, String)], pictures: &BTreeMap<String, String>) -> String {
+/// One HTML file of the chapters, with `pictures` (each address's
+/// `data:` one) inside.
+fn bind(book: &str, pages: &Pages, pictures: &BTreeMap<String, String>) -> String {
     let title = page::escape(book);
     let url = address(book);
-    let names: Vec<&str> = pages.iter().map(|(n, _)| n.as_str()).collect();
     let mut out = format!(
         "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title></head><body>\n\
          <h1>{title}</h1>\n\
@@ -145,12 +167,12 @@ fn bind(book: &str, pages: &[(String, String)], pictures: &BTreeMap<String, Stri
          and left out menus and some pictures. Each picture links to the page naming its author and licence.</p>\n",
         fetch::encode_segment(&book.replace(' ', "_")),
     );
-    for (i, (name, text)) in pages.iter().enumerate() {
+    for (i, (name, text)) in pages.list.iter().enumerate() {
         if i > 0 {
             let short = name.strip_prefix(book).unwrap_or(name).trim_start_matches('/');
             out += &format!("<h1 id=\"c{i}\">{}</h1>\n", page::escape(short));
         }
-        out += &page::clean(text, i, &names, pictures);
+        out += &page::clean(text, i, &pages.names, pictures);
         out.push('\n');
     }
     out + "</body></html>\n"
@@ -180,7 +202,7 @@ pub fn download(
     }
     let pages = chapters(book, &mut get_page, cancel, step)?;
     let mut wanted: Vec<String> = Vec::new();
-    for (_, text) in &pages {
+    for (_, text) in &pages.list {
         for p in page::pictures(text) {
             if !wanted.contains(&p) {
                 wanted.push(p);

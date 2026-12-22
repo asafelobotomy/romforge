@@ -7,21 +7,24 @@ use std::collections::BTreeMap;
 
 use super::{SITE, named};
 
-/// Left out, with all inside: menus, edit links and notices.
+/// Left out, with all inside: menus and edit links. Not the notices
+/// (`messagebox`): some credit where the text is from.
 const DROP: &[&str] = &[
     "mw-editsection",
     "navbox",
     "noprint",
     "toc",
-    "metadata",
-    "ambox",
+    "sidebar",
+    "mw-cite-backlink",
     "mw-empty-elt",
-    "subpages",
 ];
 const DROP_TAGS: &[&str] = &["style", "script", "noscript", "link", "meta"];
 const VOID: &[&str] = &["br", "hr", "img", "link", "meta", "wbr", "input", "col", "source"];
-/// Wikimedia Commons' pictures: all under free licences.
-const COMMONS: &str = "//upload.wikimedia.org/wikipedia/commons/";
+/// Where Wikimedia Commons' pictures are: all under free licences.
+const COMMONS: &[&str] = &[
+    "//upload.wikimedia.org/wikipedia/commons/",
+    "//thumb.wikimedia.org/wikipedia/commons/",
+];
 
 pub fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -38,8 +41,9 @@ fn unescape(s: &str) -> String {
 
 /// The article's own HTML, inside its `mw-parser-output`.
 pub fn content(html: &str) -> Option<&str> {
-    let at = html.find("mw-parser-output")?;
-    let rest = &html[at..];
+    // A main page has an earlier one, around its status icon.
+    let rest = &html[html.find("id=\"mw-content-text\"")?..];
+    let rest = &rest[rest.find("mw-parser-output")?..];
     let rest = &rest[rest.find('>')? + 1..];
     let end = [
         "<!-- \nNewPP limit report",
@@ -50,6 +54,13 @@ pub fn content(html: &str) -> Option<&str> {
     .filter_map(|m| rest.find(m))
     .min()?;
     Some(&rest[..end])
+}
+
+/// The page's own name, when a redirect to it was asked for.
+pub fn real_name(html: &str) -> Option<String> {
+    let name = html.split_once("\"wgPageName\":\"")?.1.split_once("\",")?.0;
+    let name: String = serde_json::from_str(&format!("\"{name}\"")).ok()?;
+    Some(name.replace('_', " "))
 }
 
 /// A piece of HTML: a tag (with its brackets), or the text before one.
@@ -124,6 +135,8 @@ fn kept(html: &str) -> impl Iterator<Item = Piece<'_>> {
             return false;
         }
         let drop = DROP_TAGS.contains(&name)
+            // A picture the page names but the site doesn't have.
+            || attr(t, "typeof").is_some_and(|c| c.contains("mw:Error"))
             || attr(t, "class").is_some_and(|c| c.split(' ').any(|c| DROP.contains(&c)));
         if drop && !closing && !VOID.contains(&name) {
             out = Some((name, 1));
@@ -151,7 +164,11 @@ pub fn links(html: &str, book: &str) -> Vec<String> {
 fn picture(tag: &str) -> Option<String> {
     let src = attr(tag, "src")?;
     let src = src.strip_prefix("https:").unwrap_or(src);
-    src.starts_with(COMMONS)
+    // Without its query, which only says where it was seen.
+    let src = src.split('?').next()?;
+    COMMONS
+        .iter()
+        .any(|c| src.starts_with(c))
         .then(|| format!("https:{}", unescape(src)))
 }
 
@@ -165,9 +182,14 @@ pub fn pictures(html: &str) -> Vec<String> {
         .collect()
 }
 
-/// Chapter `n`'s content for the file: links between `names`' chapters
+/// Chapter `n`'s content for the file: links between chapters (`names`: each one's number)
 /// stay in it, others go to the site, and ids are the chapter's own.
-pub fn clean(html: &str, n: usize, names: &[&str], pictures: &BTreeMap<String, String>) -> String {
+pub fn clean(
+    html: &str,
+    n: usize,
+    names: &BTreeMap<String, usize>,
+    pictures: &BTreeMap<String, String>,
+) -> String {
     let mut out = String::with_capacity(html.len());
     for p in kept(html) {
         let t = match p {
@@ -181,7 +203,8 @@ pub fn clean(html: &str, n: usize, names: &[&str], pictures: &BTreeMap<String, S
             let alt = attr(t, "alt").unwrap_or("");
             match picture(t).and_then(|u| pictures.get(&u)) {
                 Some(data) => out += &format!("<img src=\"{data}\" alt=\"{alt}\">"),
-                None => out += &format!("[{}]", if alt.is_empty() { "Picture" } else { alt }),
+                None if alt.is_empty() => {}
+                None => out += &format!("[{alt}]"),
             }
             continue;
         }
@@ -193,7 +216,7 @@ pub fn clean(html: &str, n: usize, names: &[&str], pictures: &BTreeMap<String, S
             let to = if let Some(a) = href.strip_prefix('#') {
                 format!("#c{n}-{a}")
             } else if let Some((page, anchor)) = page_of(href) {
-                match names.iter().position(|p| *p == page) {
+                match names.get(&page).copied() {
                     Some(i) if !anchor.is_empty() => format!("#c{i}-{anchor}"),
                     // The first page starts the file.
                     Some(0) => "#".into(),

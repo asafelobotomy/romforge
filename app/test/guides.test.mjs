@@ -1,3 +1,4 @@
+import { guideSearches } from "../src/guides.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decode, isGuide, pageTitle, slug, wikiLink } from "../src/guides.js";
@@ -26,4 +27,10 @@ test("the wiki's links stay in the reader", () => {
 test("the files a guide may be", () => {
   assert.ok(isGuide("/a/Walkthrough.TXT") && isGuide("x.htm"));
   assert.ok(!isGuide("x.docx") && !isGuide("txt.exe"));
+});
+
+test("searches of other sites carry the game's name", () => {
+  const all = guideSearches("Ratchet & Clank");
+  assert.deepEqual(all.map(([site]) => site), ["GameFAQs", "VGMaps", "archive.org"]);
+  for (const [, url] of all) assert.match(decodeURIComponent(new URL(url).search), /Ratchet & Clank/);
 });
