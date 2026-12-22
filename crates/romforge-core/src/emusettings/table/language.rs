@@ -155,6 +155,16 @@ pub(super) const CONSOLE: &[Setting] = &[
         LANGUAGE,
     ),
     Setting {
+        key: "bezel",
+        label: "Frame around the picture",
+        hint: "Fill the bars beside a 4:3 or handheld picture on a wide screen with a plain dark frame (a bezel) of romforge's own. RetroArch's consoles and handhelds; consoles are held at 4:3 while it is on. Other bezel packs: set them as RetroArch's overlay under All settings.",
+        kind: Kind::Bool,
+        global: false,
+        default: "false",
+        choices: &[],
+        keys: &[k_ra(super::super::super::launch::bezel::ENABLE, super::files::TF)],
+    },
+    Setting {
         key: "player1",
         label: "Player 1's controller",
         hint: "The controller that plays as player 1 whenever it is connected, whichever was plugged in first. Started from Steam, every controller is Steam's own, so set the order in Steam instead.",

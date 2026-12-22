@@ -564,7 +564,17 @@ in RetroArch, Flycast and mGBA; a game's Settings tab sets it for one game
 in RetroArch. **Player 1's controller** (RetroArch's tab, or one game's
 Settings) names the controller that plays as player 1 whenever it is
 connected; `romforge-cli pads` lists the ones connected. Started from
-Steam, every controller is Steam's own, so the order is Steam's to set. A
+Steam, every controller is Steam's own, so the order is Steam's to set.
+**Frame around the picture** (RetroArch's tab, or one game's Settings;
+`emulator set retroarch bezel true`) fills the bars beside a 4:3 or
+handheld picture on a wide screen with a plain dark frame, a bezel.
+romforge draws it itself, for the system's shape and your screen's size
+(`Emulators/config/retroarch/bezels/`), and RetroArch shows it as an
+overlay; nothing is downloaded. Consoles are held at 4:3 while it is on,
+handhelds keep their core's shape, and systems with a wide or changing
+picture (arcade, DS, PSP) get none. The screen's size is the first
+connected display's; `ROMFORGE_SCREEN=2560x1440` says otherwise. With
+integer scaling on, the picture is smaller than the frame's opening. A
 Flatpak emulator uses the same copy: it starts as `flatpak run
 --command=env <id> XDG_CONFIG_HOME=… <program>`, which sets the folders
 inside the sandbox over Flatpak's `~/.var/app/<id>/` ones, where only the
@@ -1535,6 +1545,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | A game as its own Steam entry | `steam-games list/add/remove/sync [--dry-run]` | a game's menu → Add to Steam; Settings → Steam → Update Steam's list… |
 | A copy of your saves in a second folder | `saves-copy [--to FOLDER \| --off] [--pull] [--apply]` | Settings → Display → A copy of your saves in a second folder |
 | Your screenshots of a game | `screenshots GAME` | Details → Your screenshots |
+| A frame (bezel) around the picture | `emulator set retroarch bezel true` | Emulator Settings → RetroArch → Frame around the picture |
 | Console language, resume, player 1's controller | `emulator set global language ja`, `emulator set global auto_state true`, `pads` and `emulator set retroarch player1 "054c:0ce6 DualSense"` | Emulator Settings → Global, and RetroArch's tab |
 | Collections and saved searches | `collection list/add/remove/search/delete` | the lists' drop-down, a game's menu; fullscreen platforms and Select → Collections |
 | Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |

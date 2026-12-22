@@ -4236,8 +4236,16 @@ Steam entries of their own (`steam::games`): marked per game, Steam's
 list made to match in one step, each entry starting romforge with
 `--play=`, which quits with the game. Not tried against a real Steam.
 
-Still to build: bezels per platform (shaders are being built as romforge's
-own filters, in their own change).
+*(Built 2026-12-22.)* Bezels: a plain frame of romforge's own, drawn in
+code per picture shape and screen size (`launch::bezel`), shown by
+RetroArch as an overlay through the system's `--appendconfig` file. No
+pack is shipped or downloaded: none found is CC0, and the Bezel Project's
+has no licence. Seen in a real RetroArch (1.18, software GL) at 1920x1080
+and 1280x800: the opening met the picture to the pixel. Not built: frames
+for the standalone emulators (no overlay layer; a .fx pass could draw
+one), per-system artwork, and downloading someone else's pack.
+
+Shaders are romforge's own filters, in their own change.
 
 ## Later ideas (parked, do not build yet)
 
