@@ -1570,6 +1570,29 @@ reads nod's; not yet against Dolphin itself or a real disc.
   a wheel by default, glow and scanlines as options), each with its
   colours, layouts, a text size and the
   theme's own options. Changes apply at once and are kept.
+- **A game pad in the window**: everything in the window works from a pad
+  too. The d-pad or left stick moves a thick ring to the nearest thing
+  that way (toolbar, sidebar, list, Details, any page or dialog), A
+  presses it, B goes back, the right stick scrolls. LB/RB turn tabs, or
+  the platforms from the list; LT/RT go to the first and last; Start opens
+  Settings, Select Emulator Settings. On a game A plays, Y picks several,
+  X shows its versions. A drop-down, a text field, a question or a file
+  picker opens romforge's own, made for the pad (X deletes and Y is a
+  space on its keyboard; X goes up a folder in the picker). In a manual,
+  LB/RB turn the page and A puts a box on it to highlight the text or note
+  the area in it. A bar at the bottom names the buttons; it goes when the
+  mouse or a key is used. While a game runs the pad is the game's, until
+  you bring romforge's window forward yourself.
+
+  How (`app/src/padnav.js`, `app/src/pad/`): the focus goes by where
+  things are on screen (`spatial.js`), so a new button needs nothing. A
+  part that wants a press for itself listens for the `pad` event its
+  element hears first and calls `preventDefault()`; `data-pad-skip` leaves
+  out what only a mouse can use and something else does too,
+  `data-pad-first` is where a dialog starts, `data-pad-back` its way out
+  when a click beside it isn't. Ask and pick files through `dialogs.js`,
+  never the dialog plugin directly: the system's windows can't be used
+  with a pad.
 - **Hotkeys** on the pad while a game runs, the same for every emulator
   (romforge reads them itself; the emulators' own pad hotkeys are off):
   Select+Start quits, Select+R1 saves a state, Select+L1 loads it, L3+R3
@@ -2121,7 +2144,10 @@ or 8 MB in all, variables not named `--fs-…`.
   stands back for romforge, the search keeps romforge's keyboard.
 - **The pad and the focus:** romforge reads the pads itself, so it hears
   them while another window has the focus; those presses are ignored
-  (both modes) until romforge is in front again.
+  (both modes) until romforge is in front again. Started by Steam, only
+  Steam's virtual pad is read. With Steam merely running beside romforge
+  the physical pads are read too, since Steam's virtual pad may stay
+  silent then; a press heard from both counts once.
 - **A game running:** looking at romforge while a game started from the
   fullscreen mode runs shows the game, its emulator and how long it has
   run, with **Stop** (A, then Yes): the emulator is asked to save and

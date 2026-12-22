@@ -4062,6 +4062,29 @@ writes `.m3u` playlists and Play starts them.
   `.ccd` -> `.cue` writer would let them convert.
 - Unknown discs named "(Disc N)" with no playlist stay one row each.
 
+## The window by game pad (asked for and built 2026-12-22)
+
+Asked: "make sure that window mode of romforge can be fully navigated via
+any recognized gamepad". Before, a pad moved the library's list and the
+focus inside a dialog, and nothing else.
+
+**Built:** `app/src/pad/` (GUIDE has how it works): focus by place on
+screen everywhere, own drop-down list, keyboard, questions and file picker
+(`browse.rs`) in place of the ones a pad can't use, several games picked
+with Y, the right stick scrolling, manuals marked with a box, the pad bar;
+Steam's silent virtual pad no longer mutes the real one. Checked in
+Chromium with simulated presses and made-up data: from every control each
+direction was pressed, and every page, Settings tab, Details tab, toolbar
+menu and eleven dialogs reached all their controls.
+
+**Open:**
+- Not yet tried with a real pad, nor in WebKitGTK; an emulator's own tab
+  in Emulator Settings and the dialogs that need real files (BIOS import,
+  scan preview, flagged files, unpacking) weren't opened in the check.
+- Dragging files in and closing the window need a mouse or the desktop
+  (every drop has a button beside it).
+- The keyboard has no uQ hand-over, as the fullscreen search has.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes

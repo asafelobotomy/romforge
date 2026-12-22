@@ -94,6 +94,9 @@ like; romforge finds them on its own, Flatpaks too.
 
 ## Playing with a game pad
 
+The window works from a pad as well as from a mouse: a bar at the bottom
+says what each button does. For the sofa there is the fullscreen mode.
+
 The fullscreen mode lays your platforms along the top and their games
 below as large box art. **A** opens a game, **A** again plays it,
 **X** makes it a favourite, **Start** opens the menu (with **Search**, an

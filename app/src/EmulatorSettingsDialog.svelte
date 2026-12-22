@@ -5,7 +5,7 @@
   import BackupPanel from "./BackupPanel.svelte";
   import { edit, run } from "./jobs.svelte.js";
   import { size } from "./lib.js";
-  import { ask, open as pickFile } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFile } from "./dialogs.js";
   import CoresPanel from "./CoresPanel.svelte";
   import HotkeysPanel from "./HotkeysPanel.svelte";
   import RawSettings from "./RawSettings.svelte";

@@ -14,7 +14,7 @@
   import ArtPicker from "./ArtPicker.svelte";
   import ScanPreview from "./ScanPreview.svelte";
   import RunOptions from "./RunOptions.svelte";
-  import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { open as pickFolder } from "./dialogs.js";
   import DatsView from "./DatsView.svelte";
   import BiosView from "./BiosView.svelte";
   import AchievementsView from "./AchievementsView.svelte";
@@ -32,7 +32,7 @@
   import ThreatsDialog from "./ThreatsDialog.svelte";
   import Fullscreen from "./fullscreen/Fullscreen.svelte";
   import { fs, enter as enterFs, leave as leaveFs, toggle as toggleFs } from "./fullscreen/fs.svelte.js";
-  import { desktopPad } from "./desktopKeys.js";
+  import { desktopPad, rowPad } from "./desktopKeys.js";
   import { playChoice, startGame } from "./play.js";
   import { readyToPlay, unpacker } from "./unpack.js";
   import { edit, run as queue, reportTo } from "./jobs.svelte.js";
@@ -41,9 +41,10 @@
   import { storedView, storeView, grouped, libraryRows, onPlatform, isGame } from "./listing.js";
   import { refreshNote, scanNote, cleanupNote, enrichNote } from "./notes.js";
   import { datsFirst } from "./datsFirst.js";
-  import { ui, justBack } from "./ui.svelte.js";
+  import { ui } from "./ui.svelte.js";
   import { listen } from "@tauri-apps/api/event";
-  import { away, padAction } from "./padnav.js";
+  import { hearPad } from "./padnav.js";
+  import PadLayer from "./pad/PadLayer.svelte";
   import { click, key as selectKey, targets, enrichJob } from "./selection.js";
   import { started } from "./starting.js";
 
@@ -317,14 +318,10 @@
   const escapable = () => ["jobs", "settings", "emu", "clean", "search", "naming", "patch", "picker", "play", "preview", "runopts", "home"].find((d) => shown[d] && !(d === "picker" && busy));
 
   // Game pads: the fullscreen mode's when it is on, else the library's (not while `away`).
-  const padLibrary = (a) => desktopPad(a, { view, rows, row, busy, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), pick, play, listKeys, settings, emulators });
-  const unPad = listen("pad", (e) => {
-    const p = e.payload;
-    if (p.kind === "connected") note = `Game pad connected: ${p.name}`;
-    else if (p.kind === "disconnected") note = `Game pad disconnected: ${p.name}`;
-    else if (fs.on && !away()) ((fs.padSeen = true), fs.pad?.(p.action));
-    else if (!playing && !justBack() && !away()) padAction(p.action, padLibrary);
-  });
+  const reveal = () => (rows.some((r) => r.id === selected) ? (select({ picked, anchor, focus: selected }), selected) : null);
+  const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators }) });
+  const padRow = (a, id) => rowPad(a, id, { rows, sel: { picked, anchor, focus: selected }, select, count: () => picked.size, isOpen, toggle, play, playing });
+  const unPad = listen("pad", (e) => hearPad(e.payload, { playing, say: (n) => (note = n), app: padApp }));
   onDestroy(() => unPad.then((f) => f()));
 
   load().finally(started); // the start screen (index.html) goes once the library is there
@@ -375,7 +372,7 @@
     <Sidebar {lib} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
 
     {#if view === "library"}
-      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} bind:filter bind:listMode bind:listSort bind:table />
+      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {padRow} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} bind:filter bind:listMode bind:listSort bind:table />
 
       <DetailPane {row} {detail} {lib} {busy} {listSort} {showEmpty} {regionFlags} open={pick} {forget} {applyPatchRow} {patcher} {artPicker} bind:note bind:error />
     {/if}
@@ -389,6 +386,7 @@
 
   <JobsBar note={busy || note} error={busy ? "" : error} openJobs={() => (shown.jobs = true)} />
   <JobsDialog bind:open={shown.jobs} />
+  <PadLayer />
 </div>
 <!-- Outside .app: none of the desktop's shared styles reach it. -->
 {#if fs.on}<Fullscreen {lib} {icons} {iconStyle} {playing} {note} {error} play={playRow} {unpack} desktop={(id) => (leaveFs(), (view = "library"), pick(id))} />{/if}

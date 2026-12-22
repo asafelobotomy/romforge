@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
   import { run } from "./jobs.svelte.js";
 
   // Save states left in the old States/ folder (before they lived in
