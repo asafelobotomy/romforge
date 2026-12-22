@@ -169,8 +169,20 @@ fn a_live_book_downloads() {
         scan: false,
     };
     let game = ("SNES", "Chrono Trigger (USA)");
-    let g = download(&conn, &to, game, "Chrono Trigger", &Cancel::default(), &mut |_| {}).unwrap();
+    let g = download(
+        &conn,
+        &to,
+        game,
+        "Chrono Trigger",
+        &Cancel::default(),
+        &mut |_| {},
+    )
+    .unwrap();
     let html = std::fs::read_to_string(&g.path).unwrap();
-    println!("{} KB, {} pictures", html.len() / 1024, html.matches("data:image/").count());
+    println!(
+        "{} KB, {} pictures",
+        html.len() / 1024,
+        html.matches("data:image/").count()
+    );
     assert!(html.contains("The Millennial Fair") && html.contains("data:image/"));
 }

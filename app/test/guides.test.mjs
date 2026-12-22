@@ -1,7 +1,6 @@
-import { guideSearches } from "../src/guides.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decode, isGuide, pageTitle, slug, wikiLink } from "../src/guides.js";
+import { decode, guideSearches, isGuide, pageTitle, slug, wikiLink } from "../src/guides.js";
 
 test("text reads whatever its encoding", () => {
   const bytes = (...b) => new Uint8Array(b).buffer;
