@@ -1,7 +1,7 @@
 <script>
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFile } from "@tauri-apps/plugin-dialog";
+  import { open as pickFile } from "./dialogs.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { basename } from "./lib.js";
   import { displayTitle } from "./labels.js";

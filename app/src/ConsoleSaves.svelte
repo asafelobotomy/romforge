@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask, open as pickFile, save as pickTarget } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFile, save as pickTarget } from "./dialogs.js";
   import ConsoleCard from "./ConsoleCard.svelte";
   import SaveIcon from "./SaveIcon.svelte";
   import { size } from "./lib.js";

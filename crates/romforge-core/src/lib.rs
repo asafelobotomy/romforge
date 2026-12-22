@@ -8,6 +8,7 @@ pub mod artsources;
 mod atomic;
 pub mod av;
 pub mod background;
+pub mod browse;
 pub mod cache;
 pub mod cheevos;
 pub mod chunks;
@@ -27,6 +28,7 @@ pub mod firmware;
 pub mod framegen;
 pub mod gamescope;
 mod gone;
+pub mod guide;
 pub mod hash;
 pub mod headers;
 pub mod home;
@@ -148,6 +150,8 @@ pub enum Error {
     Install(String),
     #[error("antivirus: {0}")]
     Antivirus(String),
+    #[error("{0}")]
+    Guide(String),
     #[error("manual: {0}")]
     Manual(String),
     #[error("settings: {0}")]

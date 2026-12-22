@@ -1,5 +1,5 @@
 <script>
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
 
   // Redump's extras for verified discs (the CLI's `dat extras`): cue and
   // GDI sheets, LibCrypt SBI files and PS3 disc keys, listed first, then

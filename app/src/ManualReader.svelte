@@ -17,10 +17,11 @@
   // text or on an area of a page, kept in a collection for the game
   // (`rowId`). `onpage` hears the page so it can be remembered. A scanned
   // manual can be read by OCR (Tesseract, in the app), a page as it's
-  // shown or all at once for search; what it reads is kept.
+  // shown or all at once for search; what it reads is kept. A guide
+  // (`what`) is read the same, without the collection and OCR (no `rowId`).
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-  let { src, start = 1, rowId = null, onpage, error = $bindable("") } = $props();
+  let { src, start = 1, rowId = null, what = "manual", onpage, error = $bindable("") } = $props();
 
   let doc = $state.raw(null);
   let pages = $state(0);
@@ -107,13 +108,13 @@
   let opening = 0;
   let loaded = null;
   $effect(() => () => {
-    loaded?.destroy();
+    loaded?.loadingTask.destroy();
     loaded = null;
   });
   async function open(url) {
     const mine = ++opening;
     doc = null;
-    loaded?.destroy();
+    loaded?.loadingTask.destroy();
     loaded = null;
     problem = "";
     search = null;
@@ -123,7 +124,7 @@
       const data = await res.arrayBuffer();
       if (data.byteLength < 5) throw new Error("empty file");
       const d = await pdfjs.getDocument({ data }).promise;
-      if (mine !== opening) return void d.destroy();
+      if (mine !== opening) return void d.loadingTask.destroy();
       loaded = d;
       pages = d.numPages;
       page = Math.min(Math.max(1, start), pages);
@@ -239,6 +240,15 @@
     e.preventDefault();
   }
 
+  // A game pad on the page: the shoulders turn it, A marks a part of it.
+  let views = $state([]);
+  function onpad(e) {
+    const act = { page_up: prev, page_down: next, first: () => go(1), last: () => go(pages), accept: () => rowId && views[0]?.startBox() }[e.detail];
+    if (e.target !== viewEl || !act) return;
+    e.preventDefault();
+    act();
+  }
+
   // Each page's share of the room, a few pixels short so fitting the width
   // never adds a sideways scrollbar.
   const roomW = $derived((width - 6 - 12 * (shown.length - 1)) / shown.length);
@@ -266,7 +276,7 @@
       <button onclick={() => (zoom = Math.min(4, zoom + 0.25))} disabled={zoom >= 4} title="Zoom in" aria-label="Zoom in">+</button>
     </span>
     <span class="grp find">
-      <input type="search" bind:value={query} placeholder="Search the manual" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the manual" />
+      <input type="search" bind:value={query} placeholder="Search the {what}" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the {what}" />
       {#if search?.hits?.length}
         <button onclick={() => nextHit(-1)} title="Previous page with a match" aria-label="Previous page with a match">↑</button>
         <button onclick={() => nextHit(1)} title="Next page with a match" aria-label="Next page with a match">↓</button>
@@ -296,11 +306,11 @@
   {:else}
     <div class="body">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label="Manual" onkeydown={keys}>
+      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label={what === "manual" ? "Manual" : "Guide"} data-pad-kind="page" {onpad} onkeydown={keys}>
         <div class="sheets" bind:this={sheetsEl} class:fitpage={fit === "page"}>
           {#if doc && width}
-            {#each shown as n (n)}
-              <PageView {doc} {n} {roomW} roomH={height} {fit} {zoom} {mode} {color} {query} {rowId} {ocrLang} onscan={(k, s) => (scans[k] = s)} onerror={fail} marks={marks.filter((m) => m.page === n)} onmark={addMark} onopen={openMark} />
+            {#each shown as n, i (n)}
+              <PageView bind:this={views[i]} {doc} {n} {roomW} roomH={height} {fit} {zoom} {mode} {color} {query} {rowId} {ocrLang} onscan={(k, s) => (scans[k] = s)} onerror={fail} marks={marks.filter((m) => m.page === n)} onmark={addMark} onopen={openMark} />
             {/each}
           {/if}
         </div>

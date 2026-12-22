@@ -4109,6 +4109,65 @@ Still open (needs hardware, or a decision):
   Xbox) with the hotkeys on back paddles, where a handheld has them.
 - No aarch64 builds (ARM handhelds); no update check inside the .rpm.
 
+## Guides and a game's achievements (asked for and built 2026-12-22)
+
+A Guide tab for the owner's own files, an Achievements tab for each game,
+and RetroAchievements' guides on that tab and the Achievements page; how
+they work is in GUIDE.md ("Guides", "RetroAchievements").
+
+Sources looked at (coverage measured on the owner's 84 games):
+
+- *RetroAchievements' guides wiki*: used. About 320 games, listed by the
+  site's game ID (12 of the 84). No licence stated, so fetched by each
+  user and never shipped (rule 10).
+- *StrategyWiki*: text CC BY-SA 4.0, 22 of the 84 by Wikidata's P9075, but
+  its robots.txt bars `/w/` (its API) and it answered a script with 403:
+  not without asking its owners. Many of its guides are unfinished.
+- *GameFAQs*: the authors keep the copyright and allow hosting there only:
+  a link at most (P4769, 60 of the 84).
+- *Scans of printed guides* (archive.org): copyrighted, and some were taken
+  down at Nintendo's request: not used. Of its strategy guides collection
+  (3,773 items) 31 have a licence set, none believable for a game of the
+  84; the GameFAQs dumps there state none. A search opens in the browser.
+- *Wikibooks* (owner's choice, 2026-12-22): used. CC BY-SA 4.0. Its
+  robots.txt allows `/wiki/` pages, not its API. 69 books on console games
+  were looked through; `guide/wikibooks/books.tsv` lists the usable ones
+  (9 of the 84 games), and its own "completed" labels aren't reliable.
+  Left out: books citing outside FAQs nothing shows may be copied (Medal of
+  Honor: Frontline, Mario Adventure, Infiltrator II), and pictures hosted
+  on Wikibooks itself (fair use).
+
+Still open:
+
+- Republishing RetroAchievements' guides (a mirror, or shipped copies)
+  needs its members' or the site's permission.
+- StrategyWiki in the reader, if its owners agree.
+- Highlights, notes and OCR in a PDF guide, as manuals have.
+- Not tried with a real account, nor in WebKitGTK.
+
+## The window by game pad (asked for and built 2026-12-22)
+
+Asked: "make sure that window mode of romforge can be fully navigated via
+any recognized gamepad". Before, a pad moved the library's list and the
+focus inside a dialog, and nothing else.
+
+**Built:** `app/src/pad/` (GUIDE has how it works): focus by place on
+screen everywhere, own drop-down list, keyboard, questions and file picker
+(`browse.rs`) in place of the ones a pad can't use, several games picked
+with Y, the right stick scrolling, manuals marked with a box, the pad bar;
+Steam's silent virtual pad no longer mutes the real one. Checked in
+Chromium with simulated presses and made-up data: from every control each
+direction was pressed, and every page, Settings tab, Details tab, toolbar
+menu and eleven dialogs reached all their controls.
+
+**Open:**
+- Not yet tried with a real pad, nor in WebKitGTK; an emulator's own tab
+  in Emulator Settings and the dialogs that need real files (BIOS import,
+  scan preview, flagged files, unpacking) weren't opened in the check.
+- Dragging files in and closing the window need a mouse or the desktop
+  (every drop has a button beside it).
+- The keyboard has no uQ hand-over, as the fullscreen search has.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes

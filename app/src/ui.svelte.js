@@ -22,6 +22,8 @@ export const ui = $state({
   // The Saves page's tab and card to open ({ system, game }: a game's
   // Details).
   savesSystem: null,
+  // A game's Achievements tab asks for the Achievements page.
+  showAchievements: false,
   // A game is running (video snaps pause), and when the last one ended
   // (a pad press in the moment after is the game's, not romforge's).
   playing: false,

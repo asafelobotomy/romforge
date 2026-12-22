@@ -6,8 +6,8 @@ use clap::{Parser, Subcommand};
 
 use crate::subcommands::{
     AlwaysRunCommand, CleanupCommand, DatCommand, DatabasesCommand, EmulatorCommand, FavouriteCommand,
-    FirmwareCommand, HomeCommand, ManualCommand, OrganizeCommand, SavesCommand, ScopeArgs, ScummvmCommand,
-    SearchCommand, SteamCommand, ThemesCommand, UqSearchCommand,
+    FirmwareCommand, GuideCommand, HomeCommand, ManualCommand, OrganizeCommand, SavesCommand, ScopeArgs,
+    ScummvmCommand, SearchCommand, SteamCommand, ThemesCommand, UqSearchCommand,
 };
 
 #[derive(Parser)]
@@ -179,6 +179,9 @@ pub enum Command {
     /// A game's manual (a PDF): yours, archive.org's or Vimm's Lair's scan
     #[command(subcommand)]
     Manual(ManualCommand),
+    /// A game's guides: your own PDF, text, Markdown or HTML files
+    #[command(subcommand)]
+    Guide(GuideCommand),
     /// Favourite games: the fullscreen mode's Favourites shelf
     #[command(subcommand)]
     Favourite(FavouriteCommand),

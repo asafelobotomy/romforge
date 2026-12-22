@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
   import RaPic from "./RaPic.svelte";
   import CheevosSignIn from "./CheevosSignIn.svelte";
   import CheevosOptions from "./CheevosOptions.svelte";
@@ -19,6 +19,8 @@
   let o = $state(null); // the overview
   let tab = $state("games");
   let game = $state(null); // the set open
+  let reading = $state(null); // the guide open in it, from the start
+  const open = (g, guide = null) => ((reading = guide), (game = g));
   let showOptions = $state(false);
   let finishing = $state(false); // adding the missing credential
   let working = $state("");
@@ -107,9 +109,9 @@
         {#each TABS as [k, label]}<button role="tab" aria-selected={tab === k} class:active={tab === k} onclick={() => (tab = k)}>{label}</button>{/each}
       </div>
       {#if tab === "games"}
-        <CheevosGames games={o.games} open={(g) => (game = g)} />
+        <CheevosGames games={o.games} {open} />
       {:else if tab === "library"}
-        <CheevosLibrary library={o.library} open={(g) => (game = g)} {openGame} />
+        <CheevosLibrary library={o.library} {open} {openGame} />
       {:else if tab === "recent"}
         {#if !o.unlocks.length}<p class="hint">No unlocks yet.</p>{/if}
         <ul class="list">
@@ -135,7 +137,7 @@
       {/if}
     {/if}
   </section>
-  {#if game}<CheevosGame {game} hideLocked={o.options.hide_locked} onclose={() => ((game = null), load())} />{/if}
+  {#if game}<CheevosGame {game} {reading} hideLocked={o.options.hide_locked} onclose={() => ((game = null), load())} />{/if}
   {#if showOptions}<CheevosOptions bind:options={o.options} tracking={o.tracking} onclose={() => (showOptions = false)} {signOut} />{/if}
 {/if}
 

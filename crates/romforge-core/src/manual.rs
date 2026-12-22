@@ -215,7 +215,9 @@ pub fn lookup_vimm(
 }
 
 /// Download the game's manual from Vimm's Lair at `dpi` (one, on the
-/// user's click) into `staging`, and keep it if it is a PDF.
+/// user's click) into `staging`, and keep it if it is a PDF and, with
+/// `scan`, the antivirus finds it clean.
+#[allow(clippy::too_many_arguments)]
 pub fn download_vimm(
     conn: &Connection,
     media: &Path,
@@ -223,17 +225,46 @@ pub fn download_vimm(
     system: &str,
     game: &str,
     dpi: u32,
+    scan: bool,
 ) -> Result<PathBuf, Error> {
     let id = manual(conn, system, game)?
         .vimm_id
         .ok_or_else(|| Error::Manual(format!("no Vimm's Lair manual is known for {game}")))?;
     let bytes = vimm::fetch_pdf(&id, dpi)?;
-    std::fs::create_dir_all(staging)?;
-    let tmp = staging_pdf(staging);
-    crate::atomic::write(&tmp, &bytes)?;
-    let kept = add_manual(conn, media, system, game, &tmp, "Vimm's Lair, downloaded by you");
-    let _ = std::fs::remove_file(&tmp);
-    kept
+    let to = Kept { media, staging, scan };
+    to.keep(conn, system, game, &bytes, "Vimm's Lair")
+}
+
+/// Where a downloaded manual goes, and whether the antivirus looks at it
+/// first (Settings' "Check downloads for malware").
+pub struct Kept<'a> {
+    pub media: &'a Path,
+    pub staging: &'a Path,
+    pub scan: bool,
+}
+
+impl Kept<'_> {
+    /// Keep `bytes`, a PDF `from` a site, as the game's manual.
+    pub fn keep(
+        &self,
+        conn: &Connection,
+        system: &str,
+        game: &str,
+        bytes: &[u8],
+        from: &str,
+    ) -> Result<PathBuf, Error> {
+        std::fs::create_dir_all(self.staging)?;
+        let tmp = staging_pdf(self.staging);
+        crate::atomic::write(&tmp, bytes)?;
+        let checked = match self.scan {
+            true => crate::av::check_download(&tmp, &format!("the manual from {from}")),
+            false => Ok(()),
+        };
+        let source = format!("{from}, downloaded by you");
+        let kept = checked.and_then(|()| add_manual(conn, self.media, system, game, &tmp, &source));
+        let _ = std::fs::remove_file(&tmp);
+        kept
+    }
 }
 
 mod marks;

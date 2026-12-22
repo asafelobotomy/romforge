@@ -20,6 +20,7 @@ mod framegen;
 pub use framegen::FramegenView;
 mod fresh;
 mod gone;
+mod guides;
 mod install_all;
 mod launcher;
 mod lists;

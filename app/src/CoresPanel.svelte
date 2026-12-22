@@ -1,7 +1,7 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
   import { run } from "./jobs.svelte.js";
-  import { ask } from "@tauri-apps/plugin-dialog";
+  import { ask } from "./dialogs.js";
 
   // RetroArch's cores (milestone 18, 1.4): the ones romforge's platforms
   // use, where each is installed, its licence, and what the libretro

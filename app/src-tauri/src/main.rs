@@ -1,11 +1,9 @@
 //! Tauri shell over romforge-core. Every command is a call into the core.
 //! Those that touch the database, files or the network run on a blocking
-//! thread (never the main thread or an async worker); the few left
-//! synchronous only read memory (`job_cancel`, `now_playing`...). Commands
-//! that only read use a second connection: SQLite's WAL lets them go on
-//! while a scan, Enrich or a download writes. Reads that wait on the
-//! network open their own (`db::read_net`). The `art://`, `theme://` and
-//! `music://` schemes answer on a few worker threads ([`ArtPool`]).
+//! thread; the few left synchronous only read memory (`job_cancel`...).
+//! Commands that only read use a second connection, so they go on while a
+//! scan or download writes (SQLite's WAL); reads that wait on the network
+//! open their own (`db::read_net`). [`ArtPool`]'s threads answer `art://`.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -129,23 +127,7 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("music", move |_ctx, request, responder| {
             pool.run(move || responder.respond(music::serve(&request)));
         })
-        // Closing romforge while a game plays asks first, then stops the game
-        // (it saves) and keeps its play time; closing the main window quits
-        // romforge whole (the hidden hotkey ring would keep it running).
-        .on_window_event(|window, event| {
-            use tauri::Manager;
-            if window.label() != "main" {
-                return;
-            }
-            match event {
-                tauri::WindowEvent::CloseRequested { api, .. } if play::game_running(window.app_handle()) => {
-                    api.prevent_close();
-                    play::ask_to_quit(window.app_handle());
-                }
-                tauri::WindowEvent::Destroyed => window.app_handle().exit(0),
-                _ => {}
-            }
-        })
+        .on_window_event(tray::window_event)
         .manage(db)
         .manage(roots)
         .manage(play::Now::default())
@@ -252,8 +234,15 @@ fn main() {
             home::home_info,
             home::home_create,
             home::home_move,
+            home::list_folder,
             enrich::enrich,
             play::launch,
+            manual::guides,
+            manual::add_guide,
+            manual::guide_offers,
+            manual::download_guide,
+            manual::remove_guide,
+            manual::set_guide_place,
             manual::manual_info,
             manual::manual_lookup,
             manual::add_manual,
@@ -295,6 +284,11 @@ fn main() {
             cheevos::cheevos_game,
             cheevos::cheevos_recent,
             cheevos::cheevos_picture,
+            cheevos::cheevos_for_game,
+            cheevos::cheevos_refresh_guides,
+            cheevos::cheevos_guide_page,
+            cheevos::cheevos_guide_picture,
+            cheevos::cheevos_save_guide,
             emulators::install_cia,
             emulators::save_emulator_settings,
             emulators::user_emulators,

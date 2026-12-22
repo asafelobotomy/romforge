@@ -22,6 +22,8 @@ use crate::settings::{key, row};
 
 pub mod api;
 pub mod emulators;
+pub mod game_view;
+pub mod guides;
 pub mod link;
 pub mod model;
 pub mod overview;
@@ -30,6 +32,7 @@ pub mod store;
 pub mod sync;
 pub mod token;
 
+pub use game_view::ForGame;
 pub use model::*;
 
 /// The account as kept: the user name, the connect token (emulators) and
