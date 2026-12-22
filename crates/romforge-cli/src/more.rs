@@ -35,6 +35,9 @@ pub enum MoreCommand {
     /// Collections: lists of games you make, and searches saved as one
     #[command(subcommand)]
     Collection(CollectionCommand),
+    /// The controllers connected now, as "Player 1's controller" takes them
+    /// (`emulator set retroarch player1 "054c:0ce6 DualSense"`)
+    Pads,
 }
 
 #[derive(Subcommand)]
@@ -130,6 +133,15 @@ pub fn run(lib: &Library, command: MoreCommand) -> Result<()> {
             }
         }
         MoreCommand::Collection(c) => collection(lib, c)?,
+        MoreCommand::Pads => {
+            let pads = romforge_core::controller::connected();
+            if pads.is_empty() {
+                println!("no controller is connected");
+            }
+            for p in pads {
+                println!("{}{}", p.value, if p.steam { "  (Steam's own)" } else { "" });
+            }
+        }
     }
     Ok(())
 }

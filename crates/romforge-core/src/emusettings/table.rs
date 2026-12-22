@@ -10,6 +10,7 @@ use crate::launch::{Format, KnownEmulator};
 
 mod files;
 mod framegen;
+mod language;
 mod launch;
 mod renderer;
 mod video;
@@ -26,6 +27,8 @@ pub enum Kind {
     Path,
     /// Command-line arguments, split at spaces.
     Args,
+    /// A controller: `vendor:product name` (`054c:0ce6 DualSense`).
+    Pad,
 }
 
 /// How romforge's value is written in one emulator's config.
@@ -41,6 +44,8 @@ pub enum Words {
     Map(&'static [(&'static str, &'static str)]),
     /// A whole number times this (Flycast's resolution is 480 × the scale).
     Times(u32),
+    /// This, whenever the setting has a value.
+    Set(&'static str),
 }
 
 impl Words {
@@ -54,6 +59,7 @@ impl Words {
                 _ => None,
             },
             Words::Map(pairs) => pairs.iter().find(|(r, _)| *r == v).map(|(_, e)| (*e).to_owned()),
+            Words::Set(s) => Some((*s).to_owned()),
             Words::Times(n) => v
                 .parse::<u32>()
                 .ok()
@@ -170,8 +176,8 @@ const fn concat<T: Copy, const N: usize>(parts: &[&[T]]) -> [T; N] {
 
 pub const SETTINGS: &[Setting] = &concat::<
     Setting,
-    { launch::LAUNCH.len() + video::VIDEO.len() + FRAMEGEN.len() },
->(&[launch::LAUNCH, video::VIDEO, FRAMEGEN]);
+    { launch::LAUNCH.len() + language::CONSOLE.len() + video::VIDEO.len() + FRAMEGEN.len() },
+>(&[launch::LAUNCH, language::CONSOLE, video::VIDEO, FRAMEGEN]);
 
 /// Frame generation's settings (`crate::framegen` applies them).
 pub const FRAMEGEN: &[Setting] = framegen::FRAMEGEN;

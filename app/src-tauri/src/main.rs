@@ -356,6 +356,7 @@ fn main() {
             marks::set_status,
             marks::set_fact,
             marks::game_screenshots,
+            marks::pads,
             marks::set_collection,
             marks::set_in_collection,
             marks::set_platform_hidden,

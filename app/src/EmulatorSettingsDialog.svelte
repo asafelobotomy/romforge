@@ -14,6 +14,7 @@
   import EmulatorCatalog from "./EmulatorCatalog.svelte";
   import FramegenStatus from "./FramegenStatus.svelte";
   import PlatformEmulators from "./PlatformEmulators.svelte";
+  import { connectedPads, padName, padOptions } from "./padchoice.js";
 
   // Emulator Settings: a Global tab for every emulator at once, then one
   // tab per installed emulator. An emulator takes the global value unless
@@ -24,6 +25,7 @@
   // The values being edited, saved on "Save": { global, emulators }.
   let draft = $state({ global: {}, emulators: {} });
   let tab = $state("global");
+  let pads = $state([]);
   let error = $state("");
 
   export async function openEmulatorSettings() {
@@ -31,6 +33,7 @@
     const v = await call("get_emulator_settings");
     if (!v) return;
     view = v;
+    connectedPads().then((p) => (pads = p));
     draft = { global: { ...v.values.global }, emulators: {} };
     for (const e of v.installed) draft.emulators[e.name] = { ...(v.values.emulators[e.name] ?? {}) };
     if (tab !== "global" && tab !== "hotkeys" && !v.installed.some((e) => e.name === tab)) tab = "global";
@@ -45,14 +48,14 @@
   function shown(s, v) {
     if (!v) return "emulator's own";
     if (s.kind === "bool") return v === "false" ? "Off" : "On";
-    return s.choices.find(([c]) => c === v)?.[1] ?? v;
+    return s.kind === "pad" ? padName(v) : (s.choices.find(([c]) => c === v)?.[1] ?? v);
   }
   // The installed emulators a global setting reaches.
   const usedBy = (key) => view.installed.filter((e) => e.settings.includes(key)).map((e) => e.label);
   // A setting's choices for a select: On/Off for a yes-or-no one.
   const options = (s) => (s.kind === "bool" ? [["true", "On"], ["false", "Off"]] : s.choices);
   // Those an emulator has (Dolphin has no automatic renderer).
-  const optionsFor = (s, e) => options(s).filter(([v]) => !e.choices[s.key] || e.choices[s.key].includes(v));
+  const optionsFor = (s, e) => (s.kind === "pad" ? padOptions(pads, draft.emulators[e.name]?.[s.key]) : options(s)).filter(([v]) => !e.choices[s.key] || e.choices[s.key].includes(v));
 
   async function browse(name, key) {
     const file = await pickFile({ multiple: false, directory: false, title: "Program to start" });
@@ -198,11 +201,11 @@
         {#each e.settings.map(def) as s}
           <section class="setting">
             <Changed when={!!mine[s.key]} back={() => (mine[s.key] = "")} text={s.global ? "As Global" : ""} />
-            {#if s.kind === "bool" || s.kind === "choice"}
+            {#if s.kind === "bool" || s.kind === "choice" || s.kind === "pad"}
               <label for="emu-{s.key}">{s.label}</label>
               <p class="hint">{s.hint}</p>
               <select id="emu-{s.key}" value={mine[s.key] ?? ""} onchange={(ev) => (mine[s.key] = ev.currentTarget.value)}>
-                <option value="">{s.global ? `As Global (${shown(s, globalValue(s.key))})` : "Emulator's own"}</option>
+                <option value="">{s.global ? `As Global (${shown(s, globalValue(s.key))})` : s.kind === "pad" ? "Whichever is connected first" : "Emulator's own"}</option>
                 {#each optionsFor(s, e) as [v, label]}<option value={v}>{label}</option>{/each}
               </select>
             {:else if s.kind === "path"}

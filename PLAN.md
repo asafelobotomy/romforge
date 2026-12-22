@@ -4220,11 +4220,17 @@ fields). The screenshots you took, on the game's Details (RetroArch's
 only: no other emulator is pointed at `Screenshots/` yet; not on the
 fullscreen mode's game page).
 
+*(Built 2026-12-22.)* The console's language set once for every
+emulator that keeps it in its config (not the Switch emulators yet: their
+key wasn't read from source). Resume where you left off reaches Flycast
+and mGBA beside RetroArch (per game in RetroArch, as before; DuckStation
+and PCSX2 keep a resume state but only load it when asked, PPSSPP only
+loads). Player 1's controller: RetroArch's reserved device, so RetroArch
+only; the standalone emulators map controllers in files of their own.
+
 Still to build: a copy of the saves in a second folder (for Syncthing or
 a cloud drive; rule 7 rules out rclone); chosen games as their own Steam
-entries; saving on quit and loading on start, per game; the console's
-language set once for every emulator; choosing which controller is
-player 1; shaders and bezels per platform (waiting on the owner's answer
+entries; shaders and bezels per platform (waiting on the owner's answer
 to the shader research, and on where bezels come from).
 
 ## Later ideas (parked, do not build yet)

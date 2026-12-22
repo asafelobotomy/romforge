@@ -554,7 +554,17 @@ renderer `14` for Vulkan, RPCS3's `Video/Renderer`, Cemu's
 `<Graphic><api>`); an emulator without a value (Dolphin has no automatic
 renderer) only offers the ones it has, and one left unset gets its own
 default back. The keys were read from each emulator's source, and checked
-on the installed emulators (each kept them through its own quit). A
+on the installed emulators (each kept them through its own quit).
+**Console language** sets the language each emulated console says it has
+(RetroArch, Dolphin for the GameCube, PPSSPP, Flycast, melonDS, RPCS3 and
+Cemu; a PlayStation's or an Xbox's is in its BIOS, the Wii's and the 3DS's
+in their system files, so those keep their own). **Resume where you left
+off** saves a state when a game closes and loads it when it starts again,
+in RetroArch, Flycast and mGBA; a game's Settings tab sets it for one game
+in RetroArch. **Player 1's controller** (RetroArch's tab, or one game's
+Settings) names the controller that plays as player 1 whenever it is
+connected; `romforge-cli pads` lists the ones connected. Started from
+Steam, every controller is Steam's own, so the order is Steam's to set. A
 Flatpak emulator uses the same copy: it starts as `flatpak run
 --command=env <id> XDG_CONFIG_HOME=… <program>`, which sets the folders
 inside the sandbox over Flatpak's `~/.var/app/<id>/` ones, where only the
@@ -1511,6 +1521,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Playing, finished, dropped | `status [GAME [STATUS]]` | a game's menu, the Playing, Finished and Dropped lists; fullscreen Select |
 | A game's facts by hand | `fact GAME [FIELD [VALUE \| --clear]]` | Details → Edit facts… |
 | Your screenshots of a game | `screenshots GAME` | Details → Your screenshots |
+| Console language, resume, player 1's controller | `emulator set global language ja`, `emulator set global auto_state true`, `pads` and `emulator set retroarch player1 "054c:0ce6 DualSense"` | Emulator Settings → Global, and RetroArch's tab |
 | Collections and saved searches | `collection list/add/remove/search/delete` | the lists' drop-down, a game's menu; fullscreen platforms and Select → Collections |
 | Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |

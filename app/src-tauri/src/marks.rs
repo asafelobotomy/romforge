@@ -174,3 +174,9 @@ pub async fn set_platform_emulator(
     })
     .await
 }
+
+/// The controllers connected now, for "Player 1's controller".
+#[tauri::command]
+pub fn pads() -> Vec<romforge_core::controller::Pad> {
+    romforge_core::controller::connected()
+}
