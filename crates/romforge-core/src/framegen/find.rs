@@ -40,7 +40,8 @@ pub struct Status {
     pub can_install: bool,
 }
 
-fn layer_named(env: &Env, name: &str) -> Option<PathBuf> {
+/// The Vulkan layer whose manifest is called `name`, where the loader looks.
+pub(crate) fn layer_named(env: &Env, name: &str) -> Option<PathBuf> {
     let own = env.user.iter().map(|u| u.xdg.data.clone());
     let system = ["/usr/local/share", "/usr/share", "/etc"].map(|d| crate::host::seen(Path::new(d)));
     own.chain(system)
@@ -127,7 +128,7 @@ pub(super) fn dll(env: &Env, theirs: &Theirs) -> Option<PathBuf> {
 }
 
 /// The Flatpak `spec` starts, if it is one (`flatpak run … <id> …`).
-pub(super) fn flatpak_id(spec: &LaunchSpec) -> Option<&str> {
+pub(crate) fn flatpak_id(spec: &LaunchSpec) -> Option<&str> {
     let mut args = spec.args.iter();
     (spec.program == Path::new("flatpak") && args.next()? == "run")
         .then(|| args.find(|a| !a.starts_with("--")).map(String::as_str))?
@@ -143,7 +144,7 @@ fn runtimes(env: &Env) -> impl Iterator<Item = PathBuf> + '_ {
 
 /// The Freedesktop runtime under the Flatpak `id`: its own, or the one
 /// GNOME's or KDE's is built on (its GL extension's `versions`).
-pub(super) fn branch_of(env: &Env, id: &str) -> Option<&'static str> {
+pub(crate) fn branch_of(env: &Env, id: &str) -> Option<&'static str> {
     let known = |v: &str| {
         BRANCHES
             .into_iter()
@@ -173,36 +174,62 @@ pub(super) fn branch_of(env: &Env, id: &str) -> Option<&'static str> {
         .find_map(known)
 }
 
-/// Whether the layer for Flatpaks on `branch` is installed.
-pub(super) fn has_layer(env: &Env, branch: &str) -> bool {
+/// Whether the runtime extension `extension` is installed for `branch`.
+pub(crate) fn has_extension(env: &Env, extension: &str, branch: &str) -> bool {
     let arch = std::env::consts::ARCH;
-    runtimes(env).any(|r| r.join(EXTENSION).join(arch).join(branch).join("active").exists())
+    runtimes(env).any(|r| r.join(extension).join(arch).join(branch).join("active").exists())
+}
+
+pub(super) fn has_layer(env: &Env, branch: &str) -> bool {
+    has_extension(env, EXTENSION, branch)
+}
+
+/// The installed emulators by how a layer reaches them.
+#[derive(Debug, Default)]
+pub(crate) struct Reach {
+    /// Flatpaks, by runtime.
+    pub flatpaks: Vec<FlatpakLayer>,
+    /// Flatpaks on a runtime no layer is made for.
+    pub unknown: Vec<&'static str>,
+    /// Some aren't Flatpaks.
+    pub programs: bool,
+}
+
+/// How the layer `extension` reaches the installed emulators `can` says it
+/// is for.
+pub(crate) fn reach(env: &Env, extension: &str, can: impl Fn(&str) -> bool) -> Reach {
+    let mut out = Reach::default();
+    for e in crate::emusettings::with_settings().filter(|e| can(e.name)) {
+        match env.known(e) {
+            Some(Runner::Flatpak { id, .. }) => match branch_of(env, &id) {
+                Some(branch) => match out.flatpaks.iter_mut().find(|f| f.branch == branch) {
+                    Some(f) => f.emulators.push(e.label),
+                    None => out.flatpaks.push(FlatpakLayer {
+                        branch,
+                        installed: has_extension(env, extension, branch),
+                        emulators: vec![e.label],
+                    }),
+                },
+                None => out.unknown.push(e.label),
+            },
+            Some(_) => out.programs = true,
+            None => {}
+        }
+    }
+    out
 }
 
 /// What is there and what is missing for the installed emulators.
 pub fn status(env: &Env) -> Status {
-    let mut flatpaks: Vec<FlatpakLayer> = Vec::new();
-    let (mut programs, mut missing) = (false, Vec::new());
-    for e in crate::emusettings::with_settings().filter(|e| super::can(e.name)) {
-        match env.known(e) {
-            Some(Runner::Flatpak { id, .. }) => match branch_of(env, &id) {
-                Some(branch) => match flatpaks.iter_mut().find(|f| f.branch == branch) {
-                    Some(f) => f.emulators.push(e.label),
-                    None => flatpaks.push(FlatpakLayer {
-                        branch,
-                        installed: has_layer(env, branch),
-                        emulators: vec![e.label],
-                    }),
-                },
-                None => missing.push(format!(
-                    "{}'s Flatpak uses a runtime lsfg-vk isn't made for: update it.",
-                    e.label
-                )),
-            },
-            Some(_) => programs = true,
-            None => {}
-        }
-    }
+    let Reach {
+        flatpaks,
+        unknown,
+        programs,
+    } = reach(env, EXTENSION, super::can);
+    let mut missing: Vec<String> = unknown
+        .iter()
+        .map(|e| format!("{e}'s Flatpak uses a runtime lsfg-vk isn't made for: update it."))
+        .collect();
     let (layer, dll) = (layer(env), dll(env, &users_config(env)));
     if dll.is_none() {
         missing.push(
@@ -239,15 +266,24 @@ pub fn status(env: &Env) -> Status {
 /// Install lsfg-vk's layer from Flathub for the runtimes the installed
 /// emulators use and lack it for. Returns those runtimes.
 pub fn install_layers(env: &Env) -> Result<Vec<&'static str>, Error> {
-    let lacking: Vec<&str> = status(env)
-        .flatpaks
+    install_extension(env, EXTENSION, &status(env).flatpaks)
+}
+
+/// Install `extension` from Flathub for the runtimes in `flatpaks` that
+/// lack it. Returns those.
+pub(crate) fn install_extension(
+    env: &Env,
+    extension: &str,
+    flatpaks: &[FlatpakLayer],
+) -> Result<Vec<&'static str>, Error> {
+    let lacking: Vec<&str> = flatpaks
         .iter()
         .filter(|f| !f.installed)
         .map(|f| f.branch)
         .collect();
     let refs: Vec<String> = lacking
         .iter()
-        .map(|b| format!("{EXTENSION}/{}/{b}", std::env::consts::ARCH))
+        .map(|b| format!("{extension}/{}/{b}", std::env::consts::ARCH))
         .collect();
     if !refs.is_empty() {
         crate::obtain::install_from_flathub(env, &refs)?;

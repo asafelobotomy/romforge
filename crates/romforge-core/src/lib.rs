@@ -24,6 +24,7 @@ pub mod emusettings;
 pub mod enrich;
 pub mod extdb;
 pub mod fetch;
+pub mod filters;
 pub mod firmware;
 pub mod framegen;
 pub mod gamefile;
@@ -97,9 +98,9 @@ use rusqlite::Connection;
 
 pub use identify::{Scope, Status};
 pub use library::{
-    AvTarget, DatState, DatStatus, DiscExtras, FolderScan, FramegenView, ImportedDat, ListOptions,
-    ListsReport, PlatformIcons, PreviewGame, RefreshResult, Refreshed, ScanPreview, ScanProgress, ScanReport,
-    ScummvmList, SkippedKind, UnusedDats,
+    AvTarget, DatState, DatStatus, DiscExtras, FilterView, FolderScan, FramegenView, ImportedDat,
+    ListOptions, ListsReport, PlatformIcons, PreviewGame, RefreshResult, Refreshed, ScanPreview,
+    ScanProgress, ScanReport, ScummvmList, SkippedKind, UnusedDats,
 };
 pub use report::{DatGame, DatSummary, LibraryFile, LibraryFilter, Summary, SystemInfo};
 pub use scan::ScanOptions;

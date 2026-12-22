@@ -54,6 +54,9 @@ oxidelta = { version = "0.1.4", default-features = false, features = ["adler32",
 # renaming without replacing (renameat2, Linux).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# The property that gives gamescope a filter (filters/gamescope.rs), over
+# X11 itself: no library to link.
+x11rb = "0.14"
 
 [dev-dependencies]
 sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress"] }

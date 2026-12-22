@@ -54,6 +54,7 @@ mod tests {
             started: 0,
             skipped: vec![],
             framegen: Default::default(),
+            filter: Default::default(),
         };
         let props = properties(&p);
         let get = |k: &str| {

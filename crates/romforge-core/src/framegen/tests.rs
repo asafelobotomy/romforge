@@ -42,6 +42,7 @@ fn spec(emulator: &str, system: &str) -> LaunchSpec {
         prepare: Default::default(),
         skipped: Vec::new(),
         framegen: Default::default(),
+        filter: Default::default(),
     }
 }
 
@@ -98,6 +99,7 @@ fn a_game_s_own_value_wins_and_a_running_game_takes_up_changes() {
         started: 0,
         skipped: Vec::new(),
         framegen: s.framegen.clone(),
+        filter: Default::default(),
     };
     let own = |v: &str| Values::from([("framegen".to_owned(), v.to_owned())]);
     emusettings::set_game_settings(&conn, "PlayStation", "Game", &own("4")).unwrap();

@@ -3,10 +3,10 @@
 
   // A game running from the fullscreen mode, for when romforge is looked
   // at meanwhile (the desktop's Playing bar is under the mode): the game,
-  // its emulator, how long it has run, Stop, which asks first, and frame
-  // generation, whose changes reach the game at once when it started with it.
+  // its emulator, how long it has run, Stop, which asks first, and its
+  // picture: the screen filter and frame generation.
   // `playing` is what `launch` answered; `stop()` asks.
-  let { playing, stop, framegen } = $props();
+  let { playing, stop, picture } = $props();
   let now = $state(Date.now());
   $effect(() => {
     const t = setInterval(() => (now = Date.now()), 1000);
@@ -20,7 +20,7 @@
     <h2 data-fs-title>{playing.game}</h2>
     <p class="meta">{playing.emulator} · {duration(Math.max(0, Math.floor(now / 1000) - playing.started))}</p>
     <button onclick={stop}>Stop the game…</button>
-    <button class="quiet" onclick={framegen}>Frame generation…</button>
+    <button class="quiet" onclick={picture}>Picture…</button>
   </div>
 </div>
 

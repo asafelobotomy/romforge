@@ -2543,6 +2543,64 @@ rule for it, Steam's rules give it too (`steam-devices`), and handheld
 distributions have them already; for the Flatpak and the AppImage without
 Steam, see [Desktop app](#desktop-app).
 
+### Screen filters
+
+**Screen filter** lays one look over the picture of every emulator, so the
+same game looks the same in RetroArch, DuckStation or mGBA. It is off until
+you turn it on, for every emulator, one emulator or one game: in Emulator
+Settings and a game's Settings tab, in the fullscreen mode under **Start →
+Screen filter…**, a game's options, and **Y** while a game plays.
+
+| Choice | What it draws |
+|---|---|
+| **Automatic** | *Tube television* for consoles and home computers that had one, *Handheld screen* for handhelds, nothing for newer systems. |
+| **Tube television** | Scan lines (wider where the picture is bright), a faint red, green and blue mask, a slight softness across and a Trinitron's colours. |
+| **Handheld screen** | The gaps between the screen's own pixels and their red, green and blue stripes; Game Boy Advance, DS and PSP games also get their screen's colours. |
+| **Light scan lines** | Only faint lines. |
+| **Sharp pixels** | The system's own pixels with clean edges, for a picture the emulator smooths or can't scale by a whole number. |
+
+The number of lines and pixels comes from one table of the systems' screens
+(`systems/screens.rs`). Lines too fine for your display to draw (480-line
+consoles on a Steam Deck's 800) are left out rather than drawn unevenly.
+
+What draws it:
+
+- **Steam's Game Mode** (gamescope) draws it itself: nothing to install,
+  Steam's menus stay clear of it, and a change shows at once. romforge
+  names its effect in gamescope's `GAMESCOPE_RESHADE_EFFECT`, and puts back
+  what was there (Decky's Reshadeck's, say) when the game ends.
+- **Elsewhere** it needs [vkBasalt](https://github.com/DadSchoorse/vkBasalt),
+  a package most distributions have (`vkbasalt`); for Flatpak emulators,
+  romforge installs Flathub's
+  `org.freedesktop.Platform.VulkanLayer.vkBasalt` when you press the button.
+  A change applies from the game's next start. Each emulator gets a config
+  of romforge's own in `$XDG_CONFIG_HOME/romforge/filters/`; your
+  `vkBasalt.conf` isn't touched. vkBasalt's own key (Home) turns the filter
+  off and on while you play. A renderer left unset becomes Vulkan, and an
+  emulator that draws with OpenGL (melonDS, mGBA, Mednafen, DOSBox, ScummVM)
+  goes through Mesa's Zink; NVIDIA's own OpenGL can't, so there those start
+  without a filter and say why.
+
+```bash
+romforge-cli emulator filters [--install]      # what is there, what is missing
+romforge-cli emulator set global filter auto   # off, auto, crt, lcd, scanlines, sharp
+```
+
+Good to know:
+
+- The filter sees the finished picture, so an emulator's menus and messages
+  get it too (*Sharp pixels* makes those blocky), and it takes the game to
+  be in the middle of the window, as large as its shape allows. A shader
+  you set in RetroArch yourself comes first: use one or the other.
+- DS and 3DS games are drawn as the two screens one above the other, the
+  emulators' usual layout.
+- Arcade games get the mask and colours without lines on Automatic: romforge
+  doesn't know which cabinets stood their screen on its side.
+- Game Boy Color games keep the emulator's colours, as RetroArch's Gambatte
+  corrects them already.
+- `romforge-cli launch` in Game Mode shows the filter with `--wait` only:
+  it has to take it away again.
+
 ### Frame generation (lsfg-vk)
 
 romforge can turn on [lsfg-vk](https://lsfg-vk.dev) 2 for the games it
@@ -2877,7 +2935,8 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   Flathub installs), `oysterav` and `av` (looking for malware in downloads and
   imports with oysterAV or ClamAV, and flagged files), `controller` and `hotkeys` (game pads and the hotkey
   chords), `music`, `themes`, `user_games` (favourites, the emulator
-  picked per game), `framegen` (lsfg-vk), `steam`, `uq` (uQ's launcher search and theme
+  picked per game), `framegen` (lsfg-vk), `filters` (the
+  screen filters: one shader, `filters/screen.fx`), `steam`, `uq` (uQ's launcher search and theme
   tokens); one table of systems (`systems/table.rs`),
   one of copier headers and byte orders (`headers.rs`), one of game ID
   readers (`ident.rs`), and the one place a file's system is told from
@@ -2937,7 +2996,11 @@ are their owners' trademarks); all downloaded by the app, never shipped.
 The Steam and GOG badges (`app/src/StoreBadges.svelte`) are Simple
 Icons' marks too (CC0, release 16.41.0), trademarks of Valve and CD
 PROJEKT, shown only to say where a game is sold.
-romforge's own platform glyphs, for platforms with neither, are CC0. Arcade games' pictures, videos, facts and manuals:
+romforge's own platform glyphs, for platforms with neither, are CC0.
+The Handheld screen filter's colours for Game Boy Advance, DS and PSP are
+figures from hunterk's and Pokefan531's LCD colour shaders in
+[slang-shaders](https://github.com/libretro/slang-shaders) (public domain);
+the filters are otherwise romforge's own. Arcade games' pictures, videos, facts and manuals:
 scraping using the [Arcade Database](https://adb.arcadeitalia.net) by
 motoschifo, with its history text © arcade-history.com; GameCube, Wii,
 Wii U, DS and 3DS covers and labels from [GameTDB](https://www.gametdb.com); both

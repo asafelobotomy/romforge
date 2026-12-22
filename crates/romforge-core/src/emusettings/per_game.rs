@@ -11,14 +11,14 @@ use super::{Key, SETTINGS, Setting, Values, checked};
 use crate::Error;
 
 use super::PREFIX;
-use super::table::is_framegen;
+use super::table::{is_filter, is_romforge_s};
 
 /// The emulators with settings of a game's own.
 pub const PER_GAME: &[&str] = &["retroarch", "duckstation"];
 
 /// Whether `s` can be set for one game.
 fn per_game(s: &Setting) -> bool {
-    is_framegen(s) || s.keys.iter().any(|k| PER_GAME.contains(&k.emulator))
+    is_romforge_s(s) || s.keys.iter().any(|k| PER_GAME.contains(&k.emulator))
 }
 
 /// A setting one game can have.
@@ -43,11 +43,12 @@ pub fn game_settings_view(conn: &Connection, system: &str, title: &str) -> Resul
     let settings = SETTINGS
         .iter()
         .filter_map(|s| {
-            // Frame generation is romforge's: any emulator that can.
-            if is_framegen(s) {
+            // The filter and frame generation are romforge's: any emulator
+            // that can.
+            if is_romforge_s(s) {
                 let mut emulators: Vec<&str> = super::with_settings()
                     .map(|e| e.settings_name())
-                    .filter(|e| crate::framegen::can(e) && runs(e))
+                    .filter(|e| (is_filter(s) || crate::framegen::can(e)) && runs(e))
                     .collect();
                 emulators.dedup();
                 return (!emulators.is_empty()).then_some(GameSetting {

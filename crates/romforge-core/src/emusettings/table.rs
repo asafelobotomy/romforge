@@ -9,6 +9,7 @@
 use crate::launch::{Format, KnownEmulator};
 
 mod files;
+mod filter;
 mod framegen;
 mod launch;
 mod renderer;
@@ -170,11 +171,24 @@ const fn concat<T: Copy, const N: usize>(parts: &[&[T]]) -> [T; N] {
 
 pub const SETTINGS: &[Setting] = &concat::<
     Setting,
-    { launch::LAUNCH.len() + video::VIDEO.len() + FRAMEGEN.len() },
->(&[launch::LAUNCH, video::VIDEO, FRAMEGEN]);
+    { launch::LAUNCH.len() + video::VIDEO.len() + FILTER.len() + FRAMEGEN.len() },
+>(&[launch::LAUNCH, video::VIDEO, FILTER, FRAMEGEN]);
 
 /// Frame generation's settings (`crate::framegen` applies them).
 pub const FRAMEGEN: &[Setting] = framegen::FRAMEGEN;
+
+/// The picture's filter (`crate::filters` applies it).
+pub const FILTER: &[Setting] = filter::FILTER;
+
+/// Whether romforge applies `s` itself, over any emulator: it can be set
+/// for one game in all of them.
+pub(super) fn is_romforge_s(s: &Setting) -> bool {
+    is_framegen(s) || is_filter(s)
+}
+
+pub(super) fn is_filter(s: &Setting) -> bool {
+    FILTER.iter().any(|f| f.key == s.key)
+}
 
 pub(super) fn is_framegen(s: &Setting) -> bool {
     FRAMEGEN.iter().any(|f| f.key == s.key)
@@ -199,6 +213,7 @@ pub(super) fn applies(s: &Setting, e: &KnownEmulator) -> bool {
     match s.key {
         "fullscreen" => !e.fullscreen.is_empty(),
         "program" | "args" => true,
+        _ if is_filter(s) => true,
         _ if is_framegen(s) => crate::framegen::can(e.settings_name()),
         _ => s.keys.iter().any(|k| k.emulator == e.settings_name()),
     }

@@ -1,6 +1,6 @@
 use super::*;
 
-/// [`super::start::start`], with frame generation as set for the game.
+/// [`super::start::start`], with frame generation and the filter as set for the game.
 fn start(
     conn: &Connection,
     env: &Env,
@@ -11,6 +11,7 @@ fn start(
 ) -> Result<LaunchSpec, Error> {
     let mut spec = super::start::start(conn, env, game, system_key, files, emulator)?;
     crate::framegen::add(conn, env, &mut spec)?;
+    crate::filters::add(conn, env, &mut spec)?;
     Ok(spec)
 }
 

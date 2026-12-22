@@ -4068,6 +4068,26 @@ writes `.m3u` playlists and Play starts them.
   `.ccd` -> `.cue` writer would let them convert.
 - Unknown discs named "(Disc N)" with no playlist stay one row each.
 
+## Screen filters over every emulator (asked for and built 2026-12-22)
+
+romforge's own looks (tube television, handheld screen, light scan lines,
+sharp pixels), the same whatever the emulator, off until turned on (GUIDE,
+Screen filters). One ReShade FX file of romforge's own, read by gamescope in
+Game Mode and by vkBasalt elsewhere. Tried over mGBA (through Zink) and
+RetroArch (Vulkan) with vkBasalt 0.3.2.10 on a software Vulkan driver.
+
+Open:
+
+- Not tried yet: gamescope and a real Steam Deck (its way in was read in
+  gamescope's source, and its own shader compiler takes the filters), a real graphics card's speed, Flatpak emulators, and
+  a filter with frame generation at once.
+- The handhelds' colours are hunterk's and Pokefan531's public domain
+  figures. Newer instrument readings (Handheld-Color-Space-Project) follow
+  a GBA SP's and DS Lite's greys far better, but state no licence: ask
+  their author before shipping anything made from them (house rule 10).
+- Arcade games' screens that stand on their side (no lines until known);
+  PAL games' 288 lines; a strength setting; the in-game ring.
+
 ## Frame generation with lsfg-vk (asked for and built 2026-12-22)
 
 Asked: romforge crashes with the Decky LSFG-VK plugin on; make lsfg-vk an
@@ -4214,7 +4234,8 @@ genre and players now ride on its row); Find a setting in Settings (it
 reads the tabs themselves, so nothing lists the settings twice).
 
 Still to build: a game's
-facts edited by hand, and choosing which ones Enrich replaces; shaders and bezels per platform; a copy of the saves in a
+facts edited by hand, and choosing which ones Enrich replaces; bezels per platform (the filters
+are built, below); a copy of the saves in a
 second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);
 chosen games as their own Steam entries; saving on quit and loading on
 start, per game; the console's language set once for every emulator; the

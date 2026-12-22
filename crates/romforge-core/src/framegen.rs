@@ -23,7 +23,7 @@ use crate::Error;
 use crate::emusettings::{self, Values};
 use crate::launch::{self, Env, LaunchSpec, Playing};
 
-mod find;
+pub(crate) mod find;
 mod own;
 pub use find::{FlatpakLayer, Status, install_layers, status};
 pub(crate) use own::give_back;
@@ -81,7 +81,7 @@ fn wanted(conn: &Connection, system: &str, game: &str, emulator: &str) -> Result
 
 /// The emulator's name in Emulator Settings (`retroarch:snes9x` is
 /// RetroArch); one the user added keeps its own.
-fn settings_name(emulator: &str) -> &str {
+pub(crate) fn settings_name(emulator: &str) -> &str {
     let name = emulator.split(':').next().unwrap_or(emulator);
     launch::known(name).map_or(emulator, |e| e.settings_name())
 }
@@ -180,7 +180,7 @@ fn turn_on(env: &Env, spec: &mut LaunchSpec, name: &str, w: &Wanted) -> Result<(
 }
 
 /// Set `k` for the emulator: in the process, or inside its Flatpak.
-fn put(spec: &mut LaunchSpec, k: &str, v: &str) {
+pub(crate) fn put(spec: &mut LaunchSpec, k: &str, v: &str) {
     if find::flatpak_id(spec).is_some() {
         spec.args.insert(1, format!("--env={k}={v}"));
     } else {
@@ -192,7 +192,7 @@ fn put(spec: &mut LaunchSpec, k: &str, v: &str) {
 /// The Vulkan loader looks for the user's layers in `$XDG_DATA_HOME`, which
 /// romforge points at its own folder for some emulators: the layer's data
 /// folder then goes last in `$XDG_DATA_DIRS`.
-fn keep_layer_in_sight(env: &Env, spec: &mut LaunchSpec, layer: &Path) {
+pub(crate) fn keep_layer_in_sight(env: &Env, spec: &mut LaunchSpec, layer: &Path) {
     let Some(data) = env.user.as_ref().map(|u| &u.xdg.data) else {
         return;
     };
@@ -211,7 +211,7 @@ fn keep_layer_in_sight(env: &Env, spec: &mut LaunchSpec, layer: &Path) {
 
 /// Have the emulator draw with Vulkan where the user left its renderer
 /// unset; `Err` when they picked another.
-fn use_vulkan(spec: &mut LaunchSpec, name: &str) -> Result<(), ()> {
+pub(crate) fn use_vulkan(spec: &mut LaunchSpec, name: &str) -> Result<(), ()> {
     for (k, vulkan) in emusettings::vulkan_keys(name) {
         for w in spec
             .prepare

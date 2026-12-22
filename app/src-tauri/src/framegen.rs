@@ -13,7 +13,7 @@ pub struct Game {
     title: String,
 }
 
-fn key(g: &Option<Game>) -> Option<(&str, &str)> {
+pub fn key(g: &Option<Game>) -> Option<(&str, &str)> {
     g.as_ref().map(|g| (g.system.as_str(), g.title.as_str()))
 }
 
@@ -41,12 +41,17 @@ pub async fn set_framegen(
     Ok(view)
 }
 
-/// The game being played, if one is, takes up what was just saved.
+/// The game being played, if one is, takes up what was just saved: its
+/// frame generation and its screen filter.
 pub async fn refresh(db: &tauri::State<'_, Db>, now: tauri::State<'_, Now>) {
     if let Some(playing) = now_playing(now)
-        && let Err(e) = read(db, move |lib| lib.refresh_framegen(&playing)).await
+        && let Err(e) = read(db, move |lib| {
+            lib.refresh_framegen(&playing)?;
+            lib.refresh_filter(&playing)
+        })
+        .await
     {
-        eprintln!("romforge: frame generation: {e}");
+        eprintln!("romforge: the running game's picture: {e}");
     }
 }
 

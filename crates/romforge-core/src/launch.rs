@@ -96,6 +96,9 @@ pub struct LaunchSpec {
     /// Frame generation for it (`framegen`).
     #[serde(default)]
     pub framegen: crate::framegen::Use,
+    /// The filter over its picture (`filters`).
+    #[serde(default)]
+    pub filter: crate::filters::Use,
 }
 
 /// An emulator a user added (`emulator add`).

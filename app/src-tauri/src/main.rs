@@ -16,6 +16,7 @@ mod dats;
 mod db;
 mod emulators;
 mod enrich;
+mod filters;
 mod firmware;
 mod first_paint;
 mod framegen;
@@ -66,6 +67,8 @@ fn main() {
         companion::run(context, overlay);
         return;
     }
+    // A crash in Game Mode can have left a game's filter over Steam.
+    romforge_core::filters::clean_up();
     let path = db_path();
     // A library that can't open is said in a dialog, then romforge ends
     // (`setup`); meanwhile empty ones in memory stand in.
@@ -291,6 +294,9 @@ fn main() {
             framegen::framegen_view,
             framegen::set_framegen,
             framegen::install_framegen,
+            filters::filter_view,
+            filters::set_filter,
+            filters::install_filters,
             emulators::move_data_plan,
             emulators::install_appimage,
             emulators::emulator_updates,

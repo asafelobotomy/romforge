@@ -30,6 +30,7 @@ export function mainMenu(act, { sort, art }) {
       ...(act.music() ? [{ label: "Music…", run: () => musicMenu(act, act.music()) }] : []),
       { label: "Back to desktop", run: () => act.leave() },
       ...(act.themes() ? [{ label: "Theme…", run: () => themeMenu(act, act.themes()) }] : []),
+      ...(act.filter ? [{ label: "Screen filter…", run: () => act.filter() }] : []),
       ...(act.framegen ? [{ label: "Frame generation…", run: () => act.framegen() }] : []),
       { label: "Details…", run: () => detailsMenu(act, act.details()) },
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
@@ -94,7 +95,9 @@ export function optionsMenu(act, game, versions) {
   if (versions.length) items.push({ label: `Play another version (${versions.length})`, run: () => versionsMenu(act, game, versions) });
   if (versions.length && game.can_play) items.push({ label: "Version to play…", run: () => act.alwaysRun(game) });
   if (game.can_play) items.push({ label: "Emulator…", run: () => act.emulator(game) });
-  if (game.can_play && act.framegen) items.push({ label: "Frame generation…", run: () => act.framegen({ system: game.system, title: game.title, name: displayTitle(game) }) });
+  const own = { system: game.system, title: game.title, name: displayTitle(game) };
+  if (game.can_play && act.filter) items.push({ label: "Screen filter…", run: () => act.filter(own) });
+  if (game.can_play && act.framegen) items.push({ label: "Frame generation…", run: () => act.framegen(own) });
   items.push({ label: "Show in desktop", run: () => act.desktop(game) });
   return { title: displayTitle(game), index: 0, items };
 }

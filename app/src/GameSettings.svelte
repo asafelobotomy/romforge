@@ -6,8 +6,9 @@
   // "Settings for this game": the settings RetroArch (a game override) and
   // DuckStation (its game settings file) can have for one game, each "the
   // emulator's setting" unless set here. The core writes them where the
-  // emulator reads them when the game starts. Frame generation (lsfg-vk) can
-  // be set for a game in any emulator that draws with Vulkan.
+  // emulator reads them when the game starts. The screen filter can be set for
+  // a game in any emulator, frame generation (lsfg-vk) in any that draws with
+  // Vulkan.
   let { row, note = $bindable(""), error = $bindable("") } = $props();
 
   let view = $state(null);
@@ -53,7 +54,7 @@
 {#if view?.settings.length}
   <div class="group">
     <h3>Settings for this game</h3>
-    <p class="hint">Only for this game, over the emulator's own. DuckStation needs the disc's serial, read when it was scanned. Frame generation changes a running game at once, if it started with it.</p>
+    <p class="hint">Only for this game, over the emulator's own. DuckStation needs the disc's serial, read when it was scanned. Frame generation changes a running game at once, if it started with it; so does the screen filter in Steam's Game Mode.</p>
     <dl class="facts">
       {#each view.settings as g}
         <dt><label for="game-{g.setting.key}">{g.setting.label}</label></dt>
@@ -62,7 +63,7 @@
             <option value="">The emulator's setting</option>
             {#each options(g.setting) as [v, label]}<option value={v}>{label}</option>{/each}
           </select>
-          <span class="hint">{g.setting.key.startsWith("framegen") ? "Any emulator that draws with Vulkan" : g.emulators.map((e) => names[e] ?? e).join(", ")}</span>
+          <span class="hint">{g.setting.key === "filter" ? "Any emulator" : g.setting.key.startsWith("framegen") ? "Any emulator that draws with Vulkan" : g.emulators.map((e) => names[e] ?? e).join(", ")}</span>
         </dd>
       {/each}
     </dl>

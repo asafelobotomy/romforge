@@ -15,7 +15,7 @@
   import FsHome from "./FsHome.svelte";
   import { theme, loadThemes, pickTheme, followTheme } from "./theme.svelte.js";
   import { SHOWN } from "./fsdetails.js";
-  import { followMenu, openFramegen } from "./fsframegen.js";
+  import { followMenu, pictureActs, pictureMenu } from "./fsframegen.js";
   import { knowFsInfo } from "./fsinfo.js";
   import FsGame from "./FsGame.svelte";
   import FsMenu from "./FsMenu.svelte";
@@ -193,7 +193,7 @@
     volume: (v) => setVolume(v),
     // The emulator for this game: fetched, then a menu of the installed ones.
     emulator: (g) => later("Emulator", "Looking…", () => invoke("game_emulator", { system: g.system, title: g.title }).then((e) => emulatorMenu(act, g, e))),
-    framegen: (g = playing && { system: playing.system, title: playing.game, name: playing.game }) => later("Frame generation", "Looking…", () => openFramegen(g)),
+    ...pictureActs((...a) => later(...a), () => playing),
     setEmulator: (g, name) => void invoke("set_game_emulator", { system: g.system, title: g.title, name }).catch(() => {}),
   };
   // A menu that has to fetch first: a placeholder now, the menu once `load` answers, but only if the placeholder is
@@ -296,7 +296,7 @@
       else menu.index = menuMove(menu.index, menu.items.length, action);
       return;
     }
-    if (playing) return void (action === "accept" ? askStop() : action === "north" && (menu = act.framegen()));
+    if (playing) return void (action === "accept" ? askStop() : action === "north" && (menu = pictureMenu(act)));
     if (action === "menu") {
       // Themes added to the folder since show up in Start → Theme.
       loadThemes();
@@ -393,7 +393,7 @@
   {#if boxOpen && layout === "bookshelf" && screen === "home" && game}
     <FsBox {game} {detail} turn={boxTurn} accent={accents[game.system]} turnBy={(d) => (boxTurn += d)} close={() => (boxOpen = false)} open={openBox} />
   {/if}
-  {#if playing && !ui.splash}<FsPlaying {playing} stop={askStop} framegen={() => (menu = act.framegen())} />{/if}
+  {#if playing && !ui.splash}<FsPlaying {playing} stop={askStop} picture={() => (menu = pictureMenu(act))} />{/if}
   {#if menu}<FsMenu {menu} press={pressMenu} close={() => (menu = null)} />{/if}
   {#if idle.mode}<FsAttract {all} saver={idle.mode === "saver"} shown={(g) => (attractGame = g)} />{/if}
 </div>
