@@ -4,7 +4,7 @@
 // Pure, so it is tested in Node. A game is keyed by its system and title,
 // as favourites and play time are kept.
 
-import { displayTitle } from "../labels.js";
+import { displayTitle, sortTitle } from "../labels.js";
 
 export const gameKey = (r) => `${r.system}\t${r.title}`;
 
@@ -32,15 +32,27 @@ export const RECENT = 50;
 const titles = new WeakMap();
 const titleOf = (r) => {
   let t = titles.get(r);
-  if (t === undefined) titles.set(r, (t = displayTitle(r).toLowerCase()));
+  if (t === undefined) titles.set(r, (t = sortTitle(displayTitle(r)).toLowerCase()));
   return t;
 };
 // Numbers by value ("Mega Man 2" before "Mega Man 10"), as the
 // desktop's list sorts (sort.js).
 const byTitle = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
 
-// The games of platform `key`, in `sort` order ("title" or "year"); the
-// history lists keep their own order (latest, or longest played, first).
+// The orders a platform's games can be in: [value, label].
+export const SORTS = [
+  ["title", "Title"],
+  ["year", "Year"],
+  ["platform", "Platform"],
+  ["played", "Most played"],
+  ["recent", "Last played"],
+];
+export const nextSort = (sort) => SORTS[(SORTS.findIndex(([v]) => v === sort) + 1) % SORTS.length][0];
+export const sortLabel = (sort) => SORTS.find(([v]) => v === sort)?.[1] ?? "Title";
+
+// The games of platform `key`, in `sort` order (one of SORTS; ties, and
+// games the order says nothing of, by title); the history lists keep
+// their own order (latest, or longest played, first).
 export function gamesFor(key, all, marks, sort) {
   const played = (r) => marks.played.get(gameKey(r));
   if (key === "*recent" || key === "*most") {
@@ -52,8 +64,15 @@ export function gamesFor(key, all, marks, sort) {
   }
   return all
     .filter((r) => key === "*" || (key === "*fav" ? marks.favourites.has(gameKey(r)) : r.system === key))
-    .sort((a, b) => (sort === "year" ? (a.year ?? 9999) - (b.year ?? 9999) : 0) || byTitle(titleOf(a), titleOf(b)));
+    .sort((a, b) => (ORDER[sort]?.(a, b, played) ?? 0) || byTitle(titleOf(a), titleOf(b)));
 }
+
+const ORDER = {
+  year: (a, b) => (a.year ?? 9999) - (b.year ?? 9999),
+  platform: (a, b) => byTitle(a.system_name ?? "", b.system_name ?? ""),
+  played: (a, b, played) => (played(b)?.seconds ?? 0) - (played(a)?.seconds ?? 0),
+  recent: (a, b, played) => (played(b)?.last_played ?? 0) - (played(a)?.last_played ?? 0),
+};
 
 // How many games a shelf of history or favourites holds.
 export const SHELF = 20;

@@ -3,10 +3,11 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { copyText } from "./copyText.js";
 import { displayTitle } from "./labels.js";
 import { canStart } from "./unpack.js";
-import { isFavourite, isHidden, marks, setHidden, setPlatformHidden, toggleFavourite } from "./fullscreen/marks.svelte.js";
+import { isFavourite, isHidden, marks, setHidden, setPlatformHidden, setStatus, statusOf, toggleFavourite } from "./fullscreen/marks.svelte.js";
+import { STATUSES } from "./lists.js";
 
 // The menu of a game's row (a right click, the Menu key, a pad's Select):
-// Play, its favourite and hidden marks, and where its file is. `d`: {
+// Play, its favourite, status and hidden marks, and where its file is. `d`: {
 // rows (the library's), play(id), playing, say(note), fail(error) }.
 
 // Where the row's first file is on disk (an archive's member: the
@@ -21,6 +22,8 @@ export function gameMenu(r, d) {
   if (game.system && !game.unmatched) {
     const platform = marks.hiddenPlatforms.has(game.system);
     items.push({ label: isFavourite(game) ? "Remove from favourites" : "Add to favourites", run: () => toggleFavourite(game) });
+    const now = statusOf(game);
+    for (const [s, label] of STATUSES) items.push({ label: now === s ? `No longer ${label.toLowerCase()}` : `Mark as ${label.toLowerCase()}`, run: () => setStatus(game, now === s ? null : s) });
     if (platform) items.push({ label: `Show ${game.system_name ?? game.system} again`, run: () => setPlatformHidden(game.system, false) });
     else items.push({ label: isHidden(game) ? "Show in the lists again" : "Hide from the lists", run: () => (setHidden(game, !isHidden(game)), d.say(isHidden(game) ? `${displayTitle(game)} is hidden: the Hidden list has it` : "")) });
   }

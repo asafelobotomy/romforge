@@ -23,6 +23,17 @@ pub async fn set_hidden(db: tauri::State<'_, Db>, system: String, title: String,
     edit(&db, move |lib| lib.set_hidden(&system, &title, on)).await
 }
 
+/// Mark a game playing, finished or dropped, or with none clear it.
+#[tauri::command]
+pub async fn set_status(
+    db: tauri::State<'_, Db>,
+    system: String,
+    title: String,
+    status: Option<String>,
+) -> Res<()> {
+    edit(&db, move |lib| lib.set_status(&system, &title, status.as_deref())).await
+}
+
 /// Hide a whole platform from the lists, or show it again.
 #[tauri::command]
 pub async fn set_platform_hidden(db: tauri::State<'_, Db>, system: String, on: bool) -> Res<()> {

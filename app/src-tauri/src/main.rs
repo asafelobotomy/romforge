@@ -353,6 +353,7 @@ fn main() {
             marks::marks,
             marks::set_favourite,
             marks::set_hidden,
+            marks::set_status,
             marks::set_platform_hidden,
             marks::game_emulator,
             marks::set_game_emulator,

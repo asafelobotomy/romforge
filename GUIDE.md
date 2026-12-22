@@ -1490,6 +1490,7 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Refresh without the online lists, of every folder ever scanned, threads, rehash | `refresh --no-lists/--jobs/--rehash` (the CLI always rescans every folder) | Refresh [advanced…] |
 | Undo any earlier batch | `organize undo --batch N`, `cleanup undo --batch N` | Advanced: earlier batches, on Organize and in the Rename & Cleanup dialog |
 | Favourites and play time | `favourite add/remove/list` | a game's menu and the lists beside the filter; the fullscreen mode |
+| Playing, finished, dropped | `status [GAME [STATUS]]` | a game's menu, the Playing, Finished and Dropped lists; fullscreen Select |
 | Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
 | The emulator a game always uses | `emulator pick GAME [NAME \| --clear]` | the fullscreen mode's Emulator menu |
@@ -1632,7 +1633,9 @@ reads nod's; not yet against Dolphin itself or a real disc.
   games as large box art below with the focused game's facts beside
   them, and a game's own page (A opens it, A again plays). Start opens
   the menu (Search, Random game, sort, art, Hidden games, Back to
-  desktop, Quit), Select more for a game (Hide this game is there),
+  desktop, Quit; Sort goes through Title, Year, Platform, Most played
+  and Last played), Select more for a game (its status, and Hide this
+  game, are there),
   North (Y) its options; the shoulders page, and the triggers jump to
   the next or the previous letter (the year, when sorted by year), which
   shows large for a moment; in Recently played and Most played, and
@@ -1764,15 +1767,23 @@ game. **Search them one by one…** at its foot works through them.
 
 Beside the filter, a drop-down cuts a platform's games (or All games)
 down to a list: **Favourites**, **Recently played** (the latest first),
-**Most played** (the longest first), **Never played** or **Hidden**
-(`app/src/lists.js`; a game's play time is its own and its versions'). A
-favourite has a ★ before its name. The die beside it picks a game at
+**Most played** (the longest first), **Never played**, **Playing**,
+**Finished**, **Dropped** or **Hidden** (`app/src/lists.js`; a game's
+play time is its own and its versions'). A favourite has a ★ before its
+name, and a game marked playing, finished or dropped says so after it.
+The filter takes words to leave out: `soccer -fifa` lists the titles
+with "soccer" and without "fifa" (a hyphen inside a word is plain text).
+Titles are sorted, and jumped to by letter, without a leading "The", "A"
+or "An", in both modes. The die beside it picks a game at
 random from the ones listed. Typing on the list goes to the first game
 whose title starts with what was typed (letters within a second of each
 other make one word; else the first with a word starting so).
 
 A right click on a game (or the Menu key, Shift+F10, or a pad's Select)
-opens its menu: **Play**, **Add to favourites**, **Hide from the lists**,
+opens its menu: **Play**, **Add to favourites**, **Mark as playing**,
+**finished** or **dropped** (again takes the mark away; kept in
+`user_games` as the favourites are; `romforge-cli status [GAME
+[playing|finished|dropped|none]]`), **Hide from the lists**,
 **Show in folder** (your file manager, with the file picked; an archive's
 member shows the archive) and **Copy its path**. A hidden game leaves
 every list, the sidebar's counts and the fullscreen mode, and shows only

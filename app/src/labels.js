@@ -128,3 +128,7 @@ export function savesLine(s) {
   const what = parts.join(", ") || "0 saves";
   return s.latest ? `${what}, last ${ago(s.latest)}` : what;
 }
+
+// A title as lists file it: without a leading "The", "A" or "An", so
+// "The Legend of Zelda" sorts, and jumps by letter, under L.
+export const sortTitle = (title) => (title ?? "").replace(/^(the|an|a)\s+(?=\S)/i, "");
