@@ -181,6 +181,7 @@
   </div>
 {/if}
 <h3>Files</h3>
+{#if detail.away}<p class="hint">Some of these can't be reached right now. Is their drive connected?</p>{/if}
 <ul class="files">
   {#each detail.files as file}
     <li title={file.sha1}>

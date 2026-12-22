@@ -1495,6 +1495,17 @@ every folder ever scanned, which the app has as Advanced → "Every folder
 ever scanned". Patches found beside a game were already in both (`patch GAME`
 lists them).
 
+Files deleted, moved or renamed outside romforge are forgotten
+(`Library::forget_gone`) when the app opens, after every scan and Refresh
+(in every folder ever scanned, not only the ones rescanned), and when
+Details finds one missing; Details never lists them meanwhile. So are
+their patches, missing pictures (Enrich fetches those again) and a scanned
+folder that was deleted. A missing file counts as gone only when its drive
+is there: under `/run/media`, `/media` or `/mnt` with nothing mounted, on
+an `/etc/fstab` drive that isn't mounted, or (in the Flatpak) in a folder
+the sandbox can't see, it is kept, and Details says it can't be reached. A
+game's metadata and the title you gave it stay for when it is found again.
+
 ## Desktop app
 
 Needs Rust 1.93 or newer (as for the CLI), Node 22 and the
