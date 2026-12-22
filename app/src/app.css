@@ -159,3 +159,5 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
   --uq-scrollbar-ground: var(--panel);
   --uq-scrollbar-accent: var(--accent);
 }
+/* Focus lands on the dialog itself when it opens (modalfocus.js); no ring around the whole box. */
+.app .dialog:focus { outline: none; }

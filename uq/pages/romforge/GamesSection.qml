@@ -20,6 +20,7 @@ ColumnLayout {
 
         UqComboBox {
             objectName: "platform"
+            Accessible.name: "Platform"
             model: Logic.labels(section.platformChoices)
             currentIndex: Logic.choiceIndex(section.platformChoices, section.host ? section.host.platform : "all")
             onActivated: index => {
@@ -29,6 +30,7 @@ ColumnLayout {
         }
         UqComboBox {
             objectName: "status"
+            Accessible.name: "Show"
             model: Logic.labels(Logic.STATUS_CHOICES)
             currentIndex: Logic.choiceIndex(Logic.STATUS_CHOICES, section.host ? section.host.status : "all")
             onActivated: index => {
@@ -38,6 +40,7 @@ ColumnLayout {
         }
         UqComboBox {
             objectName: "sort"
+            Accessible.name: "Order"
             model: Logic.labels(Logic.SORT_CHOICES)
             currentIndex: Logic.choiceIndex(Logic.SORT_CHOICES, section.host ? section.host.sort : "title")
             onActivated: index => {
@@ -56,6 +59,7 @@ ColumnLayout {
         QQC2.TextField {
             objectName: "search"
             placeholderText: "Search titles"
+            Accessible.name: placeholderText
             text: section.host ? section.host.search : ""
             implicitWidth: 220
             onTextEdited: {
