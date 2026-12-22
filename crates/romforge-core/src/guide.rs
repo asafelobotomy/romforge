@@ -4,14 +4,16 @@
 //! Like manuals, they are never shipped: added by the user, kept as
 //! copies in `<Media>/<System>/guide/<Title> - <name>.<ext>` (the
 //! RomForge folder's `Media/`, else the art cache), by system key and
-//! title. A game may have several. RetroAchievements' guides are
-//! elsewhere ([`crate::cheevos::guides`]).
+//! title. A game may have several, Wikibooks' among them ([`wikibooks`]).
+//! RetroAchievements' guides are elsewhere ([`crate::cheevos::guides`]).
 
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::Error;
+
+pub mod wikibooks;
 
 /// The most a text guide may be: the longest walkthroughs are a few MB,
 /// and the page draws it whole.

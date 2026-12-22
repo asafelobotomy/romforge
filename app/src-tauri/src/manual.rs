@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use romforge_core::guide::Guide;
+use romforge_core::guide::wikibooks::Offer;
 use romforge_core::manual::ManualInfo;
 
 use crate::db::{Db, Res, blocking, edit, read, read_net, write_net};
@@ -161,6 +162,30 @@ pub async fn guides(db: tauri::State<'_, Db>, row_id: String) -> Res<Vec<Guide>>
 #[tauri::command]
 pub async fn add_guide(db: tauri::State<'_, Db>, row_id: String, path: PathBuf) -> Res<Guide> {
     edit(&db, move |lib| lib.add_guide(&row_id, &path)).await
+}
+
+/// The guides Wikibooks has for the game.
+#[tauri::command]
+pub async fn guide_offers(db: tauri::State<'_, Db>, row_id: String) -> Res<Vec<Offer>> {
+    read(&db, move |lib| lib.guide_offers(&row_id)).await
+}
+
+/// Download one of them (a job, on its own connection as
+/// [`download_manual_offer`]).
+#[tauri::command]
+pub async fn download_guide(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, Db>,
+    row_id: String,
+    book: String,
+    job: Option<u64>,
+) -> Res<Guide> {
+    let mut job = crate::jobs::Job::start(&app, job);
+    write_net(&db, move |lib| {
+        let cancel = job.cancel.clone();
+        lib.download_guide(&row_id, &book, &cancel, &mut |s| job.step(s))
+    })
+    .await
 }
 
 #[tauri::command]

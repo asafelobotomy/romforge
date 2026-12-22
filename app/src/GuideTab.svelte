@@ -2,6 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { ask, open as pick } from "@tauri-apps/plugin-dialog";
+  import GuideFinder from "./GuideFinder.svelte";
   import GuideText from "./GuideText.svelte";
   import { EXTENSIONS, decode, isGuide } from "./guides.js";
   import { edit } from "./jobs.svelte.js";
@@ -10,8 +11,8 @@
   const pdfReader = () => import("./ManualReader.svelte");
 
   // Details' Guide tab: guides of your own for the game (a PDF, text,
-  // Markdown or a saved web page), added here or dropped on the tab, read
-  // in romforge from where you stopped. RetroAchievements' guides are on
+  // Markdown or a saved web page), added here or dropped on the tab, and
+  // Wikibooks' downloaded, read in romforge from where you stopped. RetroAchievements' guides are on
   // the Achievements tab.
   let { row, note = $bindable(""), error = $bindable("") } = $props();
 
@@ -20,6 +21,7 @@
   let text = $state(null); // its words, unless a PDF
   let busy = $state(false);
   let over = $state(false);
+  let finding = $state(false); // more guides, asked for beside those there
   const fail = (e) => (error = String(e).replace(/^(launch|settings): /, ""));
 
   $effect(() => {
@@ -27,6 +29,7 @@
   });
   async function load(id, show = null) {
     if (!show) guides = open = null;
+    finding = false;
     try {
       const got = await invoke("guides", { rowId: id });
       if (id !== row.id) return;
@@ -130,6 +133,7 @@
       <p><strong>No guides yet.</strong> Drop one here, or add one: a PDF, text, Markdown or HTML file.</p>
       <button onclick={choose} disabled={busy}>Add a guide…</button>
       <p class="hint">romforge keeps a copy with the game's media and remembers where you stopped reading.</p>
+      <GuideFinder {row} bind:note ondone={(id) => load(row.id, id)} />
     </div>
   {:else}
     <div class="bar">
@@ -139,8 +143,10 @@
         </select>
       {:else}<strong class="name">{open?.name}</strong>{/if}
       <button onclick={choose} disabled={busy}>Add another…</button>
+      <button onclick={() => (finding = !finding)} aria-expanded={finding}>Find more</button>
       <button onclick={() => remove(open)} disabled={busy || !open}>Remove…</button>
     </div>
+    {#if finding}<GuideFinder {row} bind:note ondone={(id) => load(row.id, id)} />{/if}
     <div class="read">
       {#if open?.kind === "pdf"}
         {#await pdfReader() then { default: ManualReader }}

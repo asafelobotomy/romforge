@@ -8,6 +8,17 @@ export const WIKI = "https://github.com/RetroAchievements/guides/wiki/";
 export const EXTENSIONS = ["pdf", "txt", "md", "markdown", "html", "htm"];
 export const isGuide = (path) => EXTENSIONS.includes(path.toLowerCase().split(".").pop());
 
+// Searches for a game's guides on sites romforge doesn't copy from: they
+// open in the browser. VGMaps has no search of its own.
+export const guideSearches = (name) => {
+  const q = encodeURIComponent;
+  return [
+    ["GameFAQs", `https://gamefaqs.gamespot.com/search?game=${q(name)}`],
+    ["VGMaps", `https://duckduckgo.com/?q=${q(`site:vgmaps.com "${name}"`)}`],
+    ["archive.org", `https://archive.org/search?query=${q(`"${name}" guide`)}`],
+  ];
+};
+
 // A text file's words: UTF-8 (or UTF-16 with its mark), else Windows-1252,
 // as the older plain-text walkthroughs are.
 export function decode(bytes) {

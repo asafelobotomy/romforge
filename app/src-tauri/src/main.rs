@@ -1,11 +1,9 @@
 //! Tauri shell over romforge-core. Every command is a call into the core.
 //! Those that touch the database, files or the network run on a blocking
-//! thread (never the main thread or an async worker); the few left
-//! synchronous only read memory (`job_cancel`, `now_playing`...). Commands
-//! that only read use a second connection: SQLite's WAL lets them go on
-//! while a scan, Enrich or a download writes. Reads that wait on the
-//! network open their own (`db::read_net`). The `art://`, `theme://` and
-//! `music://` schemes answer on a few worker threads ([`ArtPool`]).
+//! thread; the few left synchronous only read memory (`job_cancel`...).
+//! Commands that only read use a second connection, so they go on while a
+//! scan or download writes (SQLite's WAL); reads that wait on the network
+//! open their own (`db::read_net`). [`ArtPool`]'s threads answer `art://`.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -253,6 +251,8 @@ fn main() {
             play::launch,
             manual::guides,
             manual::add_guide,
+            manual::guide_offers,
+            manual::download_guide,
             manual::remove_guide,
             manual::set_guide_place,
             manual::manual_info,

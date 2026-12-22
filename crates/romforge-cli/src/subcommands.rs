@@ -175,6 +175,14 @@ pub enum GuideCommand {
     List { game: String },
     /// Keep a copy of this file as a guide of the game
     Add { game: String, file: std::path::PathBuf },
+    /// The guides Wikibooks has for the game, numbered
+    Find { game: String },
+    /// Download one of `guide find`'s
+    Download {
+        game: String,
+        #[arg(long, default_value_t = 1)]
+        pick: usize,
+    },
     /// Forget one of `guide list`'s guides and delete romforge's copy
     Remove {
         game: String,

@@ -79,7 +79,7 @@ impl Library {
         )
     }
 
-    fn manual_staging(&self) -> Result<PathBuf, Error> {
+    pub(super) fn manual_staging(&self) -> Result<PathBuf, Error> {
         Ok(match &self.home {
             Some(h) => h.staging(),
             None => settings::load(&self.conn)?.staging(),

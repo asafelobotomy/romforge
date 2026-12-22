@@ -283,7 +283,7 @@ fn allowed(url: &str) -> bool {
 }
 
 /// The extension of a picture, by its first bytes.
-fn picture_kind(b: &[u8]) -> Option<&'static str> {
+pub(crate) fn picture_kind(b: &[u8]) -> Option<&'static str> {
     match b {
         [0x89, b'P', b'N', b'G', ..] => Some("png"),
         [0xff, 0xd8, 0xff, ..] => Some("jpg"),
