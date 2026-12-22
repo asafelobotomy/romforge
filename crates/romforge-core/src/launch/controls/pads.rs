@@ -1,5 +1,6 @@
 //! The first pad, for emulators whose own default is the keyboard: on a
-//! Steam Deck in Game Mode there is no keyboard, so a game couldn't be
+//! handheld in Game Mode (a Steam Deck, or another under Bazzite,
+//! ChimeraOS or SteamOS) there is no keyboard, so a game couldn't be
 //! played. Each one's default was read in its source:
 //!
 //! - DuckStation and PCSX2 (`SetDefaultControllerConfig`) map only the
@@ -18,8 +19,9 @@
 //!   Steam Input's virtual pad on a Deck and most pads through Steam; the
 //!   D-pad is hat 0, or the left stick.
 //!
-//! Emulators whose bindings name the pad itself get the Steam Deck's
-//! controller on a Deck ([`deck`]). Only what the user hasn't set is
+//! Emulators whose bindings name the pad itself get Steam Input's virtual
+//! pad wherever it is there (any handheld or desktop under Steam), and
+//! the Steam Deck's controller on a Deck ([`deck`]). Only what the user hasn't set is
 //! written ([`Fill`]). The guide button stays Steam's.
 
 use crate::launch::owned::{ConfigWrite, Fill, Prepare};
@@ -100,8 +102,9 @@ const DS_JOYSTICK: &[(&str, u32)] = &[
 /// What `emulator` (its settings name) needs filled in for the first pad,
 /// added to `p` beside the settings file romforge writes for it.
 pub(in crate::launch) fn pad(emulator: &str, dir: &std::path::Path, p: &mut Prepare) {
-    if deck::on_deck() {
-        deck::deck(emulator, dir, p);
+    let seen = deck::Seen::now();
+    if seen.any() {
+        deck::deck(emulator, dir, &seen, p);
     }
     let file = |suffix: &str| {
         p.writes

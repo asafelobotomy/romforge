@@ -1,9 +1,20 @@
 use super::*;
 use crate::launch::owned::prepare;
 
+const DECK: Seen = Seen {
+    deck: true,
+    steam_pad: true,
+    steam_pad_0: true,
+    sdl_name: None,
+};
+
 fn filled(emulator: &str, dir: &Path) {
+    filled_as(emulator, dir, &DECK);
+}
+
+fn filled_as(emulator: &str, dir: &Path, seen: &Seen) {
     let mut p = Prepare::default();
-    deck(emulator, dir, &mut p);
+    deck(emulator, dir, seen, &mut p);
     assert!(!p.fill.is_empty(), "{emulator}");
     prepare(&p).unwrap();
 }
@@ -110,4 +121,116 @@ fn ryujinx_s_player1_becomes_the_deck_once_ryujinx_wrote_its_config() {
         v["input_config"][0]["id"],
         "0-00000003-28de-0000-ff11-000001000000"
     );
+}
+
+#[test]
+fn steam_inputs_pad_is_found_in_proc() {
+    let devices = "I: Bus=0003 Vendor=045e Product=028e Version=0110\nN: Name=\"Xbox pad\"\n\n\
+                   I: Bus=0003 Vendor=28de Product=11ff Version=0001\nN: Name=\"Microsoft X-Box 360 pad 0\"\n";
+    assert!(steam_pad(devices));
+    assert!(!steam_pad("I: Bus=0003 Vendor=054c Product=0ce6 Version=8111\n"));
+}
+
+#[test]
+fn sdl_name_is_slot_0_of_steams_file() {
+    let info = "[slot 1]\nname=Other\n[slot 0]\nVID=0x054c\nPID=0x0ce6\nname=PS5 Controller\ntype=PS5\n";
+    assert_eq!(slot0_name(info).as_deref(), Some("PS5 Controller"));
+    assert_eq!(slot0_name("[slot 0]\nname=\n"), None);
+    // As SDL reads it: "[Slot 0]" is no header, so its name stays slot 1's.
+    assert_eq!(slot0_name("[slot 1]\n[Slot 0]\nname=X\n"), None);
+    assert_eq!(
+        slot0_name("[slot0]\r\nname=Steam Deck\r\n").as_deref(),
+        Some("Steam Deck")
+    );
+    assert_eq!(
+        slot0_name("[slot 0]\nname=A\nname=B\n[slot 1]\nname=C\n").as_deref(),
+        Some("B")
+    );
+    assert_eq!(slot0_name(""), None);
+}
+
+#[test]
+fn steams_first_pad_is_known_by_version_and_name() {
+    let pad = |version: &str, name: &str| {
+        format!(
+            "I: Bus=0003 Vendor=045e Product=028e Version=0110\nN: Name=\"Xbox pad\"\n\n\
+             I: Bus=0003 Vendor=28de Product=11ff Version={version}\nN: Name=\"{name}\"\nH: Handlers=event9 js0\n"
+        )
+    };
+    assert!(steam_pad_0(&pad("0001", "Microsoft X-Box 360 pad 0")));
+    assert!(!steam_pad_0(&pad("0002", "Microsoft X-Box 360 pad 0")));
+    assert!(!steam_pad_0(&pad("0001", "Microsoft X-Box 360 pad 1")));
+}
+
+#[test]
+fn the_guids_are_steams_virtual_pads() {
+    // SDL's CRC-16 (as SDL_crc16) of the evdev name, in Cemu's GUID.
+    let crc = b"Microsoft X-Box 360 pad 0".iter().fold(0u16, |mut crc, &b| {
+        crc ^= u16::from(b);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xA001
+            } else {
+                crc >> 1
+            };
+        }
+        crc
+    });
+    let guid = |crc: u16| {
+        let mut g = [0u8; 16];
+        g[0] = 3; // USB
+        g[2..4].copy_from_slice(&crc.to_le_bytes());
+        g[4..6].copy_from_slice(&0x28deu16.to_le_bytes());
+        g[8..10].copy_from_slice(&0x11ffu16.to_le_bytes());
+        g[12..14].copy_from_slice(&1u16.to_le_bytes());
+        g.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    };
+    assert!(cemu().contains(&format!("<uuid>0_{}</uuid>", guid(crc))));
+    assert!(
+        data::YUZU
+            .iter()
+            .all(|(_, v)| !v.contains("guid:") || v.contains(&guid(0)))
+    );
+    assert!(RYUJINX.contains("\"id\": \"0-00000003-28de-0000-ff11-000001000000\""));
+}
+
+#[test]
+fn another_handheld_under_steam_gets_the_guids_only_from_steams_first_pad() {
+    let ally = Seen {
+        deck: false,
+        steam_pad: true,
+        steam_pad_0: false,
+        sdl_name: Some("PS5 Controller".into()),
+    };
+    let t = tempfile::tempdir().unwrap();
+    filled_as("dolphin", t.path(), &ally);
+    let gc = std::fs::read_to_string(t.path().join("Config/GCPadNew.ini")).unwrap();
+    assert!(gc.contains("Device = SDL/0/PS5 Controller"), "{gc}");
+    let wii = std::fs::read_to_string(t.path().join("Config/WiimoteNew.ini")).unwrap();
+    assert!(wii.contains("Device = SDL/0/PS5 Controller"), "{wii}");
+    filled_as("rpcs3", t.path(), &ally);
+    for emulator in ["cemu", "eden", "ryujinx"] {
+        let mut p = Prepare::default();
+        deck(emulator, t.path(), &ally, &mut p);
+        assert!(p.fill.is_empty(), "{emulator}");
+    }
+    // Steam's first pad as the GUIDs were taken: all five.
+    let ally = Seen {
+        steam_pad_0: true,
+        ..ally
+    };
+    for emulator in ["cemu", "eden", "ryujinx"] {
+        let mut p = Prepare::default();
+        deck(emulator, t.path(), &ally, &mut p);
+        assert!(!p.fill.is_empty(), "{emulator}");
+    }
+    assert!(ryujinx(&ally).contains("\"name\": \"PS5 Controller (0)\""));
+    // Steam's pad but no name from Steam: Dolphin's SDL name is unknown.
+    let mut p = Prepare::default();
+    let unnamed = Seen {
+        sdl_name: None,
+        ..ally
+    };
+    deck("dolphin", t.path(), &unnamed, &mut p);
+    assert!(p.fill.is_empty());
 }

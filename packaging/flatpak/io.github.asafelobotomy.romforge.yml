@@ -24,9 +24,12 @@ finish-args:
   - --device=all
   # ROM collections, BIOS files and emulator folders live anywhere under the home folder.
   - --filesystem=home
-  # SD cards and USB drives (a Steam Deck's SD card is under /run/media; EmuDeck keeps
-  # Emulation/roms there).
+  # SD cards, USB drives and other disks: udisks mounts them under /run/media on SteamOS,
+  # Bazzite, Fedora and Arch (a Steam Deck's SD card, where EmuDeck keeps Emulation/roms),
+  # under /media on Debian, Ubuntu and Mint; /mnt is where a second disk is often put by hand.
   - --filesystem=/run/media
+  - --filesystem=/media
+  - --filesystem=/mnt
   # The Flatpak Steam's folder (its library, shortcuts.vdf and steam.pipe, which says it runs):
   # --filesystem=home doesn't reach other apps' folders under ~/.var/app.
   - --filesystem=~/.var/app/com.valvesoftware.Steam

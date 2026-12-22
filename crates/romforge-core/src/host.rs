@@ -42,7 +42,8 @@ pub fn adopt_host_dirs() {
 }
 
 /// The folders to look for programs in: `$PATH` outside a Flatpak; inside,
-/// the host's usual ones as seen under [`ROOT`], and `~/.local/bin`.
+/// the host's usual ones as seen under [`ROOT`] (`/usr/games` too, where
+/// Debian and Ubuntu put MAME, ScummVM and Mednafen), and `~/.local/bin`.
 pub fn path_dirs() -> Vec<PathBuf> {
     if !sandboxed() {
         return std::env::var_os("PATH")
@@ -54,7 +55,7 @@ pub fn path_dirs() -> Vec<PathBuf> {
         .into_iter()
         .collect();
     v.extend(
-        ["/usr/local/bin", "/usr/bin", "/bin"]
+        ["/usr/local/bin", "/usr/bin", "/bin", "/usr/games"]
             .iter()
             .map(|d| seen(Path::new(d))),
     );

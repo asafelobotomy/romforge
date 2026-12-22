@@ -18,7 +18,7 @@
 //! its own hash check; otherwise nothing is written.
 
 use aes::Aes128;
-use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit, generic_array::GenericArray};
+use aes::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 
 pub mod hashes;
 pub mod layout;
@@ -57,7 +57,7 @@ pub struct Cipher(Aes128);
 
 impl Cipher {
     pub fn new(key: &[u8; 16]) -> Cipher {
-        Cipher(Aes128::new(GenericArray::from_slice(key)))
+        Cipher(Aes128::new(key.into()))
     }
 
     /// CBC, in place (`data` a whole number of 16-byte blocks), chained
@@ -67,7 +67,7 @@ impl Cipher {
         let mut prev = iv.copied();
         for b in data.as_chunks_mut::<16>().0 {
             let cur = *b;
-            self.0.decrypt_block(GenericArray::from_mut_slice(b));
+            self.0.decrypt_block(b.into());
             if let Some(p) = prev {
                 for (x, p) in b.iter_mut().zip(p) {
                     *x ^= p;
@@ -85,7 +85,7 @@ impl Cipher {
                     *x ^= p;
                 }
             }
-            self.0.encrypt_block(GenericArray::from_mut_slice(b));
+            self.0.encrypt_block(b.into());
             prev = Some(*b);
         }
     }

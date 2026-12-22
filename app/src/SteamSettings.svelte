@@ -59,7 +59,7 @@
 
 <section class="setting">
   <span class="flabel">romforge in Steam</span>
-  <p class="hint">On a Steam Deck (or in Steam's Big Picture) romforge is a game in your Steam library: it opens in the fullscreen mode, and starts your games itself. Its art and a controller template for the Deck come with it.</p>
+  <p class="hint">On a Steam Deck or another Linux handheld in Game Mode (or in Steam's Big Picture) romforge is a game in your Steam library: it opens in the fullscreen mode, and starts your games itself. Its art and a controller template for the Deck come with it.</p>
   {#if !status}
     <p class="hint">Looking for Steam…</p>
   {:else if !status.root}
@@ -75,7 +75,7 @@
     {/if}
     <p>{added ? `In this Steam library (starts ${added}).` : "Not in this Steam library yet."}</p>
     {#if status.running}
-      <p class="hint warn">Steam is running: close it first (on a Steam Deck in Desktop Mode, Exit Steam from its tray icon). It rewrites its list of games when it closes, so anything added now would be lost.</p>
+      <p class="hint warn">Steam is running: close it first (in Desktop Mode on a handheld, Exit Steam from its tray icon). It rewrites its list of games when it closes, so anything added now would be lost.</p>
     {/if}
     {#if plan}
       <div class="plan">
