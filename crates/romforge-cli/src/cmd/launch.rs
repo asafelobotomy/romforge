@@ -111,6 +111,21 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 None => println!("{emulator} {key} unset"),
             }
         }
+        Command::Emulator(EmulatorCommand::Framegen { install }) => {
+            if install {
+                match lib.install_framegen()?.as_slice() {
+                    [] => println!("No installed Flatpak emulator lacks lsfg-vk."),
+                    done => println!("lsfg-vk installed for Flatpaks ({}).", done.join(", ")),
+                }
+            }
+            let status = lib.framegen(None)?.status;
+            if status.ready {
+                println!("Frame generation is ready.");
+            }
+            for m in &status.missing {
+                println!("{m}");
+            }
+        }
         Command::Emulator(EmulatorCommand::ImportSetup {
             emulator,
             apply,

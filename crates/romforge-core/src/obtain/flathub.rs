@@ -41,34 +41,53 @@ pub(crate) fn flatpak_tool(env: &Env) -> Option<std::path::PathBuf> {
     env.path.iter().map(|d| d.join("flatpak")).find(|p| p.is_file())
 }
 
+fn tool(env: &Env) -> Result<std::path::PathBuf, Error> {
+    flatpak_tool(env).ok_or_else(|| Error::Install("Flatpak isn't installed on this computer".into()))
+}
+
+/// Run `flatpak` with `args`; its last line of complaint when it fails.
+fn run(flatpak: &std::path::Path, args: &[&str]) -> Result<(), Error> {
+    let out = crate::host::wrap(std::process::Command::new(flatpak))
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| Error::Install(format!("flatpak: {e}")))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    let last = err
+        .lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim();
+    Err(Error::Install(format!(
+        "flatpak {} failed ({}): {last}",
+        args[0], out.status
+    )))
+}
+
+/// Install `refs` (runtime extensions) from Flathub into the user's
+/// installation.
+pub(crate) fn install_from_flathub(env: &Env, refs: &[String]) -> Result<(), Error> {
+    let flatpak = tool(env)?;
+    run(
+        &flatpak,
+        &["remote-add", "--user", "--if-not-exists", "flathub", FLATHUB_REPO],
+    )?;
+    let mut args = vec!["install", "--user", "--noninteractive", "-y", "flathub"];
+    args.extend(refs.iter().map(String::as_str));
+    run(&flatpak, &args)
+}
+
 /// Install emulator `name`'s official Flatpak (as `emulator list` names
 /// it, `retroarch` included). Returns its Flatpak id.
 pub fn install_flatpak(env: &Env, name: &str) -> Result<String, Error> {
     let (id, remote, repo) = flatpak_source(name)?;
     let e = launch::known(name).ok_or_else(|| Error::Install(format!("no emulator named {name:?}")))?;
-    let flatpak =
-        flatpak_tool(env).ok_or_else(|| Error::Install("Flatpak isn't installed on this computer".into()))?;
-    let run = |args: &[&str]| -> Result<(), Error> {
-        let out = crate::host::wrap(std::process::Command::new(&flatpak))
-            .args(args)
-            .stdin(std::process::Stdio::null())
-            .output()
-            .map_err(|e| Error::Install(format!("flatpak: {e}")))?;
-        if out.status.success() {
-            return Ok(());
-        }
-        let err = String::from_utf8_lossy(&out.stderr);
-        let last = err
-            .lines()
-            .rev()
-            .find(|l| !l.trim().is_empty())
-            .unwrap_or("")
-            .trim();
-        Err(Error::Install(format!(
-            "flatpak {} failed ({}): {last}",
-            args[0], out.status
-        )))
-    };
+    let flatpak = tool(env)?;
+    let run = |args: &[&str]| run(&flatpak, args);
     run(&["remote-add", "--user", "--if-not-exists", remote, repo])?;
     // One from elsewhere (Flathub's community Dolphin) is replaced by its
     // developers' own.

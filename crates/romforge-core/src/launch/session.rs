@@ -25,6 +25,8 @@ pub struct Playing {
     pub started: u64,
     /// What was passed over first ([`LaunchSpec::skipped`]).
     pub skipped: Vec<String>,
+    /// Frame generation for it ([`LaunchSpec::framegen`]).
+    pub framegen: crate::framegen::Use,
 }
 
 /// How it ended.
@@ -96,6 +98,7 @@ impl Session {
                 emulator: spec.emulator.clone(),
                 started,
                 skipped: spec.skipped.clone(),
+                framegen: spec.framegen.clone(),
             },
             control: spec.prepare.control,
             child: Arc::new(Mutex::new(Some(child))),

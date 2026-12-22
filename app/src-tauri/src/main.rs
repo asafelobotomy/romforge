@@ -20,6 +20,7 @@ mod emulators;
 mod enrich;
 mod firmware;
 mod first_paint;
+mod framegen;
 mod home;
 mod hotkeys;
 mod jobs;
@@ -52,6 +53,8 @@ use crate::db::{Db, db_path};
 fn main() {
     // A crash leaves a record that uQ lists on Settings › Problems.
     romforge_core::uq_diag::install_panic_hook("romforge");
+    // lsfg-vk is for the games, never romforge's own windows.
+    romforge_core::framegen::keep_out();
     // In a Flatpak, use the host's folders, shared with the AUR install.
     romforge_core::host::adopt_host_dirs();
     start::answer_version_or_help();
@@ -275,6 +278,7 @@ fn main() {
             library::library_view,
             library::game_detail,
             scan::refresh,
+            scan::forget_gone,
             emulators::get_emulator_settings,
             firmware::firmware_report,
             firmware::firmware_needs,
@@ -306,6 +310,9 @@ fn main() {
             emulators::mame_write_defaults,
             emulators::game_settings,
             emulators::set_game_settings,
+            framegen::framegen_view,
+            framegen::set_framegen,
+            framegen::install_framegen,
             emulators::move_data_plan,
             emulators::install_appimage,
             emulators::install_plan,

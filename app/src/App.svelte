@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { artSrc } from "./lib.js";
+  import { forgetGone } from "./gone.js";
   import SettingsDialog from "./SettingsDialog.svelte";
   import EmulatorSettingsDialog from "./EmulatorSettingsDialog.svelte";
   import NowPlaying from "./NowPlaying.svelte";
@@ -84,8 +85,7 @@
   });
   // The sidebar's platform icons (system key -> file), fetched once from
   // libretro's RetroArch assets; a platform without one keeps its badge.
-  let icons = $state({});
-  let iconStyle = $state("");
+  let icons = $state({}), iconStyle = $state("");
   function loadIcons() {
     call("platform_icons", undefined, true).then((m) => {
       icons = m?.icons ?? {};
@@ -107,8 +107,7 @@
   // change).
   let settings = $state(null);
   let emulators = $state(null);
-  let nowPlaying = $state(null);
-  let playing = $state(null);
+  let nowPlaying = $state(null), playing = $state(null);
   let cleanup = $state(null);
   let search = $state(null);
   let patcher = $state(null);
@@ -185,6 +184,7 @@
     if (selected !== id) return;
     if (d?.row?.id !== detail?.row?.id) ui.dims = {};
     detail = d;
+    if (d?.gone) forgetGone(load);
   }
 
   $effect(() => void (ui.biosPaths && untrack(() => show("bios")))); // "Import to BIOS…": its plan on the BIOS page
@@ -327,7 +327,7 @@
   });
   onDestroy(() => unPad.then((f) => f()));
 
-  load().finally(started); // the start screen (index.html) goes once the library is there
+  load().finally(started).then(() => forgetGone(load)); // the start screen (index.html) goes once the library is there
   // Details' empty boxes: read at start and whenever Settings closes (above).
   function readSettings() {
     call("get_settings", undefined, true).then((s) => {
@@ -358,7 +358,7 @@
   <EmulatorSettingsDialog bind:this={emulators} bind:open={shown.emu} bind:note {call} />
   <CleanupDialog bind:this={cleanup} bind:open={shown.clean} bind:note {homeRoot} {call} {load} />
   <HomeDialog bind:this={home} bind:open={shown.home} bind:root={homeRoot} bind:note {load} />
-  <NameDialog bind:this={naming} bind:open={shown.naming} bind:note {call} {load} />
+  <NameDialog bind:this={naming} bind:open={shown.naming} bind:note {call} {load} searchFor={(ids) => search.openSearch(ids)} />
   <SearchDialog bind:this={search} bind:open={shown.search} bind:busy bind:note {selected} {call} {load} />
   <ThreatsDialog />
   <PatchDialog bind:this={patcher} bind:open={shown.patch} bind:note {call} {load} />
@@ -375,7 +375,7 @@
     <Sidebar {lib} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
 
     {#if view === "library"}
-      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} bind:filter bind:listMode bind:listSort bind:table />
+      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} searchAll={() => search.openSearch(null, true)} bind:filter bind:listMode bind:listSort bind:table />
 
       <DetailPane {row} {detail} {lib} {busy} {listSort} {showEmpty} {regionFlags} open={pick} {forget} {applyPatchRow} {patcher} {artPicker} bind:note bind:error />
     {/if}

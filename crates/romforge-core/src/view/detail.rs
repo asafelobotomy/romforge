@@ -339,6 +339,8 @@ pub fn detail_in(conn: &Connection, view: &LibraryView, id: &str) -> Result<Game
         art_sources,
         field_sources,
         files,
+        gone: 0,
+        away: false,
         dats,
         links,
         series,

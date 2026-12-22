@@ -39,4 +39,5 @@ pub use naming::PatchedFrom;
 pub(crate) use naming::made_by;
 pub(crate) use pair::refresh;
 pub use plan::{Form, PatchPlan, plan};
+pub(crate) use read::split_member;
 pub use read::{PatchFile, read_patch};

@@ -92,20 +92,22 @@ fn refresh_rescans_only_the_settings_folders() {
     lib.import_dat(fixtures().join("dats/nes.dat"), None).unwrap();
     lib.scan_folder(&source).unwrap();
     lib.scan_folder(&other).unwrap();
-    // Gone from both folders.
+    // Gone from both folders, and a new file in the one Settings doesn't name.
     std::fs::remove_file(source.join("Test GB.gb")).unwrap();
     std::fs::remove_file(other.join("Test NES (iNES).nes")).unwrap();
+    folder(tmp.path(), "other", &["unknown.bin"]);
     let done = lib.refresh_settings(&ScanOptions::default(), |_, _| {}).unwrap();
     assert_eq!(done.len(), 1, "only the Source");
     let t = titles(&lib);
     assert!(!t.contains(&"Test GB".to_owned()), "the Source was rescanned");
+    assert!(!t.contains(&"unknown.bin".to_owned()), "the other folder wasn't");
     assert!(
-        t.contains(&"Test NES (iNES)".to_owned()),
-        "the other folder wasn't"
+        !t.contains(&"Test NES (iNES)".to_owned()),
+        "but what is gone from it is forgotten"
     );
     // A full refresh (after a cleanup, or the CLI's) still takes every folder.
     lib.refresh(&ScanOptions::default(), |_, _| {}).unwrap();
-    assert!(!titles(&lib).contains(&"Test NES (iNES)".to_owned()));
+    assert!(titles(&lib).contains(&"unknown.bin".to_owned()));
 }
 
 /// Platform icons come once, by the theme in Settings (logos by

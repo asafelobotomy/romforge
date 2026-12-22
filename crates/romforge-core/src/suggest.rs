@@ -114,6 +114,9 @@ enum Proof {
 struct Facts {
     /// What the titles are scored against: what the owner typed, or `own`.
     text: String,
+    /// The owner typed `text`: titles holding it in part count too, and
+    /// those that answer it come first.
+    typed: bool,
     /// The row's own title or file name, which alone says what the file is
     /// (a translation, a region): typed text only searches.
     own: String,
@@ -138,7 +141,9 @@ struct Facts {
 
 /// Suggestions for a row, strongest first: by band, then how much of the
 /// evidence agrees, then the name. `text`: what the owner typed (the
-/// row's title or file name when empty); `system`: limit to this key.
+/// row's title or file name when empty); `system`: limit to this key, or
+/// [`crate::search::ANY_THAT_FITS`] / [`crate::search::EVERY_PLATFORM`]
+/// (the row's own platform when `None`).
 /// `databases`: the folder of downloaded databases (LaunchBox's names).
 pub(crate) fn for_detail(
     conn: &Connection,
@@ -209,11 +214,17 @@ fn suggest_with(
     candidates.extend(f.nkit.iter().cloned());
     candidates.extend(serials.keys().cloned());
     let header_titles: Vec<String> = f.ids.iter().filter_map(|i| i.title.clone()).collect();
-    for q in std::iter::once(&f.text).chain(&header_titles) {
-        for (title, _) in index.find(q, 40) {
-            for sid in &names[&title] {
-                candidates.insert((*sid, title.clone()));
-            }
+    let mut alike = if f.typed {
+        index.find_typed(&f.text, limit)
+    } else {
+        index.find(&f.text, 40)
+    };
+    for q in &header_titles {
+        alike.extend(index.find(q, 40));
+    }
+    for (title, _) in alike {
+        for sid in &names[&title] {
+            candidates.insert((*sid, title.clone()));
         }
     }
     // IPS names no source: try it on your verified copies of the
@@ -242,9 +253,13 @@ fn suggest_with(
         }
     }
     let agreeing = |s: &Suggestion| s.evidence.iter().filter(|e| e.agrees).count();
+    // What the owner typed is what they look for: titles that answer it
+    // before what the file itself points at.
+    let off = |s: &Suggestion| f.typed && s.score < 0.5;
     out.sort_by(|a, b| {
-        a.band
-            .cmp(&b.band)
+        off(a)
+            .cmp(&off(b))
+            .then(a.band.cmp(&b.band))
             .then(agreeing(b).cmp(&agreeing(a)))
             .then(b.score.total_cmp(&a.score))
             .then_with(|| a.title.cmp(&b.title))

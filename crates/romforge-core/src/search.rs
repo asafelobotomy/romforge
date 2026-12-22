@@ -21,7 +21,7 @@ mod preview;
 mod tests;
 
 pub use accept::{Accepted, accept, auto};
-pub use find::{Found, Scraper, WIKIDATA_API, find, parse_entity_search};
+pub use find::{ANY_THAT_FITS, EVERY_PLATFORM, Found, Scraper, WIKIDATA_API, find, parse_entity_search};
 pub use preview::{Chosen, Preview, Taken, apply, choose, preview, row_in};
 
 /// What a queue item needs.
@@ -38,6 +38,9 @@ pub enum Need {
 pub struct QueueItem {
     pub row_id: String,
     pub title: String,
+    /// The words Search looks for until the owner types others
+    /// ([`search_text`]).
+    pub text: String,
     pub system: Option<String>,
     pub status: RowStatus,
     pub need: Need,
@@ -106,6 +109,7 @@ pub fn queue(
             out.push(QueueItem {
                 row_id: r.id.clone(),
                 title: r.title.clone(),
+                text: search_text(r),
                 system: r.system.clone(),
                 status: r.status,
                 need: Need::Identify,
@@ -123,6 +127,7 @@ pub fn queue(
             out.push(QueueItem {
                 row_id: r.id.clone(),
                 title: r.title.clone(),
+                text: search_text(r),
                 system: r.system.clone(),
                 status: r.status,
                 need: Need::Wikidata,
@@ -145,14 +150,22 @@ pub fn similarity(a: &str, b: &str) -> f32 {
 
 /// What to search for when the owner typed nothing: the row's title, or
 /// its file name without the extension and the archive part.
-pub fn default_text(d: &view::GameDetail) -> String {
-    let t = d.row.title.rsplit('#').next().unwrap_or(&d.row.title);
-    if d.row.system.is_some() {
+pub fn default_text(row: &view::GameRow) -> String {
+    let t = row.title.rsplit('#').next().unwrap_or(&row.title);
+    if row.system.is_some() {
         return t.to_owned();
     }
     Path::new(t)
         .file_stem()
         .map_or(t.to_owned(), |s| s.to_string_lossy().into_owned())
+}
+
+/// [`default_text`] as a person would type it: no tags, extension or
+/// folder, "Legend of Zelda, The" as "The Legend of Zelda".
+pub fn search_text(row: &view::GameRow) -> String {
+    let t = default_text(row);
+    let clean = view::search_title(&crate::names::parse(&t).title);
+    if clean.is_empty() { t } else { clean }
 }
 
 /// A row of the list that has no files of its own to name: a patch file,

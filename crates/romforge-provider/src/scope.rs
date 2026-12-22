@@ -53,6 +53,7 @@ mod tests {
             emulator: "retroarch".into(),
             started: 0,
             skipped: vec![],
+            framegen: Default::default(),
         };
         let props = properties(&p);
         let get = |k: &str| {

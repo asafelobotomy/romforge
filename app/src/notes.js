@@ -5,11 +5,16 @@ function autoNote(n) {
   return n ? `; Auto-identify named ${n} (identified by you)` : "";
 }
 
+function goneNote(n) {
+  return n ? `; forgot ${n} file${n === 1 ? "" : "s"} that no longer exist${n === 1 ? "s" : ""}` : "";
+}
+
 export function refreshNote(r) {
   return (
     (r.lists?.length ? `Updated ${r.lists.join("; ")}. ` : "") +
     `Rescanned ${r.folders} folders, ${r.entries} entries` +
     (r.in_games ? `; ${r.in_games} files of ScummVM games, not hashed one by one` : "") +
+    goneNote(r.gone) +
     autoNote(r.auto_named) +
     (r.skipped ? `; skipped for their extension: ${r.skipped}` : "") +
     avNote(r.antivirus) +
@@ -37,6 +42,7 @@ export function scanNote(r) {
     (updated.length ? `Read ${updated.join(", ")}. ` : "") +
     `Scanned ${report.hashed} entries in ${report.root}${source}` +
     (report.in_games ? `; ${report.in_games} files of ScummVM games, not hashed one by one` : "") +
+    goneNote(report.gone) +
     autoNote(report.auto_named) +
     avNote(report.antivirus) +
     (kinds ? `; skipped for their extension: ${kinds}${report.skipped_kinds.length > 6 ? ", …" : ""}` : "") +
