@@ -8,8 +8,9 @@ use super::vdf::{self, Value};
 const ID64_BASE: u64 = 76_561_197_960_265_728;
 
 /// Steam's folders, first the one to use: `ROMFORGE_STEAM_ROOT` (tests and
-/// odd installs), else the native install (SteamOS too), its old link, and
-/// Flatpak's. Only those that are there.
+/// odd installs), else the native install (SteamOS too), its old link,
+/// Debian's and Ubuntu's own (`debian-installation`), Flatpak's and the
+/// Snap's. Only those that are there.
 pub fn roots() -> Vec<PathBuf> {
     if let Some(r) = std::env::var_os("ROMFORGE_STEAM_ROOT") {
         return vec![PathBuf::from(r)];
@@ -21,7 +22,9 @@ pub fn roots() -> Vec<PathBuf> {
     for r in [
         home.join(".local/share/Steam"),
         home.join(".steam/steam"),
+        home.join(".steam/debian-installation"),
         home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+        home.join("snap/steam/common/.local/share/Steam"),
     ] {
         let real = r.canonicalize().unwrap_or(r.clone());
         if r.join("userdata").is_dir() && !out.iter().any(|o| o.canonicalize().ok().as_ref() == Some(&real)) {

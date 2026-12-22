@@ -63,6 +63,8 @@ source, [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)) or
 
 On other distributions each release also has:
 
+- `romforge_<version>_amd64.deb` (Debian, Ubuntu, Mint, Pop!_OS) and
+  `romforge-<version>-1.x86_64.rpm` (Fedora, openSUSE): install it with your package manager.
 - `romforge.flatpak` (Flathub's GNOME runtime): `flatpak install --user romforge.flatpak`.
   It finds the emulators, RetroArch cores and the antivirus installed on your system and
   starts them outside the sandbox (`flatpak-spawn --host`), and it shares your RomForge
@@ -122,10 +124,12 @@ These hotkeys work in every supported emulator:
 
 Quit works everywhere. RetroArch, DuckStation and PCSX2 get the full set.
 
-## On a Steam Deck
+## On a Steam Deck or another Linux handheld
 
-Use the **AppImage**: put `romforge-x86_64.AppImage` in `~/Applications`
-(Desktop Mode), make it executable and open it. The Flatpak runs too.
+On a Steam Deck, or a ROG Ally, Legion Go, MSI Claw or other handheld
+running SteamOS, Bazzite or ChimeraOS, use the **AppImage**: put
+`romforge-x86_64.AppImage` in `~/Applications` (Desktop Mode), make it
+executable and open it. The Flatpak runs too.
 Your SD card (`/run/media/…`) and EmuDeck's
 `~/Emulation` folders can be scanned like any other; EmuDeck's emulators
 in `~/Applications` and Flatpak emulators from Discover are found on their
@@ -136,9 +140,12 @@ else.
 **Settings → Steam → Add to Steam…** then puts romforge in your Steam
 library (in Desktop Mode, Exit Steam from its tray icon first): back in
 Game Mode it opens in the fullscreen mode, with its own art, and starts
-your games itself. A **romforge (Deck)** controller template comes with
-it; pick it once in romforge's controller settings in Steam. It maps the
-back buttons: L4 quits a game, R4 held opens the ring of hotkeys. The
+your games itself. Dolphin, RPCS3, Cemu, the Switch emulators and
+Ryujinx get Steam's controller on any handheld.
+A **romforge (Deck)** controller template comes with it; on a Deck, pick
+it once in romforge's controller settings in Steam. It maps the back
+buttons: L4 quits a game, R4 held opens the ring of hotkeys. On other
+handhelds the hotkeys work from the face buttons and sticks (above). The
 fullscreen search has its own keyboard for the pad; elsewhere, Steam + X
 brings up Steam's.
 

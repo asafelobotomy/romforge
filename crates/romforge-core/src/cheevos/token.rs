@@ -6,7 +6,7 @@
 //! token it can't decrypt makes it ask for the password again.
 
 use aes::Aes128;
-use aes::cipher::{BlockEncrypt, KeyInit, generic_array::GenericArray};
+use aes::cipher::{BlockCipherEncrypt, KeyInit};
 use base64::Engine;
 use sha2::{Digest as _, Sha256};
 
@@ -30,17 +30,17 @@ fn key(machine: &[u8], user: &str) -> [u8; 32] {
 /// `machine`.
 pub fn duckstation(token: &str, user: &str, machine: &[u8]) -> String {
     let k = key(machine, user);
-    let cipher = Aes128::new(GenericArray::from_slice(&k[..16]));
+    let (halves, _) = k.as_chunks::<16>();
+    let cipher = Aes128::new((&halves[0]).into());
     let mut data = token.as_bytes().to_vec();
     data.resize(data.len().div_ceil(16) * 16, 0);
-    let mut prev: [u8; 16] = k[16..].try_into().unwrap_or([0; 16]);
-    for block in data.chunks_mut(16) {
+    let mut prev = halves[1];
+    for block in data.as_chunks_mut::<16>().0 {
         for (b, p) in block.iter_mut().zip(prev) {
             *b ^= p;
         }
-        let b = GenericArray::from_mut_slice(block);
-        cipher.encrypt_block(b);
-        prev.copy_from_slice(block);
+        cipher.encrypt_block(block.into());
+        prev = *block;
     }
     base64::engine::general_purpose::STANDARD.encode(data)
 }
@@ -53,7 +53,7 @@ pub fn machine_id() -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use aes::cipher::BlockDecrypt;
+    use aes::cipher::BlockCipherDecrypt;
 
     use super::*;
 
@@ -63,16 +63,23 @@ mod tests {
     fn round_trip() {
         let machine = b"0123456789abcdef0123456789abcdef\n";
         let enc = duckstation("AbCdEfGh12345678", "Player", machine);
+        // The same key and token through Python's hashlib and openssl.
+        assert_eq!(enc, "cP3jDobBu2LjbSk2qhvKew==");
+        assert_eq!(
+            duckstation("AbCdEfGh12345678xyz", "Player", machine),
+            "cP3jDobBu2LjbSk2qhvKe5mU3tQN5Aj7qaMyz3sLPi8=",
+            "a second block chains from the first, padded with zeros"
+        );
         let raw = base64::engine::general_purpose::STANDARD.decode(&enc).unwrap();
         assert_eq!(raw.len(), 16, "one block, no padding block added");
         let k = key(machine, "Player");
-        let cipher = Aes128::new(GenericArray::from_slice(&k[..16]));
-        let mut block = raw.clone();
-        cipher.decrypt_block(GenericArray::from_mut_slice(&mut block));
+        let cipher = Aes128::new(k[..16].try_into().unwrap());
+        let mut block: [u8; 16] = raw.try_into().unwrap();
+        cipher.decrypt_block((&mut block).into());
         for (b, p) in block.iter_mut().zip(&k[16..]) {
             *b ^= p;
         }
-        assert_eq!(block, b"AbCdEfGh12345678");
+        assert_eq!(&block, b"AbCdEfGh12345678");
 
         let short = duckstation("tok", "Player", machine);
         let raw = base64::engine::general_purpose::STANDARD.decode(short).unwrap();

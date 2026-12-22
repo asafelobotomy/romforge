@@ -4,25 +4,24 @@
 //! NSZ/XCZ and read it back (PLAN.md, milestone 23).
 
 use aes::Aes128;
-use aes::cipher::generic_array::GenericArray;
-use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
+use aes::cipher::{Array, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 
 pub type Key = [u8; 16];
 
 fn cipher(key: &Key) -> Aes128 {
-    Aes128::new(GenericArray::from_slice(key))
+    Aes128::new(key.into())
 }
 
 /// One block decrypted with `key` (ECB).
 pub fn ecb_decrypt(key: &Key, block: &[u8; 16]) -> [u8; 16] {
-    let mut b = GenericArray::clone_from_slice(block);
+    let mut b = Array::from(*block);
     cipher(key).decrypt_block(&mut b);
     b.into()
 }
 
 /// One block encrypted with `key` (ECB).
 pub fn ecb_encrypt(key: &Key, block: &[u8; 16]) -> [u8; 16] {
-    let mut b = GenericArray::clone_from_slice(block);
+    let mut b = Array::from(*block);
     cipher(key).encrypt_block(&mut b);
     b.into()
 }
@@ -44,17 +43,14 @@ fn double(t: &mut [u8; 16]) {
 /// sector number goes into the tweak big-endian (Nintendo's way, not
 /// IEEE's). `key` is the header key: data key, then tweak key.
 fn xts(key: &[u8; 32], data: &mut [u8], sector: usize, first: u64, decrypt: bool) {
-    let (k1, k2) = key.split_at(16);
-    let (c1, c2) = (
-        Aes128::new(GenericArray::from_slice(k1)),
-        Aes128::new(GenericArray::from_slice(k2)),
-    );
+    let (halves, _) = key.as_chunks::<16>();
+    let (c1, c2) = (cipher(&halves[0]), cipher(&halves[1]));
     for (i, s) in data.chunks_mut(sector).enumerate() {
-        let mut t = GenericArray::clone_from_slice(&u128::from(first + i as u64).to_be_bytes());
+        let mut t = Array::from(u128::from(first + i as u64).to_be_bytes());
         c2.encrypt_block(&mut t);
         let mut t: [u8; 16] = t.into();
         for block in s.as_chunks_mut::<16>().0 {
-            let mut b = GenericArray::clone_from_slice(block);
+            let mut b = Array::from(*block);
             b.iter_mut().zip(&t).for_each(|(x, y)| *x ^= y);
             if decrypt {
                 c1.decrypt_block(&mut b);
@@ -85,12 +81,12 @@ pub fn ctr(key: &Key, upper: &[u8; 8], offset: u64, data: &mut [u8]) {
     let c = cipher(key);
     let mut n = offset / 16;
     for chunk in data.chunks_mut(16 * 64) {
-        let mut blocks: Vec<GenericArray<u8, _>> = (0..chunk.len().div_ceil(16))
+        let mut blocks: Vec<Array<u8, _>> = (0..chunk.len().div_ceil(16))
             .map(|i| {
                 let mut b = [0u8; 16];
                 b[..8].copy_from_slice(upper);
                 b[8..].copy_from_slice(&(n + i as u64).to_be_bytes());
-                GenericArray::from(b)
+                Array::from(b)
             })
             .collect();
         c.encrypt_blocks(&mut blocks);
@@ -151,6 +147,34 @@ mod tests {
         assert_eq!(tail, whole[0x200..]);
         ctr(&key, &upper, 0x4000, &mut whole);
         assert_eq!(whole, plain);
+    }
+
+    /// The key and block of FIPS 197, appendix C.1.
+    fn fips_197() -> (Key, [u8; 16]) {
+        (
+            std::array::from_fn(|i| i as u8),
+            std::array::from_fn(|i| i as u8 * 0x11),
+        )
+    }
+
+    #[test]
+    fn ecb_matches_fips_197() {
+        let (key, plain) = fips_197();
+        let sealed = ecb_encrypt(&key, &plain);
+        assert_eq!(crate::hash::hex(&sealed), "69c4e0d86a7b0430d8cdb78070b4c55a");
+        assert_eq!(ecb_decrypt(&key, &sealed), plain);
+    }
+
+    #[test]
+    fn ctr_matches_openssl() {
+        // openssl enc -aes-128-ctr with the IV 0102030405060708, then block
+        // 0x420: 40 zero bytes, so the last block is a partial one.
+        let mut d = [0u8; 40];
+        ctr(&fips_197().0, &[1, 2, 3, 4, 5, 6, 7, 8], 0x4200, &mut d);
+        assert_eq!(
+            crate::hash::hex(&d),
+            "f19ee9707799a5df373bf44e6f1a68ba642ced630c1ae56c375e8ad828df8e375cfbc0463d873658"
+        );
     }
 
     #[test]

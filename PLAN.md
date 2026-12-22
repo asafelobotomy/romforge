@@ -4062,6 +4062,35 @@ writes `.m3u` playlists and Play starts them.
   `.ccd` -> `.cue` writer would let them convert.
 - Unknown discs named "(Disc N)" with no playlist stay one row each.
 
+## Every distribution and Linux handheld (asked for 2026-12-21, built)
+
+The owner: not just the Steam Deck, but every Linux distribution, with
+the Deck and other Linux handhelds in mind.
+
+Built:
+
+- Pads: Dolphin and RPCS3 get Steam Input's virtual pad wherever it is
+  (any handheld or desktop under Steam), Dolphin under the SDL name Steam
+  gives it (`SteamVirtualGamepadInfo`, slot 0). Cemu, the yuzu line and
+  Ryujinx too wherever Steam's first virtual pad has the version and
+  evdev name their GUIDs were built from (researched from SDL's and
+  yuzu's source: the GUIDs are Steam's virtual pad's, not the Deck's).
+- An .rpm (Fedora, openSUSE) beside the .deb in each release; its
+  libraries required by file name.
+- Steam found in `~/.steam/debian-installation` and the Snap's folder;
+  RetroArch cores in Debian's multiarch folder for any CPU; the Flatpak
+  looks in `/usr/games` and can read `/media` and `/mnt`.
+
+Still open (needs hardware, or a decision):
+
+- Not tried on a non-Deck handheld: the SDL name Steam reports there
+  (Bazzite presents most handhelds' pads as a DualSense).
+- Ryujinx's CRC zeroing is inferred from EmuDeck's id, not read in its
+  source (its repositories weren't reachable).
+- A Steam Input template for other controller types (`controller_ps5`,
+  Xbox) with the hotkeys on back paddles, where a handheld has them.
+- No aarch64 builds (ARM handhelds); no update check inside the .rpm.
+
 ## The window by game pad (asked for and built 2026-12-22)
 
 Asked: "make sure that window mode of romforge can be fully navigated via
