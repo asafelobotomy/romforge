@@ -276,6 +276,7 @@ fn main() {
             library::library_view,
             library::game_detail,
             scan::refresh,
+            scan::forget_gone,
             emulators::get_emulator_settings,
             firmware::firmware_report,
             firmware::firmware_needs,

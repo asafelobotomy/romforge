@@ -19,6 +19,7 @@ mod folders;
 mod framegen;
 pub use framegen::FramegenView;
 mod fresh;
+mod gone;
 mod install_all;
 mod launcher;
 mod lists;

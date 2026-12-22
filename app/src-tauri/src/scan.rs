@@ -2,7 +2,7 @@
 
 use romforge_core::{ListsReport, Refreshed, ScanOptions, Scope};
 
-use crate::db::{Db, Res, read, with};
+use crate::db::{Db, Res, edit, read, with};
 use crate::jobs::Job;
 
 /// What the Advanced part of Scan folder and Refresh asks for: what the
@@ -82,6 +82,13 @@ pub async fn scan_preview(
         lib.scan_preview_scoped(&dir, o.scope()?, &o.scan(&job), |p| job.step(p.step()))
     })
     .await
+}
+
+/// Forget files that no longer exist; returns how many. A scan holding the
+/// library makes this give up: it forgets them itself.
+#[tauri::command]
+pub async fn forget_gone(db: tauri::State<'_, Db>) -> Res<usize> {
+    edit(&db, |lib| lib.forget_gone()).await
 }
 
 /// Whether Refresh has a folder to rescan.
