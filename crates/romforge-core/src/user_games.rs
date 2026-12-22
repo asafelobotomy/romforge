@@ -10,6 +10,9 @@ use crate::launch::{Env, Played, play_summary};
 
 const FAVOURITE: &str = "favourite";
 const EMULATOR: &str = "emulator";
+const HIDDEN: &str = "hidden";
+/// A hidden platform is kept as a row of its own, with no title.
+const WHOLE_PLATFORM: &str = "";
 
 fn get(conn: &Connection, system: &str, title: &str, key: &str) -> Result<Option<String>, Error> {
     Ok(conn
@@ -46,6 +49,21 @@ pub fn set_favourite(conn: &Connection, system: &str, title: &str, on: bool) -> 
     set(conn, system, title, FAVOURITE, on.then_some("1"))
 }
 
+/// Hide a game from the lists (the window's and the fullscreen mode's),
+/// or show it again. Its files, saves and details stay as they are.
+pub fn set_hidden(conn: &Connection, system: &str, title: &str, on: bool) -> Result<(), Error> {
+    if title.is_empty() {
+        return Err(Error::Launch("a game to hide needs its title".into()));
+    }
+    set(conn, system, title, HIDDEN, on.then_some("1"))
+}
+
+/// Hide a whole platform from the lists, or show it again.
+pub fn set_platform_hidden(conn: &Connection, system: &str, on: bool) -> Result<(), Error> {
+    crate::systems::by_key(system).ok_or_else(|| Error::UnknownSystem(system.to_owned()))?;
+    set(conn, system, WHOLE_PLATFORM, HIDDEN, on.then_some("1"))
+}
+
 /// The emulator picked for a game (its name as `launch` takes it:
 /// `retroarch:<core>`, a known emulator's or one the user added).
 pub fn emulator(conn: &Connection, system: &str, title: &str) -> Result<Option<String>, Error> {
@@ -78,22 +96,34 @@ pub fn emulator_choices(conn: &Connection, env: &Env, system: &str) -> Result<Ve
     crate::launch::installed_for(conn, env, s)
 }
 
-/// The favourites, and every game's play time.
+/// The favourites, every game's play time, and what is hidden.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Marks {
     pub favourites: Vec<(String, String)>,
     pub played: Vec<Played>,
+    /// Hidden games, by system key and title.
+    pub hidden: Vec<(String, String)>,
+    /// Hidden platforms, by system key.
+    pub hidden_platforms: Vec<String>,
 }
 
 pub fn marks(conn: &Connection) -> Result<Marks, Error> {
     let mut stmt =
         conn.prepare_cached("SELECT system, title FROM user_games WHERE key = ?1 ORDER BY system, title")?;
-    let favourites = stmt
-        .query_map([FAVOURITE], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<Result<_, _>>()?;
+    let mut list = |key: &str| -> Result<Vec<(String, String)>, Error> {
+        Ok(stmt
+            .query_map([key], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?)
+    };
+    let favourites = list(FAVOURITE)?;
+    let (platforms, hidden): (Vec<_>, Vec<_>) = list(HIDDEN)?
+        .into_iter()
+        .partition(|(_, title)| title == WHOLE_PLATFORM);
     Ok(Marks {
         favourites,
         played: play_summary(conn)?,
+        hidden,
+        hidden_platforms: platforms.into_iter().map(|(system, _)| system).collect(),
     })
 }
 

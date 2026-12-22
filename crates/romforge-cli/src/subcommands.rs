@@ -293,6 +293,22 @@ pub enum FavouriteCommand {
 }
 
 #[derive(Subcommand)]
+pub enum HideCommand {
+    /// The hidden games and platforms
+    List,
+    /// Hide a game from the app's lists (its files and saves stay)
+    Add { game: String },
+    /// Show a hidden game again
+    Remove { game: String },
+    /// Hide a platform (its key, as `overview` names it), or with --show bring it back
+    Platform {
+        system: String,
+        #[arg(long)]
+        show: bool,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum AlwaysRunCommand {
     /// Every game whose Play starts one version without asking
     List,

@@ -1,0 +1,42 @@
+import { invoke } from "@tauri-apps/api/core";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { copyText } from "./copyText.js";
+import { displayTitle } from "./labels.js";
+import { canStart } from "./unpack.js";
+import { isFavourite, isHidden, marks, setHidden, setPlatformHidden, toggleFavourite } from "./fullscreen/marks.svelte.js";
+
+// The menu of a game's row (a right click, the Menu key, a pad's Select):
+// Play, its favourite and hidden marks, and where its file is. `d`: {
+// rows (the library's), play(id), playing, say(note), fail(error) }.
+
+// Where the row's first file is on disk (an archive's member: the
+// archive), looked up as the menu opens so Copy has it at the click.
+const fileOf = (r) => invoke("game_detail", { id: r.id }).then((d) => d?.files?.[0]?.path?.split("#")[0] ?? r.folder ?? null, () => r.folder ?? null);
+
+export function gameMenu(r, d) {
+  // Marks are the game's, whichever of its versions was clicked.
+  const game = (!r.main && r.group && d.rows.find((x) => x.main && x.group === r.group)) || r;
+  const items = [];
+  if (canStart(r)) items.push({ label: "Play", run: () => d.play(r.id), disabled: !!d.playing });
+  if (game.system && !game.unmatched) {
+    const platform = marks.hiddenPlatforms.has(game.system);
+    items.push({ label: isFavourite(game) ? "Remove from favourites" : "Add to favourites", run: () => toggleFavourite(game) });
+    if (platform) items.push({ label: `Show ${game.system_name ?? game.system} again`, run: () => setPlatformHidden(game.system, false) });
+    else items.push({ label: isHidden(game) ? "Show in the lists again" : "Hide from the lists", run: () => (setHidden(game, !isHidden(game)), d.say(isHidden(game) ? `${displayTitle(game)} is hidden: the Hidden list has it` : "")) });
+  }
+  let path;
+  const found = fileOf(r).then((p) => (path = p));
+  const withPath = (use) => async () => {
+    const p = path ?? (await found);
+    if (p) use(p);
+    else d.fail(`${displayTitle(r)} has no file on disk`);
+  };
+  items.push(
+    { label: "Show in folder", run: withPath((p) => revealItemInDir(p).catch((e) => d.fail(String(e)))) },
+    { label: "Copy its path", run: withPath((p) => copyText(p).then((ok) => ok && d.say(`Copied ${p}`))) },
+  );
+  return { title: displayTitle(r), items };
+}
+
+// A platform's menu in the sidebar (`then`: after it is hidden).
+export const platformMenu = (p, then) => ({ title: p.name, items: [{ label: `Hide ${p.name}`, run: () => (setPlatformHidden(p.system, true), then?.()) }] });

@@ -25,6 +25,7 @@ mod install_all;
 mod launcher;
 mod lists;
 mod manuals;
+mod marks;
 mod open;
 mod overview;
 mod oysterav;

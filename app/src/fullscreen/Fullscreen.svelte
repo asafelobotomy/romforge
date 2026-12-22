@@ -7,7 +7,7 @@
   import Wordmark from "../Wordmark.svelte";
   import { fs, leave, remembered, remember } from "./fs.svelte.js";
   import { homeAction, keyAction, listMove, menuMove } from "./fsnav.js";
-  import { alwaysRunMenu, ask, contextMenu, emulatorMenu, mainMenu, optionsMenu, playMenu, storeMenu, unpackMenu } from "./fsmenus.js";
+  import { alwaysRunMenu, ask, contextMenu, emulatorMenu, hiddenMenu, mainMenu, optionsMenu, playMenu, storeMenu, unpackMenu } from "./fsmenus.js";
   import { canStart } from "../unpack.js";
   import { run } from "../jobs.svelte.js";
   import FsCarousel from "./FsCarousel.svelte";
@@ -25,9 +25,11 @@
   import FsPlaying from "./FsPlaying.svelte";
   import { idle, poke, followIdle } from "./attract.svelte.js";
   import { music, nextTrack, toggleMusic, setVolume } from "./music.svelte.js";
-  import { gameKey, gamesFor, shelvesFor, virtualPlatforms } from "./fshome.js";
+  import { gameKey, gamesFor, shelvesFor, virtualPlatforms, HISTORY } from "./fshome.js";
   import { bookcase, SHELF } from "./fsshelf.js";
-  import { marks, loadMarks, isFavourite, toggleFavourite } from "./marks.svelte.js";
+  import { marks, loadMarks, isFavourite, toggleFavourite, isHidden, setHidden, setPlatformHidden } from "./marks.svelte.js";
+  import { jumpGame, shownPlatforms } from "../lists.js";
+  import FsJump from "./FsJump.svelte";
   import { listen } from "@tauri-apps/api/event";
   import "./fullscreen.css";
   import { accents, loadAccents } from "../accents.svelte.js";
@@ -64,12 +66,13 @@
     const off = listen("game-ended", () => loadMarks());
     return () => off.then((f) => f());
   });
-  let all = $derived(lib.rows.filter((r) => isGame(r) && r.system));
+  let all = $derived(lib.rows.filter((r) => isGame(r) && r.system && !isHidden(r)));
+  let hidden = $derived(lib.rows.filter((r) => isGame(r) && r.system && marks.hidden.has(gameKey(r))));
   // A favourite unmarked while Favourites is shown stays there (☆) until
   // another platform is picked: the focus doesn't jump, nor the platform go.
   let unmarked = $state(new Set());
   let listed = $derived(unmarked.size ? { ...marks, favourites: new Set([...marks.favourites, ...unmarked]) } : marks);
-  let platforms = $derived([...virtualPlatforms(all, listed), ...lib.platforms.filter((p) => p.system && p.games)]);
+  let platforms = $derived([...virtualPlatforms(all, listed), ...shownPlatforms(lib.platforms, lib.rows, marks).filter((p) => p.system && p.games)]);
   let pIndex = $derived(Math.max(0, platforms.findIndex((p) => p.system === platformKey)));
   // By the platform's key, not the list's object: a favourite toggled
   // makes `platforms` anew without changing which one is shown.
@@ -80,10 +83,8 @@
     if (pKey === "*fav" && isFavourite(g)) unmarked = new Set(unmarked).add(gameKey(g));
     toggleFavourite(g);
   }
-  // The settings read once on opening (Settings → Display, Start →
-  // Details, Start → Bookshelf: the details shown of the focused game and
-  // how the bookshelf stands them), and the core's lists (settings_info).
-  // A change made here before they answer isn't overwritten by them.
+  // The settings read once on opening (the details shown of the focused game, how the bookshelf stands them) and the
+  // core's lists (settings_info). A change made here before they answer isn't overwritten by them.
   const settings = invoke("get_settings").catch(() => ({}));
   invoke("settings_info").then(knowFsInfo, () => {});
   let shown = $state(SHOWN);
@@ -93,9 +94,8 @@
     if (!changed.shown && s?.fs_details) shown = s.fs_details;
     if (!changed.shelf && s?.fs_bookshelf) shelfPrefs = s.fs_bookshelf;
   });
-  // Shelves: the rows, the focused one (the first holding the game when
-  // the remembered one doesn't), and the game's place in it. With no game
-  // picked yet, the focus starts on the first shelf's first box.
+  // Shelves: the rows, the focused one (the first holding the game when the remembered one doesn't), and the
+  // game's place in it. With no game picked yet, the focus starts on the first shelf's first box.
   let shelfRow = $state(0);
   let pName = $derived(platforms[pIndex]?.name ?? "All games");
   let layout = $derived(theme.applied?.layout ?? "grid");
@@ -133,8 +133,7 @@
   // The wheel and hero rows are led by the game's fanart: theirs is always on.
   const ART_LED = ["wheel", "hero", "hero-bottom"];
   let backdrop = $derived(screen === "home" && (ART_LED.includes(layout) || shown.includes("backdrop")) ? screenSrc(rested?.pictures?.hero) : null);
-  // The bookshelf: the box taken off it (Accept), turned a quarter at a
-  // time; Accept again opens the game's page, B puts it back.
+  // The bookshelf: the box taken off it (Accept), turned a quarter at a time; Accept again opens its page, B puts it back.
   let boxOpen = $state(false);
   let boxTurn = $state(0);
   // Put back when the layout or the screen changes under it.
@@ -181,6 +180,11 @@
     alwaysRun: (g) => later("Version to play", "Looking…", () => invoke("always_run", { rowId: g.id }).then((k) => alwaysRunMenu(act, g, k))),
     forgetAlwaysRun: (g) => void invoke("set_always_run", { rowId: g.id, version: null }).catch(() => {}),
     favourite: (g) => void favourite(g),
+    random: () => void (games.length && ((gameId = games[Math.floor(Math.random() * games.length)].id), (focus = "grid"), openPage())),
+    hide: (g) => void ((gameId = (games[games.indexOf(g) + 1] ?? games[games.indexOf(g) - 1])?.id ?? null), (screen = "home"), setHidden(g, true)),
+    hidden: () => (hidden.length || marks.hiddenPlatforms.size ? hiddenMenu(act, hidden, lib.platforms.filter((p) => marks.hiddenPlatforms.has(p.system))) : null),
+    unhide: (g) => void setHidden(g, false),
+    showPlatform: (p) => void setPlatformHidden(p.system, false),
     search: () => void (screen = "search"),
     music: () => (music.tracks.length ? music : null),
     nextTrack: () => nextTrack(),
@@ -191,9 +195,8 @@
     framegen: (g = playing && { system: playing.system, title: playing.game, name: playing.game }) => later("Frame generation", "Looking…", () => openFramegen(g)),
     setEmulator: (g, name) => void invoke("set_game_emulator", { system: g.system, title: g.title, name }).catch(() => {}),
   };
-  // A menu that has to fetch first: a placeholder now, the menu once
-  // `load` answers, but only if the placeholder is still the one open (B,
-  // or another menu, meanwhile wins). Pressing the placeholder keeps it.
+  // A menu that has to fetch first: a placeholder now, the menu once `load` answers, but only if the placeholder is
+  // still the one open (B, or another menu, meanwhile wins). Pressing the placeholder keeps it.
   let waits = 0;
   function later(title, waiting, load) {
     const id = ++waits;
@@ -204,11 +207,9 @@
     return holder;
   }
 
-  // Play: a game with several versions asks which (unless one is kept
-  // with "Don't ask again"); anything else starts at once.
-  // A game whose own file can't play (Missing, Incomplete) while another
-  // version can is still played: `can_play`, and the core picks. One
-  // still in its archive (ScummVM) asks how to unpack it first.
+  // Play: a game with several versions asks which (unless one is kept with "Don't ask again"); anything else
+  // starts at once. A game whose own file can't play (Missing, Incomplete) while another version can is still
+  // played: `can_play`, and the core picks. One still in its archive (ScummVM) asks how to unpack it first.
   async function choose(g) {
     if (!canStart(g)) return;
     if (g.packed && !(await invoke("scummvm_cached", { rowId: g.id }).catch(() => false))) {
@@ -254,13 +255,11 @@
   let attractGame = null;
 
   let finder = $state(null);
-  // How the last input came (the search's keyboard follows it), and the
-  // search's keyboard and focus (the help bar names their buttons).
+  // How the last input came (the search's keyboard follows it), and the search's keyboard and focus (for the help bar).
   let input = $state("pad");
   let keyboard = $state("romforge");
   let searchOn = $state("keys");
-  // A game's page, and where its Back goes ("home", or "search" for a
-  // search's result, which comes back with its query and results).
+  // A game's page, and where its Back goes ("home", or "search" for a result, which comes back with its query).
   let from = $state("home");
   function openPage(back = "home") {
     from = back;
@@ -274,15 +273,10 @@
   }
 
   // The box taken out: on to the game's page.
-  function openBox() {
-    boxOpen = false;
-    openPage();
-  }
-
-  function pickShelf(row, col) {
-    shelfRow = row;
-    gameId = shelves[row]?.games[col]?.id ?? gameId;
-  }
+  const openBox = () => ((boxOpen = false), openPage());
+  const pickShelf = (row, col) => ((shelfRow = row), (gameId = shelves[row]?.games[col]?.id ?? gameId));
+  // The triggers on the games: the next or previous letter (or year, as sorted), shown large for a moment.
+  let jump = $state({ text: "", n: 0 });
 
   // Stop the game running (asked first: No is focused).
   const askStop = () => (menu = ask(`Stop ${playing?.game ?? "the game"}? It is asked to save and quit first.`, () => void invoke("stop_game").catch(() => {})));
@@ -329,6 +323,10 @@
       else if (action === "accept") openBox();
       else if (action === "north") menu = optionsMenu(act, game, versionsOf(game));
       return;
+    }
+    if ((action === "first" || action === "last") && focus === "grid" && !shelves.length && games.length) {
+      const to = jumpGame(games, gIndex, action === "last" ? 1 : -1, sort, HISTORY.includes(pKey));
+      return void ((gameId = games[to.index].id), (jump = { text: to.under, n: jump.n + 1 }));
     }
     const shelf = { row: sRow, col: sCol, lengths: shelves.map((s) => s.games.length), wrap: shelfPrefs.direction === "vertical" };
     const r = homeAction({ focus, platform: pIndex, platforms: platforms.length, game: gIndex, count: games.length, cols, rows, layout, shelf }, action);
@@ -378,7 +376,7 @@
 
 <div class="fs" data-fs-root data-fs-screen={screen} data-fs-layout={layout} data-fs-shelf-details={layout === "bookshelf" && shelfPrefs.details !== "top" ? shelfPrefs.details : undefined} data-fs-aspect={aspect} bind:this={root}>
   {#if backdrop}<img class="backdrop" src={backdrop} alt="" data-fs-detail="backdrop" />{/if}
-  <FsToast {note} {error} />
+  <FsToast {note} {error} /><FsJump at={jump} />
   {#if screen === "home"}
     <header class="top" data-fs-wordmark><Wordmark height="3.2vh" /></header>
     <FsCarousel {platforms} index={pIndex} focused={focus === "carousel" && !menu} {icons} {iconStyle} pick={(i) => ((platformKey = platforms[i].system), (gameId = null), (focus = "carousel"))} />

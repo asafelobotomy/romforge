@@ -1,16 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { gameKey } from "./fshome.js";
 
-// Favourites and play time (stage 2, step 6), for the fullscreen mode's
-// Favourites, Recently played and Most played: loaded when the mode opens
-// and again after a game ends.
-export const marks = $state({ favourites: new Set(), played: new Map() });
+// Favourites, play time and what is hidden, for the lists of both modes
+// (Favourites, Recently played, Most played, Never played, Hidden): loaded
+// when the app and the fullscreen mode open and again after a game ends.
+export const marks = $state({ favourites: new Set(), played: new Map(), hidden: new Set(), hiddenPlatforms: new Set() });
 
 export async function loadMarks() {
   const m = await invoke("marks").catch(() => null);
   if (!m) return;
   marks.favourites = new Set(m.favourites.map(([system, title]) => gameKey({ system, title })));
   marks.played = new Map(m.played.map((p) => [gameKey(p), p]));
+  marks.hidden = new Set((m.hidden ?? []).map(([system, title]) => gameKey({ system, title })));
+  marks.hiddenPlatforms = new Set(m.hidden_platforms ?? []);
 }
 
 export const isFavourite = (r) => !!r && marks.favourites.has(gameKey(r));
@@ -24,4 +26,25 @@ export async function toggleFavourite(r) {
   else next.delete(gameKey(r));
   marks.favourites = next;
   await invoke("set_favourite", { system: r.system, title: r.title, on }).catch(() => loadMarks());
+}
+
+export const isHidden = (r) => !!r && (marks.hidden.has(gameKey(r)) || marks.hiddenPlatforms.has(r.system));
+
+// Hide a game from the lists or show it again, kept at once.
+export async function setHidden(r, on) {
+  if (!r?.system) return;
+  const next = new Set(marks.hidden);
+  if (on) next.add(gameKey(r));
+  else next.delete(gameKey(r));
+  marks.hidden = next;
+  await invoke("set_hidden", { system: r.system, title: r.title, on }).catch(() => loadMarks());
+}
+
+// The same for a whole platform.
+export async function setPlatformHidden(system, on) {
+  const next = new Set(marks.hiddenPlatforms);
+  if (on) next.add(system);
+  else next.delete(system);
+  marks.hiddenPlatforms = next;
+  await invoke("set_platform_hidden", { system, on }).catch(() => loadMarks());
 }

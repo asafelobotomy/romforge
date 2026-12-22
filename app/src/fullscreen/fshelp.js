@@ -19,5 +19,5 @@ export function helpBar({ menu, screen, buttons = [], button = 0, quitChord = ""
   }
   if (boxOpen) return [["side", "Turn"], ["accept", "Game"], ["north", "Options"], ["back", "Back"]];
   if (focus === "carousel") return [["side", "Platform"], ["accept", "Games"], ["back", "Desktop"], ["menu", "Menu"]];
-  return [["accept", layout === "bookshelf" ? "Take out" : "Open"], ["west", fav ? "Unfavourite" : "Favourite"], ["north", "Options"], ["context", "More"], ["back", "Platforms"], ["menu", "Menu"]];
+  return [["accept", layout === "bookshelf" ? "Take out" : "Open"], ["west", fav ? "Unfavourite" : "Favourite"], ["north", "Options"], ["context", "More"], ...(layout === "shelves" || layout === "bookshelf" ? [] : [["jump", "Letter"]]), ["back", "Platforms"], ["menu", "Menu"]];
 }

@@ -34,6 +34,7 @@ const named = (action) => NAMES[BINDINGS[action][0]] ?? BINDINGS[action][0];
 export const KEY_LABELS = {
   ...Object.fromEntries(Object.keys(BINDINGS).map((a) => [a, named(a)])),
   page: `${named("page_up")} / ${named("page_down")}`,
+  jump: `${named("first")} / ${named("last")}`,
   move: "Arrows",
   side: `${named("left")} ${named("right")}`,
 };

@@ -8,7 +8,7 @@ use romforge_core::enrich::{ArtKind, EnrichOptions, default_cache_dir};
 use romforge_core::{Library, hotkeys, launch};
 
 use crate::args::Command;
-use crate::subcommands::{EmulatorCommand, FavouriteCommand};
+use crate::subcommands::{EmulatorCommand, FavouriteCommand, HideCommand};
 
 /// How a game is named in these lists.
 fn shown(system: &str, title: &str) -> String {
@@ -56,6 +56,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 if on { "added to the" } else { "removed from the" }
             );
         }
+        Command::Hide(c) => hide(lib, c)?,
         Command::Art { game, kind, pick } => {
             let kind = ArtKind::parse(&kind).with_context(|| format!("no art kind {kind:?}"))?;
             let row = lib.find_row(&game)?;
@@ -174,6 +175,43 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
         }) => platform_default(lib, system, emulator, clear)?,
         _ => unreachable!(),
     }
+    Ok(())
+}
+
+/// `hide`: games and platforms kept out of the app's lists.
+fn hide(lib: &Library, c: HideCommand) -> Result<()> {
+    let (game, on) = match c {
+        HideCommand::List => {
+            let marks = lib.marks()?;
+            if marks.hidden.is_empty() && marks.hidden_platforms.is_empty() {
+                println!("nothing is hidden (`hide add <game>`, `hide platform <key>`)");
+            }
+            for system in &marks.hidden_platforms {
+                println!("{system}  (the whole platform)");
+            }
+            for (system, title) in &marks.hidden {
+                println!("{}", shown(system, title));
+            }
+            return Ok(());
+        }
+        HideCommand::Platform { system, show } => {
+            lib.set_platform_hidden(&system, !show)?;
+            println!("{system} is {}", if show { "shown again" } else { "hidden" });
+            return Ok(());
+        }
+        HideCommand::Add { game } => (game, true),
+        HideCommand::Remove { game } => (game, false),
+    };
+    let row = lib.find_row(&game)?;
+    let Some(system) = row.system else {
+        bail!("{} has no platform, so it can't be hidden", row.title);
+    };
+    lib.set_hidden(&system, &row.title, on)?;
+    println!(
+        "{} is {}",
+        shown(&system, &row.title),
+        if on { "hidden" } else { "shown again" }
+    );
     Ok(())
 }
 

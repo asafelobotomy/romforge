@@ -14,6 +14,7 @@ export function hints({ kind = null, overlay = null, scope = "app", tabs = false
   if (kind === "row") {
     out.push(["accept", play ? "Play" : "Details"], ["north", picking ? "Pick or drop" : "Pick several"]);
     if (fold) out.push(["west", "Versions"]);
+    if (library) out.push(["triggers", "Letter"]);
   } else if (kind === "heading") out.push(["accept", "Open or close"]);
   else if (kind === "text") out.push(["accept", "Type"]);
   else if (kind === "range") out.push(["side", "Adjust"]);
@@ -28,7 +29,7 @@ export function hints({ kind = null, overlay = null, scope = "app", tabs = false
   else {
     if (picking && kind === "row") out.push(["back", "Pick one"]);
     else if (!sidebar) out.push(["back", kind === "row" || !library ? "Sidebar" : "Games"]);
-    out.push(["menu", "Settings"], ["context", "Emulators"]);
+    out.push(["menu", "Settings"], ["context", kind === "row" ? "Game's menu" : "Emulators"]);
   }
   return out;
 }
