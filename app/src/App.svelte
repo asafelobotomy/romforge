@@ -358,7 +358,7 @@
   <EmulatorSettingsDialog bind:this={emulators} bind:open={shown.emu} bind:note {call} />
   <CleanupDialog bind:this={cleanup} bind:open={shown.clean} bind:note {homeRoot} {call} {load} />
   <HomeDialog bind:this={home} bind:open={shown.home} bind:root={homeRoot} bind:note {load} />
-  <NameDialog bind:this={naming} bind:open={shown.naming} bind:note {call} {load} />
+  <NameDialog bind:this={naming} bind:open={shown.naming} bind:note {call} {load} searchFor={(ids) => search.openSearch(ids)} />
   <SearchDialog bind:this={search} bind:open={shown.search} bind:busy bind:note {selected} {call} {load} />
   <ThreatsDialog />
   <PatchDialog bind:this={patcher} bind:open={shown.patch} bind:note {call} {load} />
@@ -375,7 +375,7 @@
     <Sidebar {lib} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
 
     {#if view === "library"}
-      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} bind:filter bind:listMode bind:listSort bind:table />
+      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} searchAll={() => search.openSearch(null, true)} bind:filter bind:listMode bind:listSort bind:table />
 
       <DetailPane {row} {detail} {lib} {busy} {listSort} {showEmpty} {regionFlags} open={pick} {forget} {applyPatchRow} {patcher} {artPicker} bind:note bind:error />
     {/if}

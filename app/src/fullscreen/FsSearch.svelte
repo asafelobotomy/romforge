@@ -17,7 +17,9 @@
   // types here as a real one does, and romforge's stands aside while it is
   // up. `open(row)` shows a game's page; `close()` goes back home; `input`
   // is how the search was opened ("pad", "key" or "pointer"); `keyboard`
-  // and `on` say which keyboard is up and where the focus is (help bar).
+  // and `on` say which keyboard is up and where the focus is (help bar):
+  // "keys" (the on-screen keyboard's), "typed" (a real keyboard types, so
+  // no key on screen is lit) or "results".
   // `resume`: back from a result's page, with the query and that result.
   let { all, open: openRow, close, input = "pad", resume = false, keyboard = $bindable("romforge"), on = $bindable("keys") } = $props();
   const back = resume ? kept : null;
@@ -26,7 +28,7 @@
   let pos = $state({ row: 0, col: 0 });
   let pick = $state(back?.pick ?? 0);
   function open(g) {
-    kept = { query, pick: Math.max(0, found.indexOf(g)) };
+    kept = { query, from, pick: Math.max(0, found.indexOf(g)) };
     openRow(g);
   }
   let list = $state(null);
@@ -46,7 +48,7 @@
   let uqHow = null;
   async function showUq(how) {
     const s = await invoke("uq_osk_state").catch(() => null);
-    if (gone || !wantsUq(s, how) || on !== "keys") return;
+    if (gone || !wantsUq(s, how) || on === "results") return;
     const now = await invoke("uq_osk_show", { show: true }).catch(() => undefined);
     if (now === undefined) return;
     shownByUs = true;
@@ -84,16 +86,19 @@
     return () => clearInterval(t);
   });
 
+  // How the query was typed before the results ("keys" or "typed").
+  let from = back?.from ?? "keys";
   function results() {
     if (!found.length) return;
     hideUq();
+    if (on !== "results") from = on;
     on = "results";
     pick = 0;
   }
 
   // Back to typing: uQ's keyboard again if it was up before.
   function keys() {
-    on = "keys";
+    on = from;
     if (uqHow) showUq(uqHow);
   }
 
@@ -116,6 +121,7 @@
       pick = resultMove(pick, found.length, action);
       return;
     }
+    on = "keys";
     if (action === "accept") press(keyAt(pos));
     else if (action === "back") query ? (query = typed(query, "delete")) : close();
     else if (action === "north") press("space");
@@ -125,21 +131,23 @@
   }
 
   // One key from a real keyboard (or uQ's): letters and digits type, the
-  // rest steer.
+  // rest steer. Once it types, Enter and down go to the results; until
+  // then the arrows light the keys on screen and Enter presses them (a
+  // remote has little else).
   export function key(e) {
     if (e.key.length === 1 && /[\p{L}\p{N} '&:-]/u.test(e.key)) {
       query = typed(query, e.key === " " ? "space" : e.key);
-      on = "keys";
-    } else if (e.key === "Backspace") query = typed(query, "delete");
+      on = "typed";
+    } else if (e.key === "Backspace") (query = typed(query, "delete")), (on = "typed");
     // Escape: from the results back to typing, else out (the help bar's).
     else if (e.key === "Escape") on === "results" ? keys() : close();
-    else if (e.key === "Enter") on === "results" ? pad("accept") : press("done");
+    else if (e.key === "Enter") on === "typed" || (on === "keys" && keyboard === "uq") ? results() : pad("accept");
     // Tab is Start: the results (and the focus stays off the desktop's
     // buttons under the mode).
-    else if (e.key === "Tab") on === "keys" && press("done");
+    else if (e.key === "Tab") on !== "results" && results();
     // uQ's keyboard moves its own cursor; romforge's isn't on screen.
-    else if (keyboard === "uq" && on === "keys") return;
-    else if (e.key === "ArrowDown" && on === "keys" && found.length && pos.row === ROWS.length - 1) results();
+    else if (keyboard === "uq" && on !== "results") return;
+    else if (on === "typed" && query) e.key === "ArrowDown" && results();
     else {
       const a = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
       if (!a) return;
@@ -168,6 +176,8 @@
       {/each}
     </div>
   {/if}
+  {#if query.trim() && !found.length}<p class="none" data-fs-none>No game in your library has “{query.trim()}” in its title.</p>
+  {:else}
   <ol class="results" bind:this={list}>
     {#each found as g, i (g.id)}
       <li>
@@ -177,6 +187,7 @@
       </li>
     {/each}
   </ol>
+  {/if}
 </section>
 
 <style>
@@ -185,6 +196,7 @@
   .q { font-family: var(--fs-title-font); }
   .caret { color: var(--fs-accent); animation: blink 1s steps(1) infinite; }
   .n { margin-left: auto; color: var(--fs-muted); font-size: 0.6em; }
+  .none { margin: 0; text-align: center; color: var(--fs-muted); font-size: calc(2.4vh * var(--fs-scale)); }
   .uq { margin: 0; text-align: center; color: var(--fs-muted); font-size: calc(2.2vh * var(--fs-scale)); }
   .keyboard { display: grid; gap: 1vh; justify-content: center; }
   .row { display: flex; gap: 0.8vw; justify-content: center; }
