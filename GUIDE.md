@@ -2332,7 +2332,7 @@ The settings are **Frame generation** (off, 2×, 3×, 4×), **motion detail**
 (lsfg-vk's flow scale) and **performance mode**, for every emulator, one
 emulator or one game: in Emulator Settings and a game's Settings tab, in
 the fullscreen mode under **Start → Frame generation…**, a game's options,
-and **X** while a game plays, where a change applies at once. Unset, lsfg-vk decides itself, as the plugin has it.
+and **Y** while a game plays, where a change applies at once. Unset, lsfg-vk decides itself, as the plugin has it.
 From the command line:
 
 ```bash
