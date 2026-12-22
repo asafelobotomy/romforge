@@ -205,6 +205,11 @@ pub struct GameDetail {
     /// "launchbox"); fields from libretro or Wikidata aren't listed.
     pub field_sources: BTreeMap<String, String>,
     pub files: Vec<RowFile>,
+    /// Files left out because they no longer exist
+    /// ([`crate::Library::game_detail`]): [`crate::Library::forget_gone`] is due.
+    pub gone: usize,
+    /// Some files are out of reach: their drive isn't connected.
+    pub away: bool,
     /// DATs listing the game.
     pub dats: Vec<String>,
     pub links: Vec<Link>,
