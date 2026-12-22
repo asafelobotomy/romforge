@@ -1,6 +1,7 @@
 <script>
   import ErrorLine from "./ErrorLine.svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { marks } from "./fullscreen/marks.svelte.js";
 
   // Settings → Steam (stage 2, step 7): romforge as one non-Steam game,
   // started in the fullscreen mode, with its own art and a Steam Deck
@@ -18,6 +19,24 @@
     if (status && !status.users.some((u) => u.account === account)) account = status.users[0]?.account ?? "";
   }
   refresh();
+
+  // Games with a Steam entry of their own (a game's menu → Add to Steam):
+  // Steam's list is made to match them here, shown first like the rest.
+  let games = $state(null);
+  async function syncGames(dryRun) {
+    busy = true;
+    error = "";
+    message = "";
+    try {
+      const p = await invoke("steam_games", { account, dryRun });
+      games = dryRun ? p : null;
+      if (!dryRun) message = `Steam's list is up to date: ${p.add.length} added, ${p.remove.length} taken out, ${p.keep.length} as they were. Start Steam to see them.`;
+    } catch (e) {
+      error = say(e);
+    }
+    busy = false;
+  }
+  const names = (l) => (l.length ? l.join(", ") : "none");
 
   let added = $derived(status?.added.find(([a]) => a === account)?.[1] ?? null);
   const say = (e) => String(e).replace(/^settings: /, "");
@@ -92,6 +111,21 @@
         {#if added}<button onclick={remove} disabled={busy || status.running}>Remove from Steam</button>{/if}
         <button onclick={refresh} disabled={busy}>Check again</button>
       </div>
+    {/if}
+  {/if}
+  {#if status?.users.length}
+    <span class="flabel">Games in Steam</span>
+    <p class="hint">A game can have a Steam entry of its own, with its box art: choose Add to Steam in the game's menu ({marks.steam.size} chosen), then update Steam's list here. Its entry opens romforge, starts the game at once, and returns to Steam when the game ends.</p>
+    {#if games}
+      <div class="plan">
+        <p>Add: {names(games.add)}. Take out: {names(games.remove)}. As they are: {names(games.keep)}. Your {games.others} other shortcut{games.others === 1 ? "" : "s"} stay as they are; the list is backed up first.</p>
+        <div class="bar">
+          <button onclick={() => syncGames(false)} disabled={busy || status.running || !(games.add.length + games.remove.length)}>Update</button>
+          <button onclick={() => (games = null)}>Cancel</button>
+        </div>
+      </div>
+    {:else}
+      <div class="bar"><button onclick={() => syncGames(true)} disabled={busy}>Update Steam's list…</button></div>
     {/if}
   {/if}
   {#if message}<p class="hint">{message}</p>{/if}

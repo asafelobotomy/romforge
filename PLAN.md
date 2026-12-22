@@ -4228,10 +4228,16 @@ and PCSX2 keep a resume state but only load it when asked, PPSSPP only
 loads). Player 1's controller: RetroArch's reserved device, so RetroArch
 only; the standalone emulators map controllers in files of their own.
 
-Still to build: a copy of the saves in a second folder (for Syncthing or
-a cloud drive; rule 7 rules out rclone); chosen games as their own Steam
-entries; shaders and bezels per platform (waiting on the owner's answer
-to the shader research, and on where bezels come from).
+*(Built 2026-12-22.)* A copy of `Saves/` in a second folder
+(`saves::mirror`): out after every game, in only when asked, never a
+delete, a file only replaced by a newer one; the folder is a settings row
+of its own (`saves_copy_dir`), not part of `Settings`. Chosen games as
+Steam entries of their own (`steam::games`): marked per game, Steam's
+list made to match in one step, each entry starting romforge with
+`--play=`, which quits with the game. Not tried against a real Steam.
+
+Still to build: bezels per platform (shaders are being built as romforge's
+own filters, in their own change).
 
 ## Later ideas (parked, do not build yet)
 

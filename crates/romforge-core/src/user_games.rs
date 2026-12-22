@@ -12,6 +12,8 @@ const FAVOURITE: &str = "favourite";
 const EMULATOR: &str = "emulator";
 const HIDDEN: &str = "hidden";
 const STATUS: &str = "status";
+/// A game with a Steam entry of its own (`steam::games`).
+const STEAM: &str = "steam";
 /// How far along a game is, as its player marks it.
 pub const STATUSES: [&str; 3] = ["playing", "finished", "dropped"];
 /// A hidden platform is kept as a row of its own, with no title.
@@ -50,6 +52,11 @@ pub(crate) fn set(
 
 pub fn set_favourite(conn: &Connection, system: &str, title: &str, on: bool) -> Result<(), Error> {
     set(conn, system, title, FAVOURITE, on.then_some("1"))
+}
+
+/// Mark a game to have a Steam entry of its own, or not.
+pub fn set_in_steam(conn: &Connection, system: &str, title: &str, on: bool) -> Result<(), Error> {
+    set(conn, system, title, STEAM, on.then_some("1"))
 }
 
 /// Hide a game from the lists (the window's and the fullscreen mode's),
@@ -125,6 +132,9 @@ pub struct Marks {
     /// and which.
     pub status: Vec<(String, String, String)>,
     pub collections: Vec<collections::Collection>,
+    /// The games chosen to have a Steam entry of their own.
+    #[serde(default)]
+    pub steam: Vec<(String, String)>,
 }
 
 pub fn marks(conn: &Connection) -> Result<Marks, Error> {
@@ -143,7 +153,9 @@ pub fn marks(conn: &Connection) -> Result<Marks, Error> {
         .prepare_cached("SELECT system, title, value FROM user_games WHERE key = ?1 ORDER BY system, title")?
         .query_map([STATUS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<Result<_, _>>()?;
+    let steam = list(STEAM)?;
     Ok(Marks {
+        steam,
         collections: collections::all(conn)?,
         status,
         favourites,

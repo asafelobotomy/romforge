@@ -817,6 +817,18 @@ snapshots, one not closed cleanly (dirty or corrupt flag) or with
 refcounts other than 16 bits. Undo writes the replaced folder back, or
 takes the restored one out when it replaced none.
 
+**A copy of your saves in a second folder** (Settings → Display, or
+`saves-copy --to FOLDER`): for a folder Syncthing or a cloud drive keeps
+in step with your other computers, or another disk. romforge only copies
+files; it talks to no service. After every game, and on **Copy now**
+(`saves-copy --apply`), each file in `Saves/` that is new or newer than
+the folder's is copied there (states and the backup copies too). The
+other way only when asked: **Bring in newer saves…** (`saves-copy --pull`,
+then `--apply`) lists the files in the folder that are newer than yours
+and copies them in. Nothing is deleted on either side, a save is only
+replaced by a newer one, and half-written files (`.part`, Syncthing's
+temporary ones) are left alone.
+
 ```bash
 romforge-cli saves backup rpcs3                    # copy the changed ones now
 romforge-cli saves backups rpcs3                   # each save and its copies
@@ -1520,6 +1532,8 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Favourites and play time | `favourite add/remove/list` | a game's menu and the lists beside the filter; the fullscreen mode |
 | Playing, finished, dropped | `status [GAME [STATUS]]` | a game's menu, the Playing, Finished and Dropped lists; fullscreen Select |
 | A game's facts by hand | `fact GAME [FIELD [VALUE \| --clear]]` | Details → Edit facts… |
+| A game as its own Steam entry | `steam-games list/add/remove/sync [--dry-run]` | a game's menu → Add to Steam; Settings → Steam → Update Steam's list… |
+| A copy of your saves in a second folder | `saves-copy [--to FOLDER \| --off] [--pull] [--apply]` | Settings → Display → A copy of your saves in a second folder |
 | Your screenshots of a game | `screenshots GAME` | Details → Your screenshots |
 | Console language, resume, player 1's controller | `emulator set global language ja`, `emulator set global auto_state true`, `pads` and `emulator set retroarch player1 "054c:0ce6 DualSense"` | Emulator Settings → Global, and RetroArch's tab |
 | Collections and saved searches | `collection list/add/remove/search/delete` | the lists' drop-down, a game's menu; fullscreen platforms and Select → Collections |
@@ -2415,6 +2429,18 @@ Steam rewrites its list of shortcuts when it closes, so nothing is written
 while it runs. Moving romforge (a new AppImage) and adding it again moves
 the one entry; **Remove from Steam** takes the entry, its art and the
 template out again.
+
+**Games in Steam.** A game can have a Steam entry of its own beside
+romforge's: **Add to Steam** in the game's menu marks it (`steam-games add
+GAME`), and Settings → Steam → **Update Steam's list…** (`steam-games sync`,
+Steam closed) makes Steam's list match the marked games, shown first: new
+ones added with the game's box art, background and logo, ones no longer
+marked taken out with their art, every other shortcut kept as it is. A
+game's entry starts romforge with `--fullscreen --play=<system>:<title>`
+(spaces as `%20`): the game starts at once, in the version "Always run"
+keeps, and romforge quits when it ends, so Steam is back at its library.
+If the game never got going, romforge stays, so what went wrong can be
+read. With romforge already open, the game starts in that window.
 
 ```bash
 romforge-cli steam status

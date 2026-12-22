@@ -180,3 +180,33 @@ pub async fn set_platform_emulator(
 pub fn pads() -> Vec<romforge_core::controller::Pad> {
     romforge_core::controller::connected()
 }
+
+/// The folder `Saves/` is copied to, when one is set.
+#[tauri::command]
+pub async fn saves_copy_dir(db: tauri::State<'_, Db>) -> Res<Option<String>> {
+    read(&db, |lib| {
+        Ok(lib.saves_copy_dir()?.map(|p| p.display().to_string()))
+    })
+    .await
+}
+
+/// Set that folder, or with none stop copying.
+#[tauri::command]
+pub async fn set_saves_copy_dir(db: tauri::State<'_, Db>, folder: Option<String>) -> Res<Option<String>> {
+    edit(&db, move |lib| {
+        let set = lib.set_saves_copy_dir(folder.as_deref().map(std::path::Path::new))?;
+        Ok(set.map(|p| p.display().to_string()))
+    })
+    .await
+}
+
+/// What copying the saves out (or, with `pull`, in) would write; with
+/// `apply`, copied.
+#[tauri::command]
+pub async fn saves_copy(
+    db: tauri::State<'_, Db>,
+    pull: bool,
+    apply: bool,
+) -> Res<romforge_core::saves::mirror::MirrorPlan> {
+    edit(&db, move |lib| lib.saves_copy(pull, apply)).await
+}

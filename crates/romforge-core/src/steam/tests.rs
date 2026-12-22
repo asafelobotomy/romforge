@@ -2,7 +2,7 @@ use super::*;
 
 /// A Steam folder with one user and a shortcut of the user's own (with a
 /// key romforge doesn't know).
-fn steam() -> (tempfile::TempDir, PathBuf) {
+pub(super) fn steam() -> (tempfile::TempDir, PathBuf) {
     let t = tempfile::tempdir().unwrap();
     let root = t.path().join("Steam");
     std::fs::create_dir_all(root.join("userdata/1234/config")).unwrap();

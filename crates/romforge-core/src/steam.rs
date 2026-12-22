@@ -18,6 +18,7 @@ use crate::Error;
 
 pub mod apps;
 pub mod find;
+pub mod games;
 mod remove;
 mod start;
 pub mod template;

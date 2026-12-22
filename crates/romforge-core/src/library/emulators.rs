@@ -227,6 +227,9 @@ impl Library {
     pub fn record_play(&mut self, ended: &launch::Ended) -> Result<bool, Error> {
         let kept = launch::record_play(&self.conn, ended)?;
         self.backup_after_play(&ended.playing.emulator);
+        // After the backups, so the copy has them too; a failure there
+        // shows when the copy is next asked for.
+        let _ = self.saves_copy(false, true);
         Ok(kept)
     }
 

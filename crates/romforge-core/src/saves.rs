@@ -12,5 +12,6 @@ pub mod console;
 pub mod edit;
 pub mod gather;
 pub mod index;
+pub mod mirror;
 pub mod page;
 pub mod states;
