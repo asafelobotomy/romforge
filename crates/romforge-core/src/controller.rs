@@ -69,7 +69,8 @@ pub enum PadEvent {
         x: f32,
         y: f32,
     },
-    /// Time passing (about every 30 ms), for what waits on a hold.
+    /// Time passing, for what waits on a hold: about every 30 ms while a pad
+    /// is in use, every second otherwise.
     Tick,
 }
 
@@ -196,6 +197,11 @@ impl Directions {
             self.stick_y = want;
         }
         want.map(|d| self.press(d, now))
+    }
+
+    /// Whether a direction is held down.
+    pub fn held(&self) -> bool {
+        self.held.is_some()
     }
 
     /// The held direction again, if it is due.

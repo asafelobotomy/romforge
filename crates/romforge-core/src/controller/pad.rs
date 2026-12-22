@@ -10,6 +10,22 @@ use super::{Directions, PadEvent, PadId, action_of, parse_ignore, usable};
 use crate::Error;
 use crate::hotkeys::PadButton;
 
+/// How often time is passed on while a pad is in use, for repeats and holds.
+const IN_USE: Duration = Duration::from_millis(30);
+/// The same when no pad is touched: what a pad does still arrives at once.
+const AT_REST: Duration = Duration::from_secs(1);
+/// How long after a pad's last event it still counts as in use.
+const LINGER: Duration = Duration::from_secs(2);
+
+/// How long to wait for the next event before passing time on.
+fn wait(held: bool, last: Option<Duration>) -> Duration {
+    if held || last.is_some_and(|ago| ago < LINGER) {
+        IN_USE
+    } else {
+        AT_REST
+    }
+}
+
 /// Listen to the pads on a thread of its own, calling `on` with what they
 /// do. An error when they can't be read at all (no udev, no access to
 /// `/dev/input`).
@@ -37,8 +53,12 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
             let mut dirs = Directions::default();
             // Each pad's right stick (by its id).
             let mut right: std::collections::HashMap<usize, (f32, f32)> = Default::default();
+            // The buttons down on each pad, and when a pad last did anything.
+            let mut down: std::collections::HashSet<(usize, gilrs::Button)> = Default::default();
+            let mut last: Option<Instant> = None;
             loop {
-                if let Some(ev) = g.next_event_blocking(Some(Duration::from_millis(30))) {
+                let held = dirs.held() || !down.is_empty();
+                if let Some(ev) = g.next_event_blocking(Some(wait(held, last.map(|t| t.elapsed())))) {
                     let pads: Vec<PadId> = g
                         .gamepads()
                         .map(|(id, p)| PadId {
@@ -51,14 +71,17 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
                     let name = g.gamepad(ev.id).name().to_owned();
                     let listened = usable(&pads, &ignore).contains(&id);
                     let now = Instant::now();
+                    last = Some(now);
                     match ev.event {
                         EventType::Connected if listened => on(PadEvent::Connected { name }),
                         EventType::Disconnected => {
                             right.remove(&id);
+                            down.retain(|(pad, _)| *pad != id);
                             on(PadEvent::Disconnected { name, pad: id })
                         }
                         _ if !listened => {}
                         EventType::ButtonPressed(b, _) => {
+                            down.insert((id, b));
                             if let Some(button) = PadButton::from_gilrs(&format!("{b:?}")) {
                                 on(PadEvent::Button {
                                     pad: id,
@@ -76,6 +99,7 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
                             }
                         }
                         EventType::ButtonReleased(b, _) => {
+                            down.remove(&(id, b));
                             if let Some(button) = PadButton::from_gilrs(&format!("{b:?}")) {
                                 on(PadEvent::Button {
                                     pad: id,
@@ -120,5 +144,18 @@ pub fn listen(mut on: impl FnMut(PadEvent) + Send + 'static) -> Result<(), Error
         Ok(Ok(())) => Ok(()),
         Ok(Err(e)) => Err(Error::Launch(format!("game pads can't be read: {e}"))),
         Err(_) => Err(Error::Launch("game pads: the listener stopped".into())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_passes_quickly_only_while_a_pad_is_in_use() {
+        assert_eq!(wait(false, None), AT_REST);
+        assert_eq!(wait(false, Some(Duration::from_millis(100))), IN_USE);
+        assert_eq!(wait(false, Some(LINGER)), AT_REST);
+        assert_eq!(wait(true, Some(LINGER * 10)), IN_USE);
     }
 }
