@@ -1699,7 +1699,7 @@ many are selected.
 translations and hacks, and the like); **Unidentified** collects
 everything not matched yet, whatever its platform: unknown files, CRC32-only
 candidates, files matched on another platform, and patches paired with no
-game. Search works through them.
+game. **Search them one by one…** at its foot works through them.
 
 The sidebar shows each platform's icon (its name under it, wrapped, in
 bold), fetched once into the cache; Settings → Display picks **Platform
@@ -1724,10 +1724,18 @@ DATs, BIOS and Organize are at the foot of the platform list.
 goes through what needs you, one game at a time: files no hash identified
 (pick a DAT title it resembles, or give your own title and platform, e.g.
 for a translation) and games Wikidata couldn't match on its own. Like
-tinyMediaManager's search window: pick a scraper (DAT titles offline, or
-Wikidata), search, compare results by year, platform and fit with box art
+tinyMediaManager's search window: the title box starts with the file's own
+name, cleaned; pick where to search (DAT titles offline, or Wikidata) and on
+which platform, compare results by year, platform and fit with box art
 and the DAT's ROMs against your file, and choose what to fetch for the game
-once you take one. Titles you
+once you take one. Part of a title is enough when you type it ("zelda",
+"super mario wor"; `titles/typed.rs`), and what you typed comes before what
+the file itself points at. **Any that fits the file** looks on the
+platforms its header or extension points to, **Every platform**
+(`--system '*'`) on all of them; Wikidata gives video games only. A game
+matched by hash can't be renamed, so for it only Wikidata is offered. In
+the title box Down goes to the results; there the arrows pick one and
+Enter takes it. Skipped games come round again after the last. Titles you
 pick show as "identified by you" and are never counted as verified.
 
 **Search ▾ Name as suggested…** takes the selected files' suggestions at
@@ -2148,8 +2156,10 @@ or 8 MB in all, variables not named `--fs-…`.
   the on-screen keys, A types, Y a space, B deletes (and leaves when the
   line is empty), Start (or down off the last row) goes to the results.
   Every word must be in a title; titles starting with what you typed come
-  first. On a keyboard the letters type, Backspace deletes, Enter or Tab
-  goes to the results, and Escape goes from the results back to typing,
+  first, and it says so when no title has them. On a keyboard the letters
+  type, Backspace deletes, Enter, Tab or down goes to the results
+  (before anything is typed the arrows move over the on-screen keys and
+  Enter types the one lit, for a remote), and Escape goes from the results back to typing,
   else out of the search. The results are two columns: left and right
   along them, up and down a row (up off the first row back to the keys).
   B on a result's page goes back to the search, as it was.

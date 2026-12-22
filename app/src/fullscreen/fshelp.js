@@ -10,7 +10,8 @@ export function helpBar({ menu, screen, buttons = [], button = 0, quitChord = ""
   if (menu) return [["move", "Move"], ["accept", "Choose"], ["back", "Close"]];
   if (playing) return [["accept", "Stop the game"], ["north", "Frame generation"], ...quit];
   if (screen === "search" && searchOn === "results") return [["move", "Move"], ["accept", "Open"], ["back", "Keyboard"]];
-  if (screen === "search" && keys) return [["move", "Move"], ["accept", "Results"], ["Backspace", "Delete"], ["back", "Close"]];
+  if (screen === "search" && keys && (searchOn === "typed" || keyboard === "uq")) return [["accept", "Results"], ["Backspace", "Delete"], ["back", "Close"]];
+  if (screen === "search" && keys) return [["move", "Move"], ["accept", "Type"], ["Backspace", "Delete"], ["back", "Close"]];
   if (screen === "search" && keyboard === "uq") return [["move", "Keys"], ["accept", "Type"], ["west", "Delete"], ["north", "Space"], ["menu", "Results"], ["back", "Close keyboard"]];
   if (screen === "search") return [["move", "Move"], ["accept", "Type"], ["north", "Space"], ["back", "Delete"], ["menu", "Results"]];
   if (screen === "game") {
