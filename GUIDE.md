@@ -675,11 +675,11 @@ lets a false alarm in at the next scan of its folder. A scan itself never
 moves, renames or deletes a flagged file.
 
 *Downloads.* With **Check downloads for malware** on
-(`romforge-cli settings --scan-downloads true`; off by default), each core
-and each official AppImage is scanned after it is downloaded and verified
-and before it is put in place. A threat, or a scan that could not finish
-(no antivirus, its engine down), removes romforge's own half-finished
-download and stops the install with the reason; it never installs
+(`romforge-cli settings --scan-downloads true`; off by default), each core,
+each official AppImage, each manual and each guide saved for reading
+offline is scanned after it is downloaded and verified and before it is
+kept. A threat, or a scan that could not finish (no antivirus, its engine
+down), removes romforge's own download and says why; nothing is kept
 unchecked while the setting is on. When oysterAV is busy with another job
 romforge asks again every 5 s for about five minutes. Flathub installs are
 Flatpak's own business and are not scanned. `romforge-cli oysterav

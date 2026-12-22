@@ -153,7 +153,7 @@ impl Library {
             &g.system,
             &g.title,
             offer,
-            &settings::load(&self.conn)?.keys,
+            &settings::load(&self.conn)?,
         )
     }
 
@@ -168,6 +168,7 @@ impl Library {
             &g.system,
             &g.title,
             dpi,
+            settings::load(&self.conn)?.scan_downloads,
         )
     }
 

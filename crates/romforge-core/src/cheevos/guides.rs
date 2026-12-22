@@ -331,24 +331,45 @@ pub struct Saved {
 }
 
 /// Keep a guide for reading offline: its text now, and each of
-/// `pictures` (as the page read them from the text).
+/// `pictures` (as the page read them from the text). With `scan`, only
+/// when the antivirus finds them all clean; else its files are removed.
 pub fn save(
     cache: &Path,
     name: &str,
     pictures: &[String],
+    scan: bool,
     cancel: &Cancel,
     step: &mut dyn FnMut(Step),
 ) -> Result<Saved, Error> {
     page(cache, name, false)?;
+    let mut files = vec![page_file(cache, name)];
     let mut out = Saved::default();
     for (i, url) in pictures.iter().enumerate() {
         cancel.check()?;
         step(Step::new(i as u64, pictures.len() as u64, "Pictures"));
         match picture(cache, url) {
-            Ok(Some(_)) => out.pictures += 1,
+            Ok(Some(f)) => {
+                out.pictures += 1;
+                files.push(f);
+            }
             // The network gone: not saved, and said so.
             Err(e @ (Error::Unreachable(_) | Error::RateLimited(_))) => return Err(e),
             _ => out.missing += 1,
+        }
+    }
+    if scan {
+        step(Step::new(
+            pictures.len() as u64,
+            pictures.len() as u64,
+            "Checking for malware",
+        ));
+        let all: Vec<&Path> = files.iter().map(PathBuf::as_path).collect();
+        if let Err(e) = crate::av::check_downloads(&all, "the guide") {
+            for f in &files {
+                let _ = std::fs::remove_file(f);
+            }
+            let _ = std::fs::remove_file(saved_file(cache, name));
+            return Err(e);
         }
     }
     atomic::write(&saved_file(cache, name), b"")?;

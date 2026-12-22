@@ -193,23 +193,27 @@ pub fn chunks(files: &[PathBuf], size: impl Fn(&Path) -> u64) -> Vec<&[PathBuf]>
 /// antivirus, or a scan that could not finish is an error that says so,
 /// and the caller removes the file (its own half-finished download).
 pub fn check_download(file: &Path, label: &str) -> Result<(), Error> {
+    check_downloads(&[file], label)
+}
+
+/// [`check_download`] for a download of several files.
+pub fn check_downloads(files: &[&Path], label: &str) -> Result<(), Error> {
+    const HOW: &str = "Turn off \"Check downloads for malware\" to download without checking";
     let Some(engine) = detect() else {
         return Err(Error::Antivirus(format!(
-            "{label} could not be checked (neither oysterAV nor ClamAV is installed); it was not \
-             installed. Turn off \"Check downloads for malware\" to install without checking"
+            "{label} could not be checked (neither oysterAV nor ClamAV is installed); it was not kept. {HOW}"
         )));
     };
-    let v = engine.scan(&[file]);
+    let v = engine.scan(files);
     match v.state {
         State::Clean => Ok(()),
         State::Threat => Err(Error::Antivirus(format!(
-            "{} found {} in {label}; it was not installed",
+            "{} found {} in {label}; it was not kept",
             engine.name(),
             v.detail
         ))),
         State::Error => Err(Error::Antivirus(format!(
-            "{label} could not be checked ({}); it was not installed. \
-             Turn off \"Check downloads for malware\" to install without checking",
+            "{label} could not be checked ({}); it was not kept. {HOW}",
             v.detail
         ))),
     }

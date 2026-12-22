@@ -259,7 +259,8 @@ fn known_source(url: &str) -> bool {
 }
 
 /// Download an offer (the user picked it) and keep it as the manual;
-/// `keys`: ScreenScraper's are put back into its address only to download.
+/// `settings`: ScreenScraper's keys are put back into its address only to
+/// download, and whether the antivirus looks at it first.
 #[allow(clippy::too_many_arguments)]
 pub fn download_offer(
     conn: &Connection,
@@ -268,7 +269,7 @@ pub fn download_offer(
     system: &str,
     game: &str,
     offer: &ManualOffer,
-    keys: &crate::settings::Keys,
+    settings: &crate::settings::Settings,
 ) -> Result<PathBuf, Error> {
     if !known_source(&offer.url) {
         return Err(Error::Manual(format!(
@@ -279,7 +280,7 @@ pub fn download_offer(
     let get = crate::artsources::download_url(
         crate::artsources::Provider::ScreenScraper.name(),
         &offer.url,
-        keys,
+        &settings.keys,
         &crate::artsources::Bases::default(),
     );
     let req = crate::fetch::Request {
@@ -290,19 +291,12 @@ pub fn download_offer(
     if !super::is_pdf(&bytes) {
         return Err(Error::Manual(format!("{} didn't send a PDF", offer.source)));
     }
-    std::fs::create_dir_all(staging)?;
-    let tmp = super::staging_pdf(staging);
-    crate::atomic::write(&tmp, &bytes)?;
-    let kept = super::add_manual(
-        conn,
+    let to = super::Kept {
         media,
-        system,
-        game,
-        &tmp,
-        &format!("{}, downloaded by you", offer.source),
-    );
-    let _ = std::fs::remove_file(&tmp);
-    kept
+        staging,
+        scan: settings.scan_downloads,
+    };
+    to.keep(conn, system, game, &bytes, &offer.source)
 }
 
 #[cfg(test)]

@@ -82,8 +82,8 @@ fn only_archive_org_downloads_are_taken() {
         url: "https://example.com/x.pdf".into(),
         size: None,
     };
-    let keys = crate::settings::Keys::default();
-    assert!(download_offer(&conn, t.path(), t.path(), "SNES", "G", &offer, &keys).is_err());
+    let settings = crate::settings::Settings::default();
+    assert!(download_offer(&conn, t.path(), t.path(), "SNES", "G", &offer, &settings).is_err());
     assert!(super::known_source(
         "https://adb.arcadeitalia.net/download_file.php?x=1"
     ));

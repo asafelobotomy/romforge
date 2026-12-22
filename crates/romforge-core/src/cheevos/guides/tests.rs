@@ -72,7 +72,7 @@ fn a_kept_page_opens_without_the_network() {
     let url = "https://i.imgur.com/a.png";
     std::fs::write(dir(t.path()).join(format!("{}.png", named(url))), "x").unwrap();
     let urls = [url.to_owned(), "https://evil.org/b.png".to_owned()];
-    let s = save(t.path(), "Doom", &urls, &Cancel::default(), &mut |_| {}).unwrap();
+    let s = save(t.path(), "Doom", &urls, false, &Cancel::default(), &mut |_| {}).unwrap();
     assert_eq!((s.pictures, s.missing), (1, 1));
     assert!(page(t.path(), "Doom", false).unwrap().saved);
 }

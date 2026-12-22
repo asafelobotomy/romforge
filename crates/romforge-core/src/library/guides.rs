@@ -52,6 +52,8 @@ impl Library {
         cancel: &Cancel,
         step: &mut dyn FnMut(Step),
     ) -> Result<ra::Saved, Error> {
-        ra::save(&crate::enrich::default_cache_dir(), page, pictures, cancel, step)
+        let scan = crate::settings::load(&self.conn)?.scan_downloads;
+        let cache = crate::enrich::default_cache_dir();
+        ra::save(&cache, page, pictures, scan, cancel, step)
     }
 }
