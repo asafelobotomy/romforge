@@ -4,7 +4,8 @@
 
   // The games of your library that have achievements, and what is left
   // to earn in each: found by RetroAchievements' own hashes for
-  // cartridges, by Wikidata for the rest. `open(game)`: its set;
+  // cartridges, by Wikidata for the rest. `open(game)`: its set,
+  // `open(game, guide)`: a guide for it;
   // `openGame(rowId)`: the game in the library.
   let { library, open, openGame } = $props();
 
@@ -14,6 +15,7 @@
     all: () => true,
     new: (g) => g.earned === 0,
     started: (g) => g.earned > 0 && g.earned < g.set.achievements,
+    guide: (g) => g.guides?.length,
     done: (g) => g.set.achievements > 0 && g.earned >= g.set.achievements,
   };
   let rows = $derived(
@@ -22,7 +24,7 @@
       .toSorted((a, b) => b.set.achievements - b.earned - (a.set.achievements - a.earned) || a.title.localeCompare(b.title)),
   );
   // The page's game row for a library game.
-  const asGame = (g) => ({ game_id: g.set.game_id, title: g.set.title || g.title, icon: g.set.icon, console: g.system, total: g.set.achievements, earned: g.earned, earned_hardcore: 0, local_seconds: g.local_seconds });
+  const asGame = (g) => ({ game_id: g.set.game_id, title: g.set.title || g.title, icon: g.set.icon, console: g.system, total: g.set.achievements, earned: g.earned, earned_hardcore: 0, local_seconds: g.local_seconds, guides: g.guides });
 </script>
 
 <div class="bar">
@@ -32,6 +34,7 @@
     <option value="new">Not started</option>
     <option value="started">Started</option>
     <option value="done">Every achievement earned</option>
+    <option value="guide">With a guide</option>
   </select>
 </div>
 {#if !library.length}
@@ -56,6 +59,7 @@
         {:else}Set size unknown until synced{/if}
       </span>
       <span class="acts">
+        {#if g.guides?.length}<button onclick={() => open(asGame(g), g.guides[0])} title="Read RetroAchievements' guide: {g.guides[0].label}" aria-label="Guide for {g.title}">Guide</button>{/if}
         <button onclick={() => open(asGame(g))}>Achievements</button>
         <button onclick={() => openGame(g.row_id)} title="Show it in the library">Library</button>
       </span>

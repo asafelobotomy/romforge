@@ -25,6 +25,7 @@ pub mod extdb;
 pub mod fetch;
 pub mod firmware;
 pub mod gamescope;
+pub mod guide;
 pub mod hash;
 pub mod headers;
 pub mod home;
@@ -146,6 +147,8 @@ pub enum Error {
     Install(String),
     #[error("antivirus: {0}")]
     Antivirus(String),
+    #[error("{0}")]
+    Guide(String),
     #[error("manual: {0}")]
     Manual(String),
     #[error("settings: {0}")]

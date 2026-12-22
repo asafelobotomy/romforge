@@ -17,10 +17,11 @@
   // text or on an area of a page, kept in a collection for the game
   // (`rowId`). `onpage` hears the page so it can be remembered. A scanned
   // manual can be read by OCR (Tesseract, in the app), a page as it's
-  // shown or all at once for search; what it reads is kept.
+  // shown or all at once for search; what it reads is kept. A guide
+  // (`what`) is read the same, without the collection and OCR (no `rowId`).
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-  let { src, start = 1, rowId = null, onpage, error = $bindable("") } = $props();
+  let { src, start = 1, rowId = null, what = "manual", onpage, error = $bindable("") } = $props();
 
   let doc = $state.raw(null);
   let pages = $state(0);
@@ -266,7 +267,7 @@
       <button onclick={() => (zoom = Math.min(4, zoom + 0.25))} disabled={zoom >= 4} title="Zoom in" aria-label="Zoom in">+</button>
     </span>
     <span class="grp find">
-      <input type="search" bind:value={query} placeholder="Search the manual" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the manual" />
+      <input type="search" bind:value={query} placeholder="Search the {what}" onkeydown={(e) => e.key === "Enter" && runSearch()} aria-label="Search the {what}" />
       {#if search?.hits?.length}
         <button onclick={() => nextHit(-1)} title="Previous page with a match" aria-label="Previous page with a match">↑</button>
         <button onclick={() => nextHit(1)} title="Next page with a match" aria-label="Next page with a match">↓</button>
@@ -296,7 +297,7 @@
   {:else}
     <div class="body">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label="Manual" onkeydown={keys}>
+      <div class="view" bind:this={viewEl} onscroll={scrolled} bind:clientWidth={width} bind:clientHeight={height} tabindex="0" role="document" aria-label={what === "manual" ? "Manual" : "Guide"} onkeydown={keys}>
         <div class="sheets" bind:this={sheetsEl} class:fitpage={fit === "page"}>
           {#if doc && width}
             {#each shown as n (n)}

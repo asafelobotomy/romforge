@@ -28,6 +28,8 @@ pub struct SyncReport {
     pub fetched: usize,
     /// Consoles of the library whose hashes were asked for.
     pub consoles: usize,
+    /// The guides wiki's lists were asked for.
+    pub guides: bool,
 }
 
 /// The Web API key, or what to do without one.
@@ -158,6 +160,11 @@ pub fn sync(
         }
     }
     report.consoles = link::refresh_hashes(conn, key, consoles, cancel)?;
+    // The guides are another site's: the progress synced doesn't wait on it.
+    match super::guides::refresh(conn, false, cancel) {
+        Err(Error::Cancelled) => return Err(Error::Cancelled),
+        r => report.guides = r.unwrap_or(false),
+    }
     store::put(conn, store::SYNCED, &store::now())?;
     Ok(report)
 }

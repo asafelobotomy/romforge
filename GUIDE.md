@@ -8,7 +8,7 @@ and what is still open.
 - [Command line: quick start](#command-line-quick-start)
 - [How identification works](#how-identification-works)
 - [Organize](#organize-dry-run-apply-undo) · [Metadata and art](#metadata-and-art) · [Launch](#launch) · [Emulators](#emulator-settings-cores-and-installs)
-- [The RomForge folder](#the-romforge-folder) · [BIOS files](#bios-files) · [Manuals](#manuals)
+- [The RomForge folder](#the-romforge-folder) · [BIOS files](#bios-files) · [Manuals](#manuals) · [Guides](#guides)
 - [DOS, ScummVM and Japanese computers](#dos-scummvm-and-japanese-computers) · [Arcade](#arcade-mame-and-fbneo) · [Patches](#patches-translations-and-hacks)
 - [Cleanup and rename](#cleanup-and-rename-dry-run-apply-undo) · [CLI and app: the same features](#cli-and-app-the-same-features)
 - [Desktop app](#desktop-app) · [Fullscreen themes](#fullscreen-themes) · [Community themes](#community-themes) · [Steam, the Steam Deck and other handhelds](#steam-the-steam-deck-and-other-handhelds)
@@ -701,7 +701,7 @@ RomForge/
   romforge.db                the library
   Games/<System>/<Title>.zip cartridges (art and details inside, in romforge/)
   Games/<System>/<Title>.chd discs, with a folder of the same name beside it
-  Media/<System>/<kind>/     art (and manual/ for manuals)
+  Media/<System>/<kind>/     art (manual/ for manuals, guide/ for your guides)
   Databases/                 OpenVGDB, LaunchBox, DuckStation, ScummVM's list (made or downloaded by you)
   Emulators/                 AppImages you put there; cores/ (downloaded cores)
   Emulators/config/<emu>/    romforge's own copy of each emulator's config
@@ -947,7 +947,8 @@ the **library** list (scanned folders and their files; the files stay),
 **games** (the files in `Games/`, and what the library lists under it),
 **DATs** (with the serial and clone lists and the libretro metadat
 cache), downloaded **databases** (`Databases/`), **metadata** (what
-Enrich and the Wikidata and manual lookups keep, and `Media/`; manual
+Enrich and the Wikidata and manual lookups keep, and `Media/`, with the
+copies of guides you added; manual
 notes stay), **BIOS** files (`Bios/`), **saves** (`Saves/`, `States/`,
 `Screenshots/`) and downloaded **emulators** (`Emulators/`). `Bios/`,
 `Saves/` and `Emulators/` keep their folders, which emulators expect.
@@ -1115,6 +1116,27 @@ with zoom, thumbnails, search, and highlights and notes kept for the game.
 A scanned manual can be read by OCR (Tesseract, in the app); a language's
 file is downloaded from Tesseract's `tessdata_fast` when first used, into
 `~/.cache/romforge/ocr/`, and what it reads is kept for search.
+
+## Guides
+
+```bash
+romforge-cli guide add "Super Metroid" ~/walkthrough.txt
+romforge-cli guide list "Super Metroid"
+romforge-cli guide remove "Super Metroid" --pick 1 --yes
+```
+
+A game's **Guide** tab keeps guides of your own: PDF, plain text, Markdown
+or HTML files, several if you like, picked or dropped on the tab. romforge
+keeps a copy in `Media/<System>/guide/` (the art cache without a RomForge
+folder) and remembers where you stopped in each. PDFs open in the manual
+reader; the others in a text reader with the guide's contents, search and
+text size. Plain text may be UTF-8, UTF-16 or Windows-1252. HTML and
+Markdown are sanitized first (DOMPurify): no scripts, styles, forms or
+frames, and pictures the file links to aren't loaded (a link stands in);
+save the page as a PDF to keep them.
+
+RetroAchievements' guides are on the **Achievements** tab; see
+[RetroAchievements](#retroachievements).
 
 ## DOS, ScummVM and Japanese computers
 
@@ -1440,7 +1462,9 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Hotkeys and the radial menu | `hotkeys [EMULATOR…]` | Emulator Settings → Hotkeys |
 | Display, Playing and Fullscreen settings, music, bookshelf | `settings --language/--while-playing/--music-dir/--shelf-…` | Settings |
 | Moving old save states into `Saves/` | `saves merge-states [--apply \| --undo]`, `saves of GAME` | Saves |
-| RetroAchievements: sign in, sync, a game's set and leaderboards, options | `achievements`, `achievements sign-in/sign-out/sync/game ID/options` | Achievements |
+| RetroAchievements: sign in, sync, a game's set and leaderboards, options | `achievements`, `achievements sign-in/sign-out/sync/game ID/options` | Achievements; Details → Achievements |
+| RetroAchievements' guides | `achievements guides GAME [--read N]` | Details → Achievements; Achievements → Guide |
+| Guides of your own | `guide list/add/remove` | Details → Guide |
 | DAT files from disk, one platform's DATs, No-Intro's list | `dat import`, `dat download KEY`, `dat check` | DATs → Advanced |
 | Only your systems' DATs | `dat recognise [DIR]`, `dat download --mine` | DATs → Download DATs for my systems |
 | Removing the DATs of systems you have no games for | `dat unused`, `dat remove KEY… \| --unused` | DATs → Advanced → Remove DATs for systems I have no games for |
@@ -1463,7 +1487,8 @@ libayatana-appindicator3-dev librsvg2-dev libudev-dev`. It uses the same
 database as the CLI. The layout follows tinyMediaManager: a toolbar,
 platforms down the left, one row per game with columns for what has been
 gathered (identified, metadata, box art, title screen, snap), and a detail
-panel with Details, Manual, Development, Series, Versions and Links tabs.
+panel with Details, Manual, Guide, Achievements, Development, Series,
+Versions, Links and Settings tabs.
 
 While the window opens, a start screen (romforge's icon, "Opening your
 library…") covers it until the library's list has come the first time,
@@ -1828,6 +1853,9 @@ romforge-cli databases remove launchbox --yes
 ```
 
 **Manual** finds, keeps and reads the game's manual; see [Manuals](#manuals).
+**Guide** keeps and reads guides of your own ([Guides](#guides)), and
+**Achievements** lists the game's achievements and RetroAchievements' guides
+([RetroAchievements](#retroachievements)).
 
 **Development** groups what is known into Studios, Credits, Release and
 Identification (status, DATs, Wikidata item), leaving out anything empty.
@@ -2513,6 +2541,24 @@ awards, and the games of your library that have a set, with what is left
 to earn. A game opens to its whole set (All, Earned, Not earned) and your
 leaderboard entries.
 
+**In a game's Details.** The Achievements tab lists all of the game's
+achievements, unlocked (with when) and locked, with your leaderboard
+entries. It opens from what was kept, and asks again when you have played
+the game since.
+
+**Guides.** RetroAchievements' members write guides on a public wiki
+([RetroAchievements/guides](https://github.com/RetroAchievements/guides/wiki)).
+romforge reads its lists once a week (at a sync, or when the tab opens;
+`cheevos_cache`), finds each game's guides by the site's game ID, and shows
+them inside romforge: from the game's Achievements tab, and with **Guide**
+on the Achievements page ("With a guide" filters for them), or
+`achievements guides GAME [--read N]`. A guide is downloaded when you open
+it and asked for again after a week; **Save offline** also keeps all its
+pictures (`retroachievements/guides/` in the cache folder). Pictures come
+only from RetroAchievements, GitHub and Imgur; for any other host a link
+stands in. The guides are their authors', credited in each as they wrote
+it, and the wiki states no licence, so romforge ships none.
+
 **Signing in.** Two things, both optional but each needed for its half:
 
 - *Password, for your emulators.* Sent once to RetroAchievements
@@ -2618,7 +2664,7 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   and migrations), `library` (the `Library` methods the shells call),
   `job` and `parallel` (long jobs: progress, stop, threads), `thumbs`
   (picture-view thumbnails), `firmware` (BIOS files), `manual` (manuals
-  and OCR words), `emusettings` (Emulator Settings), `obtain` (cores and
+  and OCR words), `guide` (your own guides), `emusettings` (Emulator Settings), `obtain` (cores and
   Flathub installs), `oysterav` and `av` (looking for malware in downloads and
   imports with oysterAV or ClamAV, and flagged files), `controller` and `hotkeys` (game pads and the hotkey
   chords), `music`, `themes`, `user_games` (favourites, the emulator
@@ -2661,7 +2707,10 @@ Apache-2.0) for the manual reader, and
 [tesseract.js](https://github.com/naptha/tesseract.js) and
 `tesseract.js-core` (Apache-2.0; Tesseract itself is Apache-2.0) for OCR;
 Tesseract's language files (`tessdata_fast`, Apache-2.0) are downloaded
-when used, never shipped. The genre icons
+when used, never shipped. Guides are drawn with
+[marked](https://github.com/markedjs/marked) (MIT) and
+[DOMPurify](https://github.com/cure53/DOMPurify) (Apache-2.0 or MPL-2.0;
+used under Apache-2.0). The genre icons
 in Details and the sidebar's All games and Unidentified icons
 (`app/src/gameIcons.js`) are from
 [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Skoll and Sbed,

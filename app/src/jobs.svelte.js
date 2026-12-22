@@ -50,6 +50,7 @@ const STOPPABLE = new Set([
   "download_core",
   "download_manual",
   "download_manual_offer",
+  "cheevos_save_guide",
 ]);
 
 // Run `cmd` as a job, after the ones queued. Resolves to its result, or

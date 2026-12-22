@@ -170,6 +170,23 @@ pub enum SearchCommand {
 }
 
 #[derive(Subcommand)]
+pub enum GuideCommand {
+    /// The game's guides, numbered
+    List { game: String },
+    /// Keep a copy of this file as a guide of the game
+    Add { game: String, file: std::path::PathBuf },
+    /// Forget one of `guide list`'s guides and delete romforge's copy
+    Remove {
+        game: String,
+        #[arg(long, default_value_t = 1)]
+        pick: usize,
+        /// Confirm deletion
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum ManualCommand {
     /// Where the game's manual is, or whether Vimm's Lair has one (asks
     /// Hasheous once, by the game's hash)

@@ -41,9 +41,14 @@ impl Library {
         })
     }
 
+    /// The system key and title a row's guides and achievements go by.
+    pub(super) fn guide_game(&self, row_id: &str) -> Result<(String, String), Error> {
+        self.manual_game(row_id).map(|g| (g.system, g.title))
+    }
+
     /// Where manuals are kept: the RomForge folder's `Media/`, else the art
     /// cache.
-    fn manual_media(&self) -> PathBuf {
+    pub(super) fn manual_media(&self) -> PathBuf {
         match &self.home {
             Some(h) => h.media(),
             None => crate::enrich::default_cache_dir().join(crate::layout::LOOSE_ART_DIR),

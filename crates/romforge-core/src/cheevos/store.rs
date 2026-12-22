@@ -5,6 +5,7 @@
 //!   on its leaderboards;
 //! - `hashes:<console>`: a console's games with achievements and the
 //!   hashes they take, for finding them in the library;
+//! - `guides`: which games the guides wiki has a guide for;
 //! - `synced`: when the last sync ended.
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -17,6 +18,7 @@ pub const PROFILE: &str = "profile";
 pub const GAMES: &str = "games";
 pub const UNLOCKS: &str = "unlocks";
 pub const AWARDS: &str = "awards";
+pub const GUIDES: &str = "guides";
 pub const SYNCED: &str = "synced";
 
 pub fn game_key(id: i64) -> String {

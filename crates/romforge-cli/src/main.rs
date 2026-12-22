@@ -155,6 +155,7 @@ fn main() -> Result<()> {
         Command::Dashboard(a) => cmd::dashboard::dashboard(&mut lib, a)?,
         Command::News(a) => cmd::dashboard::news(&mut lib, a)?,
         c @ Command::Saves(_) => cmd::saves::run(&mut lib, c)?,
+        c @ Command::Guide(_) => cmd::guide::run(&mut lib, c)?,
         c @ Command::Manual(_) => cmd::manual::run(&mut lib, c)?,
         c @ Command::Settings { .. } => cmd::settings::run(&mut lib, c)?,
         c @ Command::Search(_) => cmd::search::run(&mut lib, c)?,

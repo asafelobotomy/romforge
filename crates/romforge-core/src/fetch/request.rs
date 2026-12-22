@@ -12,7 +12,10 @@ pub fn delay_for(host: &str) -> Duration {
         "query.wikidata.org" | "www.wikidata.org" => Duration::from_secs(2),
         // RetroAchievements' pictures come from a CDN: a page of badges
         // shouldn't take a minute (its API keeps the second).
-        "media.retroachievements.org" => Duration::from_millis(100),
+        // So do its guides' pictures and pages, from GitHub.
+        "media.retroachievements.org" | "raw.githubusercontent.com" | "github.com" => {
+            Duration::from_millis(100)
+        }
         _ => Duration::from_secs(1),
     }
 }
