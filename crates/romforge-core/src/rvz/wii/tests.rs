@@ -133,3 +133,28 @@ fn hashes_and_exceptions() {
     let ex = hashes::exceptions(&made, &theirs, 0);
     assert_eq!(ex.iter().map(|e| e.0).collect::<Vec<_>>(), [0x720, 0x72C]);
 }
+
+/// CBC as openssl does it (`openssl enc -aes-128-cbc -nopad`), with an IV
+/// and without one (zeros), over two blocks.
+#[test]
+fn cbc_matches_openssl() {
+    let cipher = Cipher::new(&std::array::from_fn(|i| i as u8));
+    let iv: [u8; 16] = std::array::from_fn(|i| 15 - i as u8);
+    let plain: [u8; 32] = std::array::from_fn(|i| i as u8);
+    for (iv, sealed) in [
+        (
+            Some(&iv),
+            "03a9c8fe778fb8a8668359542ad4d584bce873fe4bc2ba36d6d8742b27cdd457",
+        ),
+        (
+            None,
+            "0a940bb5416ef045f1c39458c653ea5a3cf456b4ca488aa383c79c98b34797cb",
+        ),
+    ] {
+        let mut d = plain;
+        cipher.encrypt(iv, &mut d);
+        assert_eq!(crate::hash::hex(&d), sealed);
+        cipher.decrypt(iv, &mut d);
+        assert_eq!(d, plain);
+    }
+}
