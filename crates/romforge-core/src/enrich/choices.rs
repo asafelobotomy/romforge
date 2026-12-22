@@ -1,11 +1,13 @@
 use super::*;
+use crate::gamefile;
 
 /// A picture the art picker offers for a game.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct ArtChoice {
     /// The full picture, downloaded when picked.
     pub url: String,
-    /// "libretro", "launchbox", "screenscraper", "steamgriddb" or "igdb".
+    /// "libretro", "launchbox", "screenscraper", "steamgriddb", "igdb",
+    /// "pscovers" or "gamefile" (the game's own file).
     pub source: String,
     /// Its region, size or style, where the source says.
     pub label: Option<String>,
@@ -60,6 +62,7 @@ pub fn art_choices(
         lookup,
         &crate::artsources::gametdb_kinds().collect::<Vec<_>>(),
     )?;
+    let serials = crate::artsources::serials_for(conn, system, lookup)?;
     // IGDB tells same-named games apart by it, as Enrich does.
     let year = crate::enrich::release_year(conn, system_id, lookup)?;
     for provider in crate::artsources::Provider::available(keys, system) {
@@ -71,6 +74,7 @@ pub fn art_choices(
             language: settings.language(),
             year,
             serial: serial.clone(),
+            serials: serials.clone(),
             video: false,
         };
         match crate::artsources::lookup(provider, keys, &opts.sources, &mut session, &job) {
@@ -111,6 +115,9 @@ pub fn art_choices(
         .flatten()
         .map(|u: String| crate::artsources::without_credentials(&u));
     let dir = opts.cache_dir.join(CHOICES_DIR);
+    if let Some(c) = own_choice(conn, system, game, kind, &dir, current.as_deref())? {
+        out.choices.push(c);
+    }
     let mut halted = std::collections::HashSet::new();
     let mut seen = std::collections::HashSet::new();
     for (source, mut f) in found {
@@ -164,6 +171,44 @@ pub fn art_choices(
     Ok(out)
 }
 
+/// The picture of `kind` in the game's own file, with its preview.
+fn own_choice(
+    conn: &Connection,
+    system: &'static systems::System,
+    game: &str,
+    kind: ArtKind,
+    dir: &Path,
+    current: Option<&str>,
+) -> Result<Option<ArtChoice>, Error> {
+    let Some(data) = own_picture(conn, system, game, kind)? else {
+        return Ok(None);
+    };
+    let p = dir.join(format!("{}-{:08x}.png", gamefile::SOURCE, crc32fast::hash(&data)));
+    save(&p, &data)?;
+    let url = gamefile::url(kind);
+    Ok(Some(ArtChoice {
+        current: current == Some(url.as_str()),
+        url,
+        source: gamefile::SOURCE.to_owned(),
+        label: None,
+        preview: p.to_string_lossy().into_owned(),
+    }))
+}
+
+fn own_picture(
+    conn: &Connection,
+    system: &'static systems::System,
+    game: &str,
+    kind: ArtKind,
+) -> Result<Option<Vec<u8>>, Error> {
+    if !gamefile::kinds(system).contains(&kind) {
+        return Ok(None);
+    }
+    let files = gamefile::files(conn, system.id, game)?;
+    let found = gamefile::pictures(system, &files).unwrap_or_default();
+    Ok(found.into_iter().find(|(k, _)| *k == kind).map(|(_, d)| d))
+}
+
 /// Make the picture at `url` (from [`art_choices`]) the game's `kind`: it
 /// is downloaded in full, kept as Enrich keeps art, and marked as picked so
 /// Enrich never replaces it.
@@ -180,8 +225,12 @@ pub fn choose_art(
     let system = systems::by_id(system_id).ok_or_else(|| Error::UnknownSystem(system_id.to_string()))?;
     let keys = crate::settings::load(conn)?.keys;
     let get = crate::artsources::download_url(source, url, &keys, &opts.sources);
-    let data =
-        fetch::get_image(&get)?.ok_or_else(|| Error::Http(format!("{}: HTTP 404", fetch::short(url))))?;
+    let data = if source == gamefile::SOURCE {
+        own_picture(conn, system, game, kind)?
+            .ok_or_else(|| Error::Http("the game's file has no such picture, or isn't there".into()))?
+    } else {
+        fetch::get_image(&get)?.ok_or_else(|| Error::Http(format!("{}: HTTP 404", fetch::short(url))))?
+    };
     if image_ext(&data).is_none() {
         return Err(Error::Http(format!(
             "{}: not an image romforge shows",

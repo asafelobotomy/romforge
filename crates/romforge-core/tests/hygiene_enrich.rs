@@ -72,6 +72,7 @@ fn options(base: &str, cache: &Path) -> EnrichOptions {
         igdb_images: format!("{base}/igimg"),
         adb: format!("{base}/adb"),
         gametdb: format!("{base}/gametdb"),
+        pscovers: format!("{base}/pscovers"),
     };
     opts
 }

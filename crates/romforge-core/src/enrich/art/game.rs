@@ -1,5 +1,5 @@
 //! One game's art: what the database says first (on the calling thread),
-//! the downloads on a worker (the free sources with no key, the Arcade
+//! the downloads on a worker (the pictures in the game's own file, the free sources with no key, the Arcade
 //! Database and GameTDB, then a Switch game's eShop pictures from
 //! titledb, then libretro, then the keyed sources, then LaunchBox's
 //! downloaded database, in that order: house rule 10), then
@@ -31,6 +31,10 @@ pub(super) struct GameIn {
     year: Option<i32>,
     /// Its header's serial (GameTDB finds games by it).
     serial: Option<crate::ident::GameId>,
+    /// Its serials' keys (PlayStation's covers are found by them).
+    serials: Vec<String>,
+    /// Its files, when their own pictures are to be read.
+    files: Vec<(PathBuf, String)>,
     /// Errors found while reading (LaunchBox's database).
     errors: Vec<String>,
     pub cached: usize,
@@ -47,8 +51,8 @@ pub(super) enum Got {
     },
     /// libretro has no such picture.
     NotOnLibretro(ArtKind),
-    /// A keyed source was asked (remembered so it isn't asked again).
-    Asked(Provider),
+    /// A source was asked (remembered so it isn't asked again).
+    Asked(&'static str),
     /// Fields of text a keyed source has for the game.
     Fields(Provider, Vec<(&'static str, String)>),
     Error(String),
@@ -104,6 +108,8 @@ pub(super) fn prepare(
         rom: None,
         year: None,
         serial: None,
+        serials: crate::artsources::serials_for(conn, system, game)?,
+        files: Vec::new(),
         errors: Vec::new(),
         cached: 0,
     };
@@ -158,13 +164,16 @@ pub(super) fn prepare(
             Err(e) => input.errors.push(format!("LaunchBox: {e}")),
         }
     }
+    if input
+        .missing
+        .iter()
+        .any(|k| crate::gamefile::kinds(system).contains(k))
+        && (opts.refresh || !asked(conn, system_id, game, crate::gamefile::SOURCE)?)
+    {
+        input.files = crate::gamefile::files(conn, system_id, game)?;
+    }
     for provider in Provider::available(keys, system) {
-        let asked: bool = conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM art_lookup WHERE system_id = ?1 AND title = ?2 AND provider = ?3
-               AND checked_at >= ?4)",
-            params![system_id, game, provider.name(), ASK_AGAIN_SINCE],
-            |r| r.get(0),
-        )?;
+        let asked = asked(conn, system_id, game, provider.name())?;
         // One with text is asked once even when no picture is missing.
         if (!asked || opts.refresh) && (wants_art || provider.has_text()) {
             input.providers.push(provider);
@@ -186,6 +195,16 @@ pub(super) fn prepare(
     Ok(input)
 }
 
+/// Whether `source` was asked about the game (since it learnt more).
+fn asked(conn: &Connection, system_id: i64, game: &str, source: &str) -> Result<bool, Error> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM art_lookup WHERE system_id = ?1 AND title = ?2 AND provider = ?3
+           AND checked_at >= ?4)",
+        params![system_id, game, source, ASK_AGAIN_SINCE],
+        |r| r.get(0),
+    )?)
+}
+
 /// The downloads for one game (no database), each kind from the first
 /// source that has it: the free sources (the Arcade Database, GameTDB:
 /// larger pictures than libretro's), libretro's thumbnails, the keyed
@@ -201,6 +220,8 @@ pub(super) fn fetch(sh: &Shared, input: GameIn) -> GameOut {
         rom,
         year,
         serial,
+        serials,
+        files,
         errors,
         ..
     } = input;
@@ -215,11 +236,13 @@ pub(super) fn fetch(sh: &Shared, input: GameIn) -> GameOut {
         language: sh.language,
         year,
         serial,
+        serials,
         video: sh.video,
     };
     // The IGDB token is cached for the whole process, so a session per
     // game is enough.
     let mut session = crate::artsources::Session::default();
+    super::own::pictures(sh, &game, &files, &mut wanted, &mut got);
     let (free, keyed): (Vec<_>, Vec<_>) = providers.into_iter().partition(|p| p.is_free());
     for provider in free {
         super::ask::ask(sh, provider, &job, &mut wanted, &mut got, &mut session);
@@ -317,7 +340,7 @@ pub(super) fn record_out(
                 report.art_saved += 1;
             }
             Got::NotOnLibretro(kind) => super::record(conn, system_id, &out.game, *kind, None, "libretro")?,
-            Got::Asked(provider) => {
+            Got::Asked(source) => {
                 conn.execute(
                     concat!(
                         "INSERT INTO art_lookup (system_id, title, provider, checked_at)
@@ -326,7 +349,7 @@ pub(super) fn record_out(
                         ")
                          ON CONFLICT(system_id, title, provider) DO UPDATE SET checked_at = excluded.checked_at"
                     ),
-                    params![system_id, out.game, provider.name()],
+                    params![system_id, out.game, source],
                 )?;
             }
             Got::Fields(provider, fields) => {

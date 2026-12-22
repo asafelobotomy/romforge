@@ -119,3 +119,23 @@ impl<R: Read + Seek> Read for Gcz<R> {
         Ok(n)
     }
 }
+
+impl<R: Read + Seek> crate::gamefile::Forward for Gcz<R> {
+    fn pass(&mut self, n: u64) -> io::Result<()> {
+        let left = (self.out.len() - self.at) as u64;
+        if n <= left {
+            self.at += n as usize;
+            return Ok(());
+        }
+        // `next` is the block after the one held.
+        let to = self.next as u64 * self.block + (n - left);
+        self.next = (to / self.block).min(self.pointers.len() as u64) as usize;
+        (self.out, self.at) = (Vec::new(), 0);
+        let into = to % self.block;
+        if into > 0 && (self.next as u64 * self.block) < self.total {
+            self.decode()?;
+            self.at = (into as usize).min(self.out.len());
+        }
+        Ok(())
+    }
+}

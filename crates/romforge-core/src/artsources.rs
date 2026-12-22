@@ -14,6 +14,9 @@
 //! - [`screenscraper`] by the ROM's hashes: pictures and text.
 //! - [`steamgriddb`] by title: hero, logo, icon.
 //! - [`igdb`] by title and platform: cover, artwork, screenshot, summary.
+//!
+//! After them, [`pscovers`]: PlayStation and PlayStation 2 covers and 3D
+//! boxes by serial, keyless but published without a licence.
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -28,6 +31,7 @@ pub use adb::manual_url as adb_manual_url;
 mod credentials;
 mod gametdb;
 mod igdb;
+mod pscovers;
 mod screenscraper;
 mod steamgriddb;
 pub use credentials::{download_url, without_credentials};
@@ -44,6 +48,8 @@ pub struct Bases {
     pub adb: String,
     /// GameTDB's art server.
     pub gametdb: String,
+    /// Where xlenore's PlayStation cover collections are.
+    pub pscovers: String,
 }
 
 impl Default for Bases {
@@ -56,6 +62,7 @@ impl Default for Bases {
             igdb_images: "https://images.igdb.com/igdb/image/upload".into(),
             adb: "https://adb.arcadeitalia.net".into(),
             gametdb: "https://art.gametdb.com".into(),
+            pscovers: "https://raw.githubusercontent.com/xlenore".into(),
         }
     }
 }
@@ -69,6 +76,9 @@ pub enum Provider {
     ScreenScraper,
     SteamGridDb,
     Igdb,
+    /// xlenore's PlayStation and PlayStation 2 covers by serial (no key;
+    /// published without a licence, so asked last: house rule 10).
+    PsCovers,
 }
 
 impl Provider {
@@ -90,6 +100,7 @@ impl Provider {
             Provider::ScreenScraper => "screenscraper",
             Provider::SteamGridDb => "steamgriddb",
             Provider::Igdb => "igdb",
+            Provider::PsCovers => "pscovers",
         }
     }
 
@@ -114,6 +125,9 @@ impl Provider {
         }
         if keys.igdb() && !system.igdb.is_empty() {
             out.push(Provider::Igdb);
+        }
+        if pscovers::folder(system).is_some() {
+            out.push(Provider::PsCovers);
         }
         out
     }
@@ -188,6 +202,9 @@ pub struct Job<'a> {
     pub year: Option<i32>,
     /// Its serial from its file's header (GameTDB finds games by it).
     pub serial: Option<crate::ident::GameId>,
+    /// Its serials' keys ([`crate::serialdb::game_keys`]), for a
+    /// PlayStation game.
+    pub serials: Vec<String>,
     /// Video snaps were asked for (Settings).
     pub video: bool,
 }
@@ -220,6 +237,7 @@ pub fn lookup(
         Provider::ScreenScraper => screenscraper::lookup(keys, bases, job),
         Provider::SteamGridDb => steamgriddb::lookup(keys, bases, job),
         Provider::Igdb => igdb::lookup(keys, bases, session, job),
+        Provider::PsCovers => Ok(pscovers::lookup(bases, job)),
     }
 }
 
@@ -232,6 +250,16 @@ pub fn can_ask(provider: Provider, keys: &Keys, job: &Job) -> bool {
         Provider::ScreenScraper => job.system.screenscraper.is_some() && job.rom.is_some(),
         Provider::SteamGridDb => keys.steamgriddb_key.is_some(),
         Provider::Igdb => keys.igdb_client_id.is_some() && keys.igdb_client_secret.is_some(),
+        Provider::PsCovers => !job.serials.is_empty(),
+    }
+}
+
+/// The serials of a game to ask [`Provider::PsCovers`] by (none for
+/// another system's).
+pub fn serials_for(conn: &Connection, system: &System, title: &str) -> Result<Vec<String>, Error> {
+    match pscovers::folder(system) {
+        Some(_) => crate::serialdb::game_keys(conn, system.id, title),
+        None => Ok(Vec::new()),
     }
 }
 

@@ -301,6 +301,17 @@ romforge-cli info "Super Mario World"
 For the games you have, in house rule 10's order (each source fills only
 what the ones before it left; `enrich::fields` keeps the order):
 
+0. The game's own file (`gamefile.rs`), with no network: the icon and
+   background (`ICON0.PNG`, `PIC1.PNG`) of a PSP disc or PBP and of a
+   PlayStation 3 disc image, a DS card's icon, a 3DS or Wii U game's icon
+   (when it isn't encrypted), and the banner of a GameCube disc
+   (`opening.bnr`), kept as icon and fanart. ISO, CSO, ZSO, GCZ, RVZ, Z3DS,
+   DVD CHD and zip are read in place, passing over the blocks before the
+   picture where the format can; a 7z or RAR member up to 256 MB is
+   unpacked in memory. Looked at once per game (Refresh looks again); a
+   file on a drive that is away is looked at next time. Change art offers
+   it too, to go back to it. Not read: Wii discs (encrypted), PS3 PKGs.
+
 1. [libretro-database](https://github.com/libretro/libretro-database), by
    DAT name, else by CRC32 with size, else CRC32 alone (never a CRC its
    files give two games, nor ROMs that point to two: house rule 8): genre, developer, publisher, franchise, release date,
@@ -372,6 +383,13 @@ what the ones before it left; `enrich::fields` keeps the order):
    that rate-limits or refuses its key isn't asked again in the run; nor
    is one down three times in a row (no connection, no answer in time, a
    server error), and the error says so (`enrich::Sources`).
+   Then, for PlayStation and PlayStation 2, xlenore's
+   [psx-covers](https://github.com/xlenore/psx-covers) and
+   [ps2-covers](https://github.com/xlenore/ps2-covers): the cover and a 3D
+   box by the game's serial (its DAT's or its disc's; four letters and
+   five digits, nothing else), no key needed. They have no licence, so
+   they are fetched per game and never shipped, and only fill what every
+   source above left empty (`artsources/pscovers.rs`).
 4. The databases you downloaded: OpenVGDB, then LaunchBox, then
    DuckStation's (PlayStation, by serial).
 

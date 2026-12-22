@@ -208,6 +208,7 @@ mod tests {
             language: "fr",
             year: None,
             serial: None,
+            serials: Vec::new(),
             video: false,
         };
         let found = read(&game, &job);

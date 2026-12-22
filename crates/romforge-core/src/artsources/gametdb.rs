@@ -143,6 +143,7 @@ mod tests {
             language: "en",
             year: None,
             serial: Some(serial),
+            serials: Vec::new(),
             video: false,
         };
         let f = lookup(&Bases::default(), &job).unwrap();
@@ -178,6 +179,7 @@ mod tests {
                 serial: Some(serial.into()),
                 ..Default::default()
             }),
+            serials: Vec::new(),
             video: false,
         };
         let f = lookup(&Bases::default(), &wiiu("ARPE01")).unwrap();

@@ -51,6 +51,7 @@ export const mediaKinds = ["box3d", "boxback", "spine", "boxfull", "media", "mar
 export const sourceLabel = {
   libretro: "libretro", screenscraper: "ScreenScraper", steamgriddb: "SteamGridDB", igdb: "IGDB", launchbox: "LaunchBox",
   adb: "Arcade Database", gametdb: "GameTDB", titledb: "titledb (eShop)",
+  gamefile: "the game's own file", pscovers: "xlenore's PlayStation covers",
 };
 // Where a field's value came from, as Details names it.
 export const extdbLabel = {

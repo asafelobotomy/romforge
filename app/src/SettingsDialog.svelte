@@ -376,8 +376,8 @@
         </p>
         <p class="hint">
           Arcade games' pictures, videos, facts and manuals: scraping using {@render link("https://adb.arcadeitalia.net", "Arcade Database")}
-          by motoschifo; their history text © arcade-history.com. GameCube, Wii and DS covers, full covers and disc and cartridge
-          labels from {@render link("https://www.gametdb.com", "GameTDB")}, where anyone can add missing ones.
+          by motoschifo; history text © arcade-history.com. GameCube, Wii and DS pictures from {@render link("https://www.gametdb.com", "GameTDB")}, where
+          anyone can add missing ones. PlayStation covers from xlenore's {@render link("https://github.com/xlenore/psx-covers", "psx-covers")} and {@render link("https://github.com/xlenore/ps2-covers", "ps2-covers")}.
         </p>
       </section>
       {/if}

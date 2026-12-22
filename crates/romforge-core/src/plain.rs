@@ -14,8 +14,10 @@ mod ecm;
 mod gcz;
 
 use std::fs::File;
-use std::io::{self, BufReader, Read};
+use std::io::{self, BufReader, Read, Seek};
 use std::path::Path;
+
+use crate::gamefile::Forward;
 
 /// The largest image read (a dual-layer DVD is 8.5 GB).
 const MAX_IMAGE: u64 = 16 << 30;
@@ -56,6 +58,24 @@ pub fn open(path: &Path) -> io::Result<Option<(u64, Box<dyn Read + Send>)>> {
         }
         _ if u32::from_le_bytes(magic) == gcz::MAGIC => {
             gcz::open(file)?.map(|(size, r)| (size, Box::new(r) as Box<dyn Read + Send>))
+        }
+        _ => None,
+    })
+}
+
+/// [`open`]'s image (a CSO, ZSO or GCZ), passing over blocks without
+/// decoding them.
+pub(crate) fn forward(path: &Path) -> io::Result<Option<Box<dyn Forward>>> {
+    let mut file = BufReader::new(File::open(path)?);
+    let mut magic = [0u8; 4];
+    if crate::chunks::read_full(&mut file, &mut magic)? < magic.len() {
+        return Ok(None);
+    }
+    file.rewind()?;
+    Ok(match &magic {
+        b"CISO" | b"ZISO" => cso::open(file)?.map(|(_, r)| Box::new(r) as Box<dyn Forward>),
+        _ if u32::from_le_bytes(magic) == gcz::MAGIC => {
+            gcz::open(file)?.map(|(_, r)| Box::new(r) as Box<dyn Forward>)
         }
         _ => None,
     })
