@@ -3,11 +3,15 @@ use super::*;
 const MAIN: &str = r#"<html><head><script>{"wgPageName":"A_Game","x":1}</script></head><body><div class="mw-parser-output">icon</div><div id="mw-content-text"><div class="mw-content-ltr mw-parser-output" lang="en"><style data-x="1">.a>b{}</style>
 <table class="wikitable navbox"><tr><td><table><tr><td><a href="/wiki/A_Game/Menu">menu</a></td></tr></table></td></tr></table>
 <div class="mw-heading mw-heading2"><h2 id="Parts">Parts</h2><span class="mw-editsection"><span>[</span><a href="/w/index.php?title=A_Game&amp;action=edit">edit</a><span>]</span></span></div>
+<p>See the <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>.</p>
 <ul><li><a href="/wiki/A_Game/The_Caf%C3%A9" title="x">Café</a></li><li><a href="/w/index.php?title=A_Game/New&amp;action=edit&amp;redlink=1" class="new">New</a></li>
 <li><a href="/wiki/A_Game/End#Boss">End</a></li><li><a href="/wiki/A_Game/Printable_version">Print</a></li><li><a href="/wiki/A_Game_2/Start">Another</a></li></ul>
 <a href="/wiki/File:Map.png" class="mw-file-description"><img alt="Map" src="//upload.wikimedia.org/wikipedia/commons/a/a1/Map.png?utm_source=x&amp;y=z" srcset="x 2x"></a>
-<figure typeof="mw:Error mw:File"><a href="//x" class="new"><span class="mw-broken-media">File:Lost.png</span></a><figcaption></figcaption></figure>
-<table class="messagebox metadata"><tr><td>First written on StrategyWiki.</td></tr></table>
+<figure typeof="mw:Error mw:File"><a href="//x" class="new"><span class="mw-broken-media">File:Lost.png</span></a><figcaption>Push the pot left.</figcaption></figure>
+<table class="messagebox metadata"><tr><td>First written on <a href="https://strategywiki.org/wiki/X">StrategyWiki</a>.</td></tr></table>
+<table class="toccolours"><tr><td><a class="mw-selflink selflink">A Game</a> <a href="/wiki/A_Game/The_Caf%C3%A9">Next one</a></td></tr></table>
+<div class="ambox"><div>This page or section is an undeveloped draft or outline.</div></div>
+<figure><a href="/wiki/File:S.png"><img alt="Sahwit" src="//upload.wikimedia.org/wikibooks/en/s.png"></a><figcaption>Sahwit</figcaption></figure>
 <img alt="Cover" src="//upload.wikimedia.org/wikibooks/en/b/b2/Cover.png">
 <!-- 
 NewPP limit report
@@ -25,7 +29,7 @@ fn a_book_becomes_one_file() {
         Ok(match p {
             "A Game" => Some(MAIN.to_owned()),
             "A Game/The Café" => Some(page(
-                r##"<p id="top">Go <a href="#top">up</a>, <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>, <a href="/wiki/A_Game/Attic">attic</a>, <a href="/wiki/A_Game">start</a></p>"##,
+                r##"<p id="top">Go <a href="#top">up</a>, <a href="#Lost">lost</a>, <a href="/wiki/A_Game/The_Caf%C3%A9/Roof">roof</a>, <a href="/wiki/A_Game/Attic">attic</a>, <a href="/wiki/A_Game">start</a></p>"##,
             )),
             "A Game/The Café/Roof" => Some(page("<p>Jump.</p>")),
             // A redirect to the roof.
@@ -53,11 +57,13 @@ fn a_book_becomes_one_file() {
         "title=A_Game&amp;action=history",
         r##"<a href="#c1" title="x">Café</a>"##,
         r#"<h1 id="c1">The Café</h1>"#,
-        r##"<p id="c1-top">Go <a href="#c1-top">up</a>, <a href="#c2">roof</a>, <a href="#c2">attic</a>, <a href="#">start</a></p>"##,
+        r##"<p id="c1-top">Go <a href="#c1-top">up</a>, <a href="#c1">lost</a>, <a href="#c2">roof</a>, <a href="#c2">attic</a>, <a href="#">start</a></p>"##,
         r#"<a href="https://en.wikibooks.org/wiki/A_Game/End#Boss">"#,
         r#"<a href="https://en.wikibooks.org/wiki/File:Map.png" class="mw-file-description"><img src="data:image/png;base64,AA" alt="Map"></a>"#,
         "[Cover]",
-        "First written on StrategyWiki.",
+        ">StrategyWiki</a>.</td>",
+        "Push the pot left.",
+        ">Sahwit</figcaption>",
         "<h2 id=\"c0-Parts\">Parts</h2></div>",
     ] {
         assert!(html.contains(has), "{has}\n{html}");
@@ -71,6 +77,9 @@ fn a_book_becomes_one_file() {
         "printfooter",
         "Lost.png",
         ">icon<",
+        "Next one",
+        "undeveloped",
+        "[Sahwit]",
     ] {
         assert!(!html.contains(gone), "{gone}\n{html}");
     }

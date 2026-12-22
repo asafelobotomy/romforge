@@ -27,6 +27,7 @@ use crate::job::{Cancel, Step};
 use crate::{Error, wikidata};
 
 mod page;
+mod trim;
 
 /// The notice on a page that may not be Wikibooks' to share.
 const COPIED: &str = "might have been copied from outside Wikibooks";
@@ -147,7 +148,7 @@ fn chapters(
         let n = out.list.len();
         out.names.insert(name, n);
         out.names.insert(real.clone(), n);
-        out.list.push((real, text.to_owned()));
+        out.list.push((real, trim::trim(text)));
     }
     Ok(out)
 }
@@ -175,7 +176,7 @@ fn bind(book: &str, pages: &Pages, pictures: &BTreeMap<String, String>) -> Strin
         out += &page::clean(text, i, &pages.names, pictures);
         out.push('\n');
     }
-    out + "</body></html>\n"
+    page::settle(&(out + "</body></html>\n"))
 }
 
 /// Where a downloaded book goes, and whether the antivirus looks at it
