@@ -74,9 +74,7 @@ pub(super) fn release_years(conn: &Connection, rows: &mut [GameRow]) -> Result<(
         ))
     })?;
     for (key, field, value) in found.filter_map(|r| r.ok()) {
-        let at = ["releaseyear", "genre", "users"]
-            .iter()
-            .position(|f| *f == field);
+        let at = ["releaseyear", "genre", "users"].iter().position(|f| *f == field);
         let value = value.trim();
         if let Some(at) = at.filter(|_| !value.is_empty()) {
             facts.entry(key).or_default()[at] = Some(value.to_owned());
