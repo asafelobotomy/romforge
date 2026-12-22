@@ -27,6 +27,7 @@ pub use remove::remove;
 use remove::remove_unless;
 use remove::{remove_art, shortcuts_of};
 
+pub(crate) use find::roots_in;
 pub use find::{User, roots, running, users};
 pub use start::{Start, this_start};
 use vdf::{Map, Value};

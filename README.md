@@ -35,7 +35,7 @@
 | 🗂️ **Tidies your collection** | Renames and repacks games into one clean folder (zip for cartridges, CHD for discs), with every step previewed first and one-click undo. |
 | 🖼️ **Fills in the details** | Box art, screenshots, fanart, logos, descriptions, developers, series and release dates from free open sources. Optional keys add more. |
 | 🕹️ **Plays them** | Starts each game in RetroArch or the right standalone emulator (DuckStation, PCSX2, Dolphin, PPSSPP, ScummVM, MAME and more), with its saves and BIOS kept in one place. |
-| 📺 **Feels like a console** | A fullscreen mode for the TV, driven by a game pad, with themes and hotkeys that work the same in every emulator. |
+| 📺 **Feels like a console** | A fullscreen mode for the TV, driven by a game pad, with themes and hotkeys that work the same in every emulator. Optional frame generation with [lsfg-vk](https://lsfg-vk.dev). |
 | 🌐 **Translations and hacks** | Patches a game you own into a translated or hacked copy, never touching the original. |
 
 **Your files are safe.** Scanning only reads. The first time a scan or BIOS import sees a file, [oysterAV](https://github.com/asafelobotomy/oysterAV) looks at it (ClamAV when oysterAV isn't installed); a flagged file is held out of the library and shown to you at once, to quarantine or allow (Settings; `romforge-cli threats`). Downloaded emulators and cores can be checked too (off by default). Nothing is moved, renamed

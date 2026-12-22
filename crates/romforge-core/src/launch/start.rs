@@ -71,6 +71,7 @@ pub(super) fn start(
             env,
             prepare,
             skipped: Vec::new(),
+            framegen: Default::default(),
         }
     };
     // romforge's own config for a known emulator, when there is a RomForge

@@ -100,6 +100,17 @@ pub(super) fn apply(f: &Fill) -> Result<(), Error> {
     Ok(())
 }
 
+/// Write romforge's own files whole, their folders made first.
+pub(super) fn write_whole(files: &[(std::path::PathBuf, String)]) -> Result<(), Error> {
+    for (path, text) in files {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        crate::atomic::write(path, text.as_bytes())?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

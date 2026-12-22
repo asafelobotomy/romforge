@@ -63,6 +63,8 @@ pub struct Prepare {
     pub folder_links: Vec<(PathBuf, PathBuf)>,
     /// How romforge reaches it while it runs, for the hotkeys.
     pub control: Option<super::controls::Channel>,
+    /// Files of romforge's own, written whole (lsfg-vk's config).
+    pub whole: Vec<(PathBuf, String)>,
     /// (theirs, ours): the user's own settings file, copied to start
     /// romforge's from when it has none yet ([`existing::seed`]).
     pub seeds: Vec<(PathBuf, PathBuf)>,
@@ -292,6 +294,7 @@ pub fn prepare(p: &Prepare) -> Result<(), Error> {
             crate::atomic::write(&w.path, new.as_bytes())?;
         }
     }
+    fill::write_whole(&p.whole)?;
     for f in &p.fill {
         fill::apply(f)?;
     }

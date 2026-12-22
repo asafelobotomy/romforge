@@ -11,6 +11,7 @@
   import RawSettings from "./RawSettings.svelte";
   import CustomEmulators from "./CustomEmulators.svelte";
   import EmulatorCatalog from "./EmulatorCatalog.svelte";
+  import FramegenStatus from "./FramegenStatus.svelte";
   import PlatformEmulators from "./PlatformEmulators.svelte";
 
   // Emulator Settings: a Global tab for every emulator at once, then one
@@ -146,6 +147,7 @@
               </select>
             {/if}
             <p class="hint">{s.hint} {users.length ? `Used by ${users.join(", ")}.` : "No installed emulator uses it yet."}</p>
+            {#if s.key === "framegen"}<FramegenStatus />{/if}
           </section>
         {/each}
         {#if view.installed.length === 0}

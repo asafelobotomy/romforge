@@ -1453,6 +1453,17 @@ every folder ever scanned, which the app has as Advanced → "Every folder
 ever scanned". Patches found beside a game were already in both (`patch GAME`
 lists them).
 
+Files deleted, moved or renamed outside romforge are forgotten
+(`Library::forget_gone`) when the app opens, after every scan and Refresh
+(in every folder ever scanned, not only the ones rescanned), and when
+Details finds one missing; Details never lists them meanwhile. So are
+their patches, missing pictures (Enrich fetches those again) and a scanned
+folder that was deleted. A missing file counts as gone only when its drive
+is there: under `/run/media`, `/media` or `/mnt` with nothing mounted, on
+an `/etc/fstab` drive that isn't mounted, or (in the Flatpak) in a folder
+the sandbox can't see, it is kept, and Details says it can't be reached. A
+game's metadata and the title you gave it stay for when it is found again.
+
 ## Desktop app
 
 Needs Rust 1.93 or newer (as for the CLI), Node 22 and the
@@ -1679,7 +1690,7 @@ many are selected.
 translations and hacks, and the like); **Unidentified** collects
 everything not matched yet, whatever its platform: unknown files, CRC32-only
 candidates, files matched on another platform, and patches paired with no
-game. Search works through them.
+game. **Search them one by one…** at its foot works through them.
 
 The sidebar shows each platform's icon (its name under it, wrapped, in
 bold), fetched once into the cache; Settings → Display picks **Platform
@@ -1704,10 +1715,18 @@ DATs, BIOS and Organize are at the foot of the platform list.
 goes through what needs you, one game at a time: files no hash identified
 (pick a DAT title it resembles, or give your own title and platform, e.g.
 for a translation) and games Wikidata couldn't match on its own. Like
-tinyMediaManager's search window: pick a scraper (DAT titles offline, or
-Wikidata), search, compare results by year, platform and fit with box art
+tinyMediaManager's search window: the title box starts with the file's own
+name, cleaned; pick where to search (DAT titles offline, or Wikidata) and on
+which platform, compare results by year, platform and fit with box art
 and the DAT's ROMs against your file, and choose what to fetch for the game
-once you take one. Titles you
+once you take one. Part of a title is enough when you type it ("zelda",
+"super mario wor"; `titles/typed.rs`), and what you typed comes before what
+the file itself points at. **Any that fits the file** looks on the
+platforms its header or extension points to, **Every platform**
+(`--system '*'`) on all of them; Wikidata gives video games only. A game
+matched by hash can't be renamed, so for it only Wikidata is offered. In
+the title box Down goes to the results; there the arrows pick one and
+Enter takes it. Skipped games come round again after the last. Titles you
 pick show as "identified by you" and are never counted as verified.
 
 **Search ▾ Name as suggested…** takes the selected files' suggestions at
@@ -2125,8 +2144,10 @@ or 8 MB in all, variables not named `--fs-…`.
   the on-screen keys, A types, Y a space, B deletes (and leaves when the
   line is empty), Start (or down off the last row) goes to the results.
   Every word must be in a title; titles starting with what you typed come
-  first. On a keyboard the letters type, Backspace deletes, Enter or Tab
-  goes to the results, and Escape goes from the results back to typing,
+  first, and it says so when no title has them. On a keyboard the letters
+  type, Backspace deletes, Enter, Tab or down goes to the results
+  (before anything is typed the arrows move over the on-screen keys and
+  Enter types the one lit, for a remote), and Escape goes from the results back to typing,
   else out of the search. The results are two columns: left and right
   along them, up and down a row (up off the first row back to the keys).
   B on a result's page goes back to the search, as it was.
@@ -2376,6 +2397,51 @@ writable: the .deb, .rpm and AUR packages install romforge's own udev
 rule for it, Steam's rules give it too (`steam-devices`), and handheld
 distributions have them already; for the Flatpak and the AppImage without
 Steam, see [Desktop app](#desktop-app).
+
+### Frame generation (lsfg-vk)
+
+romforge can turn on [lsfg-vk](https://lsfg-vk.dev) 2 for the games it
+starts: Lossless Scaling's frame generation as a Vulkan layer, the one the
+**Decky LSFG-VK** plugin installs on a Steam Deck. romforge ships neither;
+it needs, and says when it's missing:
+
+- lsfg-vk 2's layer (`VkLayer_LSFGVK_frame_generation.json`), from the
+  plugin or lsfg-vk.dev; version 1 isn't used;
+- Lossless Scaling from Steam with its `lsfg-vk` branch picked (Properties
+  → Game Versions & Betas), for `lsfg-vk.dll`;
+- for Flatpak emulators, Flathub's
+  `org.freedesktop.Platform.VulkanLayer.lsfgvk` for their runtime, which
+  romforge installs when you press the button.
+
+The settings are **Frame generation** (off, 2×, 3×, 4×), **motion detail**
+(lsfg-vk's flow scale) and **performance mode**, for every emulator, one
+emulator or one game: in Emulator Settings and a game's Settings tab, in
+the fullscreen mode under **Start → Frame generation…**, a game's options,
+and **Y** while a game plays, where a change applies at once. Unset, lsfg-vk decides itself, as the plugin has it.
+From the command line:
+
+```bash
+romforge-cli emulator framegen [--install]     # what is there, what is missing
+romforge-cli emulator set global framegen 2    # off, 2, 3, 4
+romforge-cli emulator set global framegen_flow 0.8
+romforge-cli emulator set global framegen_fast true
+```
+
+When it's on, the emulator starts with `LSFGVK_CONFIG` naming romforge's
+own `$XDG_CONFIG_HOME/romforge/lsfg-vk/<emulator>.toml` (your `conf.toml`
+is only read, for its `dll` and `allow_fp16`), and `ENABLE_GAMESCOPE_WSI=0`
+in Game Mode. A renderer left unset becomes Vulkan; one set to something
+else, an emulator without Vulkan (melonDS, mGBA, Mednafen, DOSBox,
+ScummVM) or a missing piece starts the game without frame generation and
+says why. A change reaches a running game only when it started with frame
+generation on.
+
+lsfg-vk's layer loads into every Vulkan program, and the plugin picks by
+Steam app id, which romforge's own window shares with its games. romforge
+therefore sets `DISABLE_LSFGVK=1` (and version 1's `DISABLE_LSFG`) for
+itself at start-up and drops the plugin's Zink variables, which would draw
+its window through Vulkan (`framegen/own.rs`). Emulators get all of them
+back as they were.
 
 ## On the uQ desktop
 
@@ -2648,7 +2714,7 @@ checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
   Flathub installs), `oysterav` and `av` (looking for malware in downloads and
   imports with oysterAV or ClamAV, and flagged files), `controller` and `hotkeys` (game pads and the hotkey
   chords), `music`, `themes`, `user_games` (favourites, the emulator
-  picked per game), `steam`, `uq` (uQ's launcher search and theme
+  picked per game), `framegen` (lsfg-vk), `steam`, `uq` (uQ's launcher search and theme
   tokens); one table of systems (`systems/table.rs`),
   one of copier headers and byte orders (`headers.rs`), one of game ID
   readers (`ident.rs`), and the one place a file's system is told from

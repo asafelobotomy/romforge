@@ -215,7 +215,17 @@ fn installed_emulators_get_tabs() {
     );
     assert_eq!(
         mame.settings,
-        ["fullscreen", "program", "args", "renderer", "vsync", "aspect"]
+        [
+            "fullscreen",
+            "program",
+            "args",
+            "renderer",
+            "vsync",
+            "aspect",
+            "framegen",
+            "framegen_flow",
+            "framegen_fast"
+        ]
     );
     assert_eq!(
         mame.choices["aspect"],

@@ -30,6 +30,7 @@
     iconStyle = "",
     autoIdentify = null,
     padRow = null,
+    searchAll = null,
   } = $props();
 
   // What is typed reaches the list a moment after the last letter (each
@@ -82,7 +83,10 @@
   {/if}
   {#if lib.rows.length}
     <p class="foot">
-      {platform === "" ? `${rows.filter((r) => r.main).length} not matched yet: Search can identify them` : `${rows.filter((r) => r.main).length} of ${games} games`}
+      {platform === "" ? `${rows.filter((r) => r.main).length} not matched yet` : `${rows.filter((r) => r.main).length} of ${games} games`}
+      {#if platform === "" && searchAll}
+        · <button class="link" onclick={searchAll} title="Identify the unidentified files one by one, with suggestions">Search them one by one…</button>
+      {/if}
       {#if platform === "" && autoIdentify}
         · <button class="link" onclick={autoIdentify} title="Name the unidentified files where several facts agree and nothing contradicts (never verified); you see the list first">Auto-identify…</button>
       {/if}

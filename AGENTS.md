@@ -38,7 +38,8 @@
    `-createconfig`, RPCS3's `--installfw`, Azahar's `-i`), the programs romforge runs are
    `flatpak`, to start Flatpak emulators, Steam Linux Runtime's `run`
    script, to start Steam's RetroArch in its container (`launch/steam_ra.rs`), and to install emulators from
-   Flathub when the user asks (`obtain/flathub.rs`), uQ's `uqctl osk
+   Flathub, and lsfg-vk's layer for them, when the user asks
+   (`obtain/flathub.rs`, `framegen/find.rs`), uQ's `uqctl osk
    show|hide`, to bring up uQ's on-screen keyboard for the fullscreen
    search (`uq/osk.rs`), and the antivirus
    (`av.rs`): oysterAV's `oyst-cli`, else ClamAV's `clamdscan`/`clamscan`,
