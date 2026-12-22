@@ -176,10 +176,13 @@ impl Env {
         if let Some(h) = &home {
             core_dirs.push(h.join(format!(".var/app/{RETROARCH_FLATPAK}/config/retroarch/cores")));
         }
+        // Arch and Fedora; Debian and Ubuntu by multiarch triplet (an ARM
+        // handheld's `aarch64-linux-gnu` too); a local build.
+        let triplet = format!("/usr/lib/{}-linux-gnu/libretro", std::env::consts::ARCH);
         for d in [
             "/usr/lib/libretro",
             "/usr/lib64/libretro",
-            "/usr/lib/x86_64-linux-gnu/libretro",
+            triplet.as_str(),
             "/usr/local/lib/libretro",
         ] {
             core_dirs.push(crate::host::seen(std::path::Path::new(d)));
