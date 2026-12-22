@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.32.1" date="2026-12-22">
+      <description><p>Settings can be saved while a Source or Library drive is unplugged, and ask before closing with unsaved edits; Enter and a double click play the selected game; quitting a game with Select and Start needs a short hold; pressing Play twice starts one game; closing romforge asks first while a job runs; and clearer notes on what RetroAchievements' hardcore mode turns off.</p></description>
+    </release>
     <release version="0.32.0" date="2026-12-22">
       <description><p>Guides for your games and an Achievements tab for each one, a recommended emulator for every platform, disc files kept together as one game, frame generation, search by part of a title, window mode with a game pad, changed settings marked, a fix for every problem reported in uQ, and thin scroll bars that stay in sight.</p></description>
     </release>

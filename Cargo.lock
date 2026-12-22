@@ -3611,7 +3611,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-app"
-version = "0.32.0"
+version = "0.32.1"
 dependencies = [
  "gtk",
  "libloading",
@@ -3630,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-cli"
-version = "0.32.0"
+version = "0.32.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -3643,7 +3643,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-core"
-version = "0.32.0"
+version = "0.32.1"
 dependencies = [
  "aes 0.9.4",
  "base64 0.23.1",
@@ -3681,7 +3681,7 @@ dependencies = [
 
 [[package]]
 name = "romforge-provider"
-version = "0.32.0"
+version = "0.32.1"
 dependencies = [
  "romforge-core",
  "serde_json",
