@@ -23,6 +23,26 @@ pub fn set_on(app: &AppHandle, on: bool) {
     app.state::<Watcher>().1.store(on, Ordering::Relaxed);
 }
 
+/// Listens to the game pads for as long as romforge runs: raw buttons, the
+/// stick and time are for the hotkeys, the page gets the actions and pads
+/// coming and going.
+pub fn listen_to_pads(app: AppHandle) {
+    let listening = romforge_core::controller::listen(move |e| match e {
+        PadEvent::Button { .. } | PadEvent::Stick { .. } | PadEvent::Tick => pad(&app, &e),
+        // A pad going lets go of what it held, then the page hears.
+        PadEvent::Disconnected { .. } => {
+            pad(&app, &e);
+            let _ = app.emit("pad", &e);
+        }
+        _ => {
+            let _ = app.emit("pad", &e);
+        }
+    });
+    if let Err(e) = listening {
+        eprintln!("romforge: [ROMFORGE-003] {e}");
+    }
+}
+
 /// What the pad did, for the hotkeys. Only while a game runs; otherwise
 /// the chords start again from nothing.
 pub fn pad(app: &AppHandle, e: &PadEvent) {

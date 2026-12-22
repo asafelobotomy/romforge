@@ -17,6 +17,7 @@ mod db;
 mod emulators;
 mod enrich;
 mod firmware;
+mod first_paint;
 mod framegen;
 mod home;
 mod hotkeys;
@@ -148,6 +149,7 @@ fn main() {
                     .show(move |_| handle.exit(1));
                 return Ok(());
             }
+            first_paint::create_window(app)?;
             // uQ's theme, when romforge runs on uQ.
             uq_tokens::watch(app.handle());
             // An added uQ search follows a new romforge (a new AppImage
@@ -157,28 +159,7 @@ fn main() {
                     eprintln!("romforge: [ROMFORGE-007] uQ search: {e}");
                 }
             });
-            let handle = app.handle().clone();
-            let listening = romforge_core::controller::listen(move |e| {
-                // Raw buttons, the stick and time are for the hotkeys; the
-                // page gets the actions and pads coming and going.
-                use romforge_core::controller::PadEvent;
-                match e {
-                    PadEvent::Button { .. } | PadEvent::Stick { .. } | PadEvent::Tick => {
-                        hotkeys::pad(&handle, &e)
-                    }
-                    // A pad going lets go of what it held, then the page hears.
-                    PadEvent::Disconnected { .. } => {
-                        hotkeys::pad(&handle, &e);
-                        let _ = tauri::Emitter::emit(&handle, "pad", &e);
-                    }
-                    _ => {
-                        let _ = tauri::Emitter::emit(&handle, "pad", &e);
-                    }
-                }
-            });
-            if let Err(e) = listening {
-                eprintln!("romforge: [ROMFORGE-003] {e}");
-            }
+            hotkeys::listen_to_pads(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

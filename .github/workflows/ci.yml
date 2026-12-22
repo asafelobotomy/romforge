@@ -116,6 +116,11 @@ jobs:
       - run: cargo test --locked -p romforge-app
       - run: npx tauri build --no-bundle
         working-directory: app
+      # uQ's uq-speed kit: the real window opens fast, rests while idle, and quits.
+      # WebKit goes on compiling the page's scripts for a while after it shows.
+      - run: sudo apt-get install -y xvfb dbus
+      - name: Opens fast, rests, quits
+        run: python3 scripts/check-uq-speed.py --settle 20 -- target/release/romforge-app
 
   # The Game library page of uQ Settings (uq/pages/romforge/): its Node and QML tests, and uqctl's
   # own check of the uq/ folder.
