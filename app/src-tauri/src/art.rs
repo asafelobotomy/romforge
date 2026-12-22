@@ -20,6 +20,8 @@ impl ArtRoots {
         // Save states' screenshots, on the Saves page.
         roots.extend(lib.home().map(Home::saves));
         roots.extend(lib.home().map(Home::states));
+        // Your own screenshots, on a game's Details.
+        roots.extend(lib.home().map(Home::screenshots));
         // Made first, so each is canonical (`/home` may be a link to
         // `/var/home`, and served paths are compared canonical).
         roots

@@ -354,6 +354,8 @@ fn main() {
             marks::set_favourite,
             marks::set_hidden,
             marks::set_status,
+            marks::set_fact,
+            marks::game_screenshots,
             marks::set_collection,
             marks::set_in_collection,
             marks::set_platform_hidden,

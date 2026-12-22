@@ -4213,13 +4213,19 @@ one; filters in the fullscreen mode (genre, players, region; a game's
 genre and players now ride on its row); Find a setting in Settings (it
 reads the tabs themselves, so nothing lists the settings twice).
 
-Still to build: a game's
-facts edited by hand, and choosing which ones Enrich replaces; shaders and bezels per platform; a copy of the saves in a
-second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);
-chosen games as their own Steam entries; saving on quit and loading on
-start, per game; the console's language set once for every emulator; the
-screenshots you took on the game's page; choosing which controller is
-player 1.
+*(Built 2026-12-22.)* A game's facts edited by hand: one set by hand is
+the user's, and Enrich never replaces it (that is the choice of what
+Enrich replaces: per fact, by setting it; no separate list of locked
+fields). The screenshots you took, on the game's Details (RetroArch's
+only: no other emulator is pointed at `Screenshots/` yet; not on the
+fullscreen mode's game page).
+
+Still to build: a copy of the saves in a second folder (for Syncthing or
+a cloud drive; rule 7 rules out rclone); chosen games as their own Steam
+entries; saving on quit and loading on start, per game; the console's
+language set once for every emulator; choosing which controller is
+player 1; shaders and bezels per platform (waiting on the owner's answer
+to the shader research, and on where bezels come from).
 
 ## Later ideas (parked, do not build yet)
 

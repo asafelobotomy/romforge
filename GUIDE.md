@@ -1509,6 +1509,8 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Undo any earlier batch | `organize undo --batch N`, `cleanup undo --batch N` | Advanced: earlier batches, on Organize and in the Rename & Cleanup dialog |
 | Favourites and play time | `favourite add/remove/list` | a game's menu and the lists beside the filter; the fullscreen mode |
 | Playing, finished, dropped | `status [GAME [STATUS]]` | a game's menu, the Playing, Finished and Dropped lists; fullscreen Select |
+| A game's facts by hand | `fact GAME [FIELD [VALUE \| --clear]]` | Details → Edit facts… |
+| Your screenshots of a game | `screenshots GAME` | Details → Your screenshots |
 | Collections and saved searches | `collection list/add/remove/search/delete` | the lists' drop-down, a game's menu; fullscreen platforms and Select → Collections |
 | Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
@@ -1799,6 +1801,17 @@ The filter takes words to leave out: `soccer -fifa` lists the titles
 with "soccer" and without "fifa" (a hyphen inside a word is plain text).
 Titles are sorted, and jumped to by letter, without a leading "The", "A"
 or "An", in both modes.
+
+**Edit facts…** under a game's facts (Details) sets its year, genre,
+players, developer, publisher, series or overview by hand. What you set
+is marked "yours" and kept in `game_meta` from the source `user`, which
+ranks before every other (`enrich/own.rs`): Enrich fills and refreshes
+the rest and never replaces it. Emptied, or with **Let Enrich fill it**,
+the fact is Enrich's again. `romforge-cli fact GAME [FIELD [VALUE |
+--clear]]`. Details also shows **Your screenshots**: the pictures in
+`Screenshots/<System>/` named after the game's file, as RetroArch names
+them (`<file>-<date>-<time>.png`), newest first; `romforge-cli
+screenshots GAME` lists them.
 
 **Collections** are lists of your own, under the built-in ones in the
 same drop-down. **New collection…** asks for a name; a game's menu then

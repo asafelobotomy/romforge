@@ -88,7 +88,7 @@
     </div>
 
     {#if ui.tab === "details"}
-      <DetailsTab {row} {detail} {showEmpty} {artPicker} />
+      <DetailsTab {row} {detail} {showEmpty} {artPicker} reload={() => open(row.id)} />
     {:else if ui.tab === "manual"}
       {#if row.system && row.playable}<ManualTab {row} bind:note bind:error />{:else}<p class="hint">Manuals are for identified games.</p>{/if}
     {:else if ui.tab === "guide"}
