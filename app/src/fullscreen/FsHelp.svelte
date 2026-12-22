@@ -17,7 +17,7 @@
   let items = $derived(helpBar({ ...shown, quitChord }));
   const ONE = ["accept", "back", "north", "west", "menu", "context"];
 
-  const PAD = { accept: "Ⓐ", back: "Ⓑ", north: "Ⓨ", west: "Ⓧ", menu: "☰ Start", context: "⧉ Select", page: "LB / RB", move: "✛", side: "◀ ▶" };
+  const PAD = { accept: "Ⓐ", back: "Ⓑ", north: "Ⓨ", west: "Ⓧ", menu: "☰ Start", context: "⧉ Select", page: "LB / RB", jump: "LT / RT", move: "✛", side: "◀ ▶" };
 </script>
 
 <footer class="help" data-fs-help>

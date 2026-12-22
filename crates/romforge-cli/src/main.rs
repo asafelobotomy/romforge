@@ -13,6 +13,11 @@ use romforge_core::{Library, systems};
 use crate::args::{Cli, Command};
 use crate::subcommands::{DatCommand, EmulatorCommand, HomeCommand, ThemesCommand};
 
+/// The commands that sound alike, told apart.
+pub(crate) const WHICH: &str = "Which one?
+  Files: `import` brings a scanned folder's games into the RomForge folder; `cleanup` does the same from the Source in Settings; `organize` only renames and moves, without repacking; `convert` compresses disc images where they are.
+  Lists: `games` is the library as the app shows it (`browse` the same for a fixed command line, `info` one game's details); `overview` and `dashboard` are summaries; `report` is per file and per DAT.";
+
 fn main() -> Result<()> {
     // Like other command-line tools, end quietly when the reader of our
     // output goes away (`romforge-cli report | head`) instead of panicking.
@@ -134,6 +139,7 @@ fn main() -> Result<()> {
         c @ Command::Patch { .. } => cmd::patch::run(&mut lib, c)?,
         c @ (Command::Enrich { .. } | Command::Info { .. }) => cmd::enrich::run(&mut lib, c)?,
         c @ (Command::Favourite(_)
+        | Command::Hide(_)
         | Command::Art { .. }
         | Command::Hotkeys { .. }
         | Command::Emulator(EmulatorCommand::Pick { .. })

@@ -47,3 +47,22 @@ fn favourites_and_play_time_are_kept_per_game() {
     );
     assert_eq!(emulator(conn, "SNES", "Mario").unwrap(), None);
 }
+
+#[test]
+fn hidden_games_and_platforms_are_kept_apart() {
+    let lib = crate::Library::open_in_memory().unwrap();
+    let conn = &lib.conn;
+    set_hidden(conn, "SNES", "Mario", true).unwrap();
+    set_hidden(conn, "SNES", "Zelda", true).unwrap();
+    set_hidden(conn, "SNES", "Zelda", false).unwrap();
+    set_platform_hidden(conn, "NES", true).unwrap();
+    set_favourite(conn, "SNES", "Mario", true).unwrap();
+    let m = marks(conn).unwrap();
+    assert_eq!(m.hidden, [("SNES".to_owned(), "Mario".to_owned())]);
+    assert_eq!(m.hidden_platforms, ["NES"]);
+    assert_eq!(m.favourites.len(), 1, "a hidden game keeps its other marks");
+    set_platform_hidden(conn, "NES", false).unwrap();
+    assert!(marks(conn).unwrap().hidden_platforms.is_empty());
+    assert!(set_platform_hidden(conn, "no such platform", true).is_err());
+    assert!(set_hidden(conn, "SNES", "", true).is_err());
+}

@@ -6,7 +6,7 @@ use romforge_core::user_games::Marks;
 
 use crate::db::{Db, Res, edit, read};
 
-/// Favourites and every game's play time.
+/// Favourites, every game's play time, and what is hidden.
 #[tauri::command]
 pub async fn marks(db: tauri::State<'_, Db>) -> Res<Marks> {
     read(&db, |lib| lib.marks()).await
@@ -15,6 +15,18 @@ pub async fn marks(db: tauri::State<'_, Db>) -> Res<Marks> {
 #[tauri::command]
 pub async fn set_favourite(db: tauri::State<'_, Db>, system: String, title: String, on: bool) -> Res<()> {
     edit(&db, move |lib| lib.set_favourite(&system, &title, on)).await
+}
+
+/// Hide a game from the lists, or show it again.
+#[tauri::command]
+pub async fn set_hidden(db: tauri::State<'_, Db>, system: String, title: String, on: bool) -> Res<()> {
+    edit(&db, move |lib| lib.set_hidden(&system, &title, on)).await
+}
+
+/// Hide a whole platform from the lists, or show it again.
+#[tauri::command]
+pub async fn set_platform_hidden(db: tauri::State<'_, Db>, system: String, on: bool) -> Res<()> {
+    edit(&db, move |lib| lib.set_platform_hidden(&system, on)).await
 }
 
 #[derive(serde::Serialize)]

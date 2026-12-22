@@ -74,6 +74,25 @@ fn scan_without_dats_says_how_to_get_them() {
 }
 
 #[test]
+fn games_and_platforms_are_hidden_and_shown_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("romforge.db");
+    library(&db);
+    assert!(run(&db, &["hide", "list"]).contains("nothing is hidden"));
+    run(&db, &["hide", "add", "Test GB"]);
+    run(&db, &["hide", "platform", "NES"]);
+    let list = run(&db, &["hide", "list"]);
+    assert!(
+        list.contains("Test GB") && list.contains("NES  (the whole platform)"),
+        "{list}"
+    );
+    run(&db, &["hide", "remove", "Test GB"]);
+    run(&db, &["hide", "platform", "NES", "--show"]);
+    assert!(run(&db, &["hide", "list"]).contains("nothing is hidden"));
+    assert!(fails(&db, &["hide", "platform", "nope"]).contains("unknown system"));
+}
+
+#[test]
 fn favourites_are_added_listed_and_removed() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("romforge.db");

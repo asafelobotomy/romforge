@@ -350,6 +350,8 @@ fn main() {
             themes::themes_available,
             marks::marks,
             marks::set_favourite,
+            marks::set_hidden,
+            marks::set_platform_hidden,
             marks::game_emulator,
             marks::set_game_emulator,
             marks::platform_emulators,

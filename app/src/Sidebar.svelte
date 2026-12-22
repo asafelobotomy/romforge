@@ -3,6 +3,8 @@
   import { iconSvg } from "./facts.js";
   import { accents, loadAccents } from "./accents.svelte.js";
   import UiIcon from "./UiIcon.svelte";
+  import ContextMenu from "./ContextMenu.svelte";
+  import { platformMenu } from "./gameMenu.js";
 
   // The Dashboard on top, the platforms down the left (all games, each
   // platform, the unidentified files), and the Saves, Achievements, DATs,
@@ -10,7 +12,16 @@
   // `icons`: system key -> file of its picture; one that fails to load
   // keeps its badge, also after the next load (no retry, no flicker).
   // `needs`: systems whose emulator lacks a required BIOS file.
-  let { lib, games, view, platform = $bindable(), icons, iconStyle, show, needs = [] } = $props();
+  // `platforms`: the ones shown (a hidden one comes back from the Hidden
+  // list); a right click, or a pad's Select, on one offers to hide it.
+  let { platforms, games, view, platform = $bindable(), icons, iconStyle, show, needs = [] } = $props();
+  let menu = $state(null);
+  function openMenu(e, p, x, y) {
+    if (!p.system) return;
+    e.preventDefault();
+    const box = e.currentTarget.getBoundingClientRect();
+    menu = { ...platformMenu(p, () => platform === p.system && (platform = "*")), x: x ?? box.right, y: y ?? box.top };
+  }
   loadAccents();
   let lacking = $derived(new Map(needs.map((n) => [n.system, n.emulator])));
   let failed = $state(new Set());
@@ -21,11 +32,13 @@
   <button class="plat" class:active={view === "library" && platform === "*"} onclick={() => { show("library"); platform = "*"; }}>
     <span class="icon all">{@html iconSvg("library")}</span><span class="pname">All games</span><span class="count">{games}</span>
   </button>
-  {#each lib.platforms as p}
+  {#each platforms as p}
     <button
       class="plat"
       class:active={view === "library" && platform === (p.system ?? "")}
       onclick={() => { show("library"); platform = p.system ?? ""; }}
+      oncontextmenu={(e) => openMenu(e, p, e.clientX, e.clientY)}
+      onpad={(e) => e.detail === "context" && openMenu(e, p)}
       title={p.name}
     >
       {#if !p.system}
@@ -54,6 +67,7 @@
     <button class="plat small" class:active={view === key} onclick={() => show(key)}><UiIcon name={key} size={22} /><span class="pname">{label}</span></button>
   {/each}
 </nav>
+<ContextMenu bind:menu />
 
 <style>
   .platforms { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.4rem; border-right: 1px solid var(--line); overflow-y: auto; }

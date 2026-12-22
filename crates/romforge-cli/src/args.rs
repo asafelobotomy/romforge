@@ -6,17 +6,12 @@ use clap::{Parser, Subcommand};
 
 use crate::subcommands::{
     AlwaysRunCommand, CleanupCommand, DatCommand, DatabasesCommand, EmulatorCommand, FavouriteCommand,
-    FirmwareCommand, GuideCommand, HomeCommand, ManualCommand, OrganizeCommand, SavesCommand, ScopeArgs,
-    ScummvmCommand, SearchCommand, SteamCommand, ThemesCommand, UqSearchCommand,
+    FirmwareCommand, GuideCommand, HideCommand, HomeCommand, ManualCommand, OrganizeCommand, SavesCommand,
+    ScopeArgs, ScummvmCommand, SearchCommand, SteamCommand, ThemesCommand, UqSearchCommand,
 };
 
-/// The commands that sound alike, told apart.
-const WHICH: &str = "Which one?
-  Files: `import` brings a scanned folder's games into the RomForge folder; `cleanup` does the same from the Source in Settings; `organize` only renames and moves, without repacking; `convert` compresses disc images where they are.
-  Lists: `games` is the library as the app shows it (`browse` the same for a fixed command line, `info` one game's details); `overview` and `dashboard` are summaries; `report` is per file and per DAT.";
-
 #[derive(Parser)]
-#[command(version, about = "Catalog, identify and organize retro ROM collections", after_help = WHICH)]
+#[command(version, about = "Catalog, identify and organize retro ROM collections", after_help = crate::WHICH)]
 pub struct Cli {
     /// SQLite database [default: the RomForge folder's (`home create`), else
     /// $XDG_DATA_HOME/romforge/romforge.db]
@@ -190,6 +185,9 @@ pub enum Command {
     /// Favourite games: the fullscreen mode's Favourites shelf
     #[command(subcommand)]
     Favourite(FavouriteCommand),
+    /// Hide games or whole platforms from the lists, and show them again
+    #[command(subcommand)]
+    Hide(HideCommand),
     /// The version Play starts for a game with several (Always run)
     #[command(subcommand)]
     AlwaysRun(AlwaysRunCommand),

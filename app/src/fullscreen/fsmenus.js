@@ -18,6 +18,7 @@ export function mainMenu(act, { sort, art }) {
     index: 0,
     items: [
       { label: "Search", run: () => act.search() },
+      { label: "Random game", run: () => act.random() },
       ...(act.music() ? [{ label: "Music…", run: () => musicMenu(act, act.music()) }] : []),
       { label: "Back to desktop", run: () => act.leave() },
       ...(act.themes() ? [{ label: "Theme…", run: () => themeMenu(act, act.themes()) }] : []),
@@ -26,6 +27,7 @@ export function mainMenu(act, { sort, art }) {
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
       { label: `Sort: ${sort === "title" ? "Title" : "Year"} (change)`, run: () => act.sort(sort === "title" ? "year" : "title") },
       { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => act.art(art === "box3d" ? "boxart" : "box3d") },
+      ...(act.hidden?.() ? [{ label: "Hidden games…", run: () => act.hidden() }] : []),
       // A job cut off by quitting is said so first (its label, without the "…").
       { label: "Quit romforge", run: () => ask(jobs.active ? `${jobs.active.label.replace(/…$/, "")} is still running. Quit romforge and stop it?` : "Quit romforge?", () => act.quit()) },
     ],
@@ -36,6 +38,7 @@ export function mainMenu(act, { sort, art }) {
 export function contextMenu(act, game, versions) {
   const items = [];
   if (game && versions.length) items.push({ label: `Versions (${versions.length})`, run: () => versionsMenu(act, game, versions) });
+  if (game) items.push({ label: "Hide this game", run: () => ask(`Hide ${displayTitle(game)}? Start → Hidden games shows it again.`, () => act.hide(game)) });
   if (game) items.push({ label: "Show in desktop", run: () => act.desktop(game) });
   items.push({ label: "Back to desktop", run: () => act.leave() });
   return { title: game ? displayTitle(game) : "Platform", index: 0, items };
@@ -194,6 +197,19 @@ export function musicMenu(act, m, index = 0) {
       { label: "Next track", run: () => again(act.nextTrack, 0) },
       { label: m.playing ? "Pause" : "Play", run: () => again(act.toggleMusic, 1) },
       { label: `Volume: ${m.volume}% (louder)`, run: () => again(() => act.volume(m.volume >= 100 ? 0 : m.volume + 10), 2) },
+    ],
+  };
+}
+
+// Start → Hidden games: each hidden platform and game, to show again.
+export function hiddenMenu(act, games, platforms, index = 0) {
+  const again = (run, i) => () => (run(), act.hidden() && { ...act.hidden(), index: i });
+  return {
+    title: "Hidden: choose one to show it again",
+    index,
+    items: [
+      ...platforms.map((p, i) => ({ label: `${p.name} (the whole platform)`, run: again(() => act.showPlatform(p), i) })),
+      ...games.map((g, i) => ({ label: `${displayTitle(g)} · ${g.system_name ?? g.system}`, run: again(() => act.unhide(g), platforms.length + i) })),
     ],
   };
 }

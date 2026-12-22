@@ -48,6 +48,8 @@
   import PadLayer from "./pad/PadLayer.svelte";
   import { click, key as selectKey, targets, enrichJob } from "./selection.js";
   import { started } from "./starting.js";
+  import { marks, loadMarks } from "./fullscreen/marks.svelte.js";
+  import { hiddenRow, shownPlatforms } from "./lists.js";
 
   // Which screen: the library (default), the Dashboard, Saves, Achievements, DATs, BIOS, or organize.
   let view = $state("library");
@@ -62,6 +64,7 @@
   let lib = $state.raw({ platforms: [], rows: [] }); // replaced whole, never changed: no proxy per row
   let platform = $state("*"); // "*" all, "" unidentified, else system key
   let filter = $state("");
+  let list = $state("all"); // which of lists.js': all, favourites, by play, hidden
   let selected = $state(null); // row id: the one Details shows
   // The rows picked for the toolbar's jobs, and where a Shift run starts.
   let picked = $state.raw(new Set());
@@ -155,7 +158,7 @@
       biosAsked = true;
       call("firmware_needs", undefined, true).then((n) => (biosNeeds = n ?? []));
     }
-    loadIcons();
+    loadIcons(), loadMarks();
     if (selected && !lib.rows.some((r) => r.id === selected)) selected = null;
     const ids = new Set(lib.rows.map((r) => r.id));
     if ([...picked].some((id) => !ids.has(id))) picked = new Set([...picked].filter((id) => ids.has(id)));
@@ -277,11 +280,12 @@
   // Headings start open; groups start closed.
   const isOpen = (key) => expanded[key] ?? key.includes("|");
   const toggle = (key) => (expanded[key] = !isOpen(key));
-  let games = $derived(lib.rows.filter(isGame).length);
+  let games = $derived(lib.rows.filter((r) => isGame(r) && !hiddenRow(r, marks)).length);
+  let platforms = $derived(shownPlatforms(lib.platforms, lib.rows, marks));
   // Sorted once per library or sort; the filter and the folds only cut
   // from it.
   let sortedLib = $derived(grouped(lib.rows, listSort));
-  let rows = $derived(libraryRows(sortedLib, platform, filter, isOpen));
+  let rows = $derived(libraryRows(sortedLib, platform, filter, isOpen, list, marks));
   let row = $derived(lib.rows.find((r) => r.id === selected) ?? null);
   // What the toolbar's jobs act on.
   let chosen = $derived(targets(picked, rows, sortedLib.members, isOpen));
@@ -301,7 +305,7 @@
     select(click({ picked, anchor, focus: selected }, rows, id, e));
   }
 
-  const showGame = (id) => ((view = "library"), (platform = "*"), (filter = ""), pick(id)); // from another page or the fullscreen mode: nothing left hiding it
+  const showGame = (id) => ((view = "library"), (platform = "*"), (filter = ""), (list = "all"), pick(id)); // from another page or the fullscreen mode: nothing left hiding it
   let table = $state(null);
 
   // The selection keys (selection.js), Enter and Ctrl+F: not a key something else took, nor one for a field, a page being read or a question.
@@ -312,7 +316,9 @@
     const free = !(e.defaultPrevented || ["INPUT", "TEXTAREA", "SELECT"].includes(at?.tagName) || at?.closest?.('[role="document"], [role="dialog"], .scrim'));
     const s = free && selectKey({ picked, anchor, focus: selected }, rows, e);
     if (s) return void (e.preventDefault(), select(s));
-    if (libraryKey(e, at, free) === "play" && canStart(row) && !playing) play();
+    const k = libraryKey(e, at, free, rows);
+    if (k === "play" && canStart(row) && !playing) play();
+    else if (k?.game) pick(k.game);
   }
 
   // The open dialog Escape closes first (the art picker not while busy).
@@ -320,7 +326,7 @@
 
   // Game pads: the fullscreen mode's when it is on, else the library's (not while `away`).
   const reveal = () => (rows.some((r) => r.id === selected) ? (select({ picked, anchor, focus: selected }), selected) : null);
-  const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms: lib.platforms, platform, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators, busy }) });
+  const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms, platform, focus: selected, sort: ["recent", "most"].includes(list) ? null : listSort.key, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators, busy }) });
   const padRow = (a, id) => rowPad(a, id, { rows, sel: { picked, anchor, focus: selected }, select, count: () => picked.size, isOpen, toggle, play, playing });
   const unPad = listen("pad", (e) => hearPad(e.payload, { playing, say: (n) => (note = n), app: padApp }));
   const unStart = listen("start-fullscreen", () => fs.on || enterFs()); // started again with --fullscreen (Steam's shortcut)
@@ -341,13 +347,7 @@
 </script>
 
 <svelte:window
-  onkeydown={(e) => {
-    if (e.key === "F11") (e.preventDefault(), toggleFs());
-    else if (fs.on) return;
-    else if (e.key === "Escape" && ui.viewer) ui.viewer = null;
-    else if (e.key === "Escape" && escapable()) escapable() === "settings" ? settings.close() : (shown[escapable()] = false);
-    else listKeys(e);
-  }}
+  onkeydown={(e) => (e.key === "F11" ? (e.preventDefault(), toggleFs()) : fs.on ? null : e.key !== "Escape" ? listKeys(e) : ui.viewer ? (ui.viewer = null) : escapable() === "settings" ? settings.close() : escapable() && (shown[escapable()] = false))}
 />
 
 <div class="app">
@@ -368,13 +368,13 @@
   <ImageViewer {detail} {row} />
   <PlayPicker bind:this={playPicker} bind:open={shown.play} {call} />
   <UnpackPicker bind:this={unpackPicker} />
-  <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => selected && open(selected, true)} />
+  <NowPlaying bind:this={nowPlaying} bind:playing bind:note bind:error stayFullscreen={fs.on} ended={() => (loadMarks(), selected && open(selected, true))} />
   <!-- Not drawn under the fullscreen mode, which covers it (no repaints behind it). -->
   <div class="body" style:visibility={fs.on ? "hidden" : null}>
-    <Sidebar {lib} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
+    <Sidebar {platforms} {games} {view} bind:platform {icons} {iconStyle} {show} needs={biosNeeds} />
 
     {#if view === "library"}
-      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {padRow} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} searchAll={() => search.openSearch(null, true)} bind:filter bind:listMode bind:listSort bind:table />
+      <LibraryPane {lib} {rows} {games} {platform} {selected} {picked} chosen={chosen.length} {isOpen} {toggle} open={pick} {padRow} {regionFlags} {icons} {iconStyle} autoIdentify={() => naming.openNaming(null, true)} searchAll={() => search.openSearch(null, true)} bind:filter bind:list bind:listMode bind:listSort bind:table menuFor={{ play: (id) => (pick(id), play()), playing, say: (n) => (note = n), fail: (x) => (error = x) }} />
 
       <DetailPane {row} {detail} {lib} {busy} {listSort} {showEmpty} {regionFlags} open={pick} {forget} {applyPatchRow} {patcher} {artPicker} bind:note bind:error />
     {/if}

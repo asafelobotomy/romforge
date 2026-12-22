@@ -1,6 +1,7 @@
 import { sorted } from "./sort.js";
 import { versionLines } from "./versions.js";
 import { displayTitle, statusRank } from "./labels.js";
+import { inList, inOrder } from "./lists.js";
 
 // How the library is shown: a list, or cards of box art, 3D boxes or
 // banners (kept for next time). Each one's icon is its key in uiicons.js.
@@ -59,21 +60,23 @@ export function grouped(libRows, listSort) {
   return { all, members };
 }
 
-export function libraryRows({ all, members }, platform, filter, isOpen) {
+// `list` cuts the games down to one of lists.js' (by `marks`; hidden
+// games show only in Hidden); the unidentified files have no lists.
+export function libraryRows({ all, members }, platform, filter, isOpen, list = "all", marks = null) {
   const f = filter.toLowerCase();
+  const groupOf = (r) => (r.group ? members.get(r.group) : [r]);
   const match = (r) =>
     // All games and each platform: games only; Unidentified: whatever
     // isn't matched yet (unknown files, CRC-only candidates, other
     // platforms' matches, patches for no game), whatever its platform.
     (platform === "*" ? !r.unmatched : platform === "" ? r.unmatched : r.system === platform && !r.unmatched) &&
     (!f || lowered(r).includes(f));
+  const listed = marks && platform !== "";
+  const games = all.filter((r) => r.main && groupOf(r).some(match) && (!listed || inList(list, r, groupOf(r), marks)));
   const out = [];
-  for (const r of all) {
-    if (!r.main) continue;
-    const group = r.group ? members.get(r.group) : [r];
-    if (!group.some(match)) continue;
+  for (const r of listed ? inOrder(list, games, groupOf, marks) : games) {
     out.push(r);
-    if (r.group && isOpen(r.group)) out.push(...versionLines(r.group, group.filter((m) => !m.main), isOpen));
+    if (r.group && isOpen(r.group)) out.push(...versionLines(r.group, groupOf(r).filter((m) => !m.main), isOpen));
   }
   return out;
 }

@@ -4168,6 +4168,41 @@ menu and eleven dialogs reached all their controls.
   (every drop has a button beside it).
 - The keyboard has no uQ hand-over, as the fullscreen search has.
 
+## Quality of life from other launchers' users (asked for 2026-12-22)
+
+The owner asked what LaunchBox, RetroDECK and EmuDeck users ask for that
+romforge lacks. Twenty ideas came out of their forums, feature boards and
+issue lists, each checked against the code; the owner picked six to build
+first.
+
+*(Built 2026-12-22.)* The window's lists (Favourites, Recently played,
+Most played, Never played, Hidden) beside the filter, favourites set from
+the window; a game's menu on a right click or a pad's Select (Play,
+favourite, hide, Show in folder, Copy its path); hiding a game or a whole
+platform, in both modes and the CLI (`hide`); the triggers jumping by
+letter in both modes, and typing a title in the window's list; Random
+game in both. The detail is in GUIDE.md ("Desktop app").
+
+Still to build of the six: updating the emulators romforge installed.
+
+Still open: none of it was tried on a real pad or in WebKitGTK (run in
+Chromium with a simulated pad); Show in folder was not run against a real
+file manager, and does nothing in Game Mode, which has none; uQ's launcher
+and `games` still list hidden games.
+
+The other fourteen, not built, in the order they were ranked: titles
+sorted without "The" and "A", and more sorts in the fullscreen mode;
+collections of your own, and a search saved as one; a game marked as
+playing, finished or dropped; filters in the fullscreen mode (genre,
+players, region); words left out of the filter ("soccer -fifa"); a game's
+facts edited by hand, and choosing which ones Enrich replaces; a search
+inside Settings; shaders and bezels per platform; a copy of the saves in a
+second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);
+chosen games as their own Steam entries; saving on quit and loading on
+start, per game; the console's language set once for every emulator; the
+screenshots you took on the game's page; choosing which controller is
+player 1.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes
@@ -4176,10 +4211,10 @@ menu and eleven dialogs reached all their controls.
 - Redump update check without re-downloading (Redump has no version index).
 - The regions seed from remustwo for 1G1R (clone lists: 12.2).
 - From ES-DE, LaunchBox Big Box, RetroDECK and EmuDeck users (reviewed
-  2026-12-16): a Random game button; jumping by letter in long lists;
-  a platform's own look (background art and colour per platform, as
+  2026-12-16; Random game, jumping by letter and Never played were built
+  2026-12-22, above): a platform's own look (background art and colour per platform, as
   ES-DE's and Big Box's system views); the platform's intro video on
-  the carousel; custom collections beside Favourites; Never played and
-  Unfinished lists; a second screen for the marquee (Big Box's marquee
+  the carousel; custom collections beside Favourites; an
+  Unfinished list; a second screen for the marquee (Big Box's marquee
   view, ES-DE's dual screen); themes asking for the screen's shape
   (ES-DE's aspect-ratio variants) beyond `data-fs-aspect`.

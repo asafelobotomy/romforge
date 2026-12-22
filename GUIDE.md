@@ -1471,7 +1471,8 @@ tray; and not carried over to the app because they are for scripts: `games`,
 | Scan for one platform or DAT, every file, threads, rehash | `scan --system/--dat/--all-files/--jobs/--rehash` | Scan folder [advanced…] |
 | Refresh without the online lists, of every folder ever scanned, threads, rehash | `refresh --no-lists/--jobs/--rehash` (the CLI always rescans every folder) | Refresh [advanced…] |
 | Undo any earlier batch | `organize undo --batch N`, `cleanup undo --batch N` | Advanced: earlier batches, on Organize and in the Rename & Cleanup dialog |
-| Favourites and play time | `favourite add/remove/list` | the fullscreen mode |
+| Favourites and play time | `favourite add/remove/list` | a game's menu and the lists beside the filter; the fullscreen mode |
+| Hidden games and platforms | `hide list/add/remove`, `hide platform KEY [--show]` | a game's menu, the sidebar's, the Hidden list; fullscreen Select and Start → Hidden games |
 | The version Play always runs for a game with several | `always-run show/set/clear/list` | Play's "Don't ask again" box; Details → Versions; fullscreen North → Version to play… |
 | The emulator a game always uses | `emulator pick GAME [NAME \| --clear]` | the fullscreen mode's Emulator menu |
 | The emulator a platform's games use | `emulator default [SYSTEM [NAME \| --clear]]` | Emulator Settings → Global, Emulator for each platform |
@@ -1611,9 +1612,14 @@ reads nod's; not yet against Dolphin itself or a real disc.
   and a TV: the platforms along the top (left/right), that platform's
   games as large box art below with the focused game's facts beside
   them, and a game's own page (A opens it, A again plays). Start opens
-  the menu (sort, art, Back to desktop, Quit), Select more for a game,
-  North (Y) its options; the shoulders page, the triggers jump; a help
-  bar shows the buttons (or keys: Enter, Esc, Tab, Space, O, PgUp/PgDn).
+  the menu (Search, Random game, sort, art, Hidden games, Back to
+  desktop, Quit), Select more for a game (Hide this game is there),
+  North (Y) its options; the shoulders page, and the triggers jump to
+  the next or the previous letter (the year, when sorted by year), which
+  shows large for a moment; in Recently played and Most played, and
+  along a shelf, they go to the ends. A help
+  bar shows the buttons (or keys: Enter, Esc, Tab, Space, O, PgUp/PgDn,
+  Home/End).
   `romforge-app --fullscreen`, or Settings → **Start in the fullscreen
   mode**, opens it straight away. Start → **Theme** (or Settings →
   Display → **Fullscreen theme**) picks its look: SNES UK (the default,
@@ -1628,9 +1634,11 @@ reads nod's; not yet against Dolphin itself or a real disc.
   too. The d-pad or left stick moves a thick ring to the nearest thing
   that way (toolbar, sidebar, list, Details, any page or dialog), A
   presses it, B goes back, the right stick scrolls. LB/RB turn tabs, or
-  the platforms from the list; LT/RT go to the first and last; Start opens
-  Settings, Select Emulator Settings. On a game A plays, Y picks several,
-  X shows its versions. A drop-down, a text field, a question or a file
+  the platforms from the list; LT/RT go to the first and last, and in
+  the games to the next and the previous letter (or year or platform, as
+  the list is sorted); Start opens Settings, Select Emulator Settings. On
+  a game A plays, Y picks several, X shows its versions and Select opens
+  its menu; Select on a platform in the sidebar offers to hide it. A drop-down, a text field, a question or a file
   picker opens romforge's own, made for the pad (X deletes and Y is a
   space on its keyboard; X goes up a folder in the picker). In a manual,
   LB/RB turn the page and A puts a box on it to highlight the text or note
@@ -1734,6 +1742,30 @@ translations and hacks, and the like); **Unidentified** collects
 everything not matched yet, whatever its platform: unknown files, CRC32-only
 candidates, files matched on another platform, and patches paired with no
 game. **Search them one by one…** at its foot works through them.
+
+Beside the filter, a drop-down cuts a platform's games (or All games)
+down to a list: **Favourites**, **Recently played** (the latest first),
+**Most played** (the longest first), **Never played** or **Hidden**
+(`app/src/lists.js`; a game's play time is its own and its versions'). A
+favourite has a ★ before its name. The die beside it picks a game at
+random from the ones listed. Typing on the list goes to the first game
+whose title starts with what was typed (letters within a second of each
+other make one word; else the first with a word starting so).
+
+A right click on a game (or the Menu key, Shift+F10, or a pad's Select)
+opens its menu: **Play**, **Add to favourites**, **Hide from the lists**,
+**Show in folder** (your file manager, with the file picked; an archive's
+member shows the archive) and **Copy its path**. A hidden game leaves
+every list, the sidebar's counts and the fullscreen mode, and shows only
+under Hidden, where its menu brings it back; its files, saves and details
+stay as they are, and the toolbar's "all" jobs (Enrich all, Rename &
+Cleanup all) still take it. A right click on a platform in the sidebar
+hides the whole platform; the Hidden list names the hidden platforms at
+its foot, each with a button to show it again. Both are kept per game
+(system key and title) in `user_games` beside the favourites, a platform
+as a row with no title (`user_games.rs`); uQ's launcher still finds a
+hidden game by name. `romforge-cli hide list|add GAME|remove GAME`,
+`hide platform KEY [--show]`.
 
 The sidebar shows each platform's icon (its name under it, wrapped, in
 bold), fetched once into the cache; Settings → Display picks **Platform
