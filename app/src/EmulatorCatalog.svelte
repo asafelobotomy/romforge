@@ -5,12 +5,14 @@
 
   // Every emulator romforge knows, grouped by the platforms it plays, with
   // a line on what it is and its latest release; install buttons on the
-  // ones not installed, and Install all / Install for my games.
+  // ones not installed, Install all / Install for my games, and Update on
+  // an installed one with a newer release.
   // `reload`: look again at what is installed (the dialog's view).
   let { view, note = $bindable(""), error = $bindable(""), reload } = $props();
   let groups = $state([]);
   let versions = $state({ checked: null, releases: {} });
   let checking = $state(false);
+  let updates = $state([]);
   let installing = $state("");
   const why = (e) => String(e).replace(/^(launch|settings|install): /, "");
   const missing = (name) => view.not_installed.find((n) => n.name === name);
@@ -40,8 +42,14 @@
     }
     checking = false;
   }
+  // The installed ones behind their latest release (Flatpak is asked, which takes a moment).
+  async function loadUpdates() {
+    updates = await invoke("emulator_updates", { refresh: false }).catch(() => []);
+  }
+  const updateOf = (name) => updates.find((u) => u.name === name);
+  const to = (u) => (u.latest ? ` to ${u.latest}` : "");
   loadList();
-  loadVersions();
+  loadVersions().then(loadUpdates);
 
   function release(e) {
     if (e.discontinued) return `Discontinued · last release: ${e.discontinued}`;
@@ -83,6 +91,25 @@
     if (id) note = `${n.label} installed (${id}).`;
     installing = "";
     if (id) await after();
+  }
+
+  // One update, or with none named all of them: an AppImage is downloaded again
+  // (the one before is kept in Emulators/old), a Flatpak updated where it is installed.
+  async function update(one) {
+    const todo = one ? [one] : updates;
+    const lines = todo.map((u) => `• ${u.label}${to(u)} (${u.kind === "appimage" ? "its official AppImage" : u.system ? "its Flatpak, in the system's installation" : "its Flatpak"})`);
+    if (!one && !(await ask(`Update these ${todo.length}? This can take a while.\n\n${lines.join("\n")}`, { title: "Update all", kind: "info" }))) return;
+    error = "";
+    installing = one ? `update:${one.name}` : "updates";
+    const r = await run(one ? `Updating ${one.label}${to(one)}…` : `Updating ${todo.length} emulators…`, "update_emulators", { emulator: one?.name ?? null }, { key: "update:emulators" });
+    if (r) {
+      const failed = r.filter(([, x]) => x.Err !== undefined);
+      note = one && !failed.length ? `${r[0][1].Ok}.` : `${r.length - failed.length} updated${failed.length ? `; ${failed.length} failed` : ""}.`;
+      if (failed.length) error = failed.map(([w, x]) => `${w}: ${why(x.Err)}`).join("; ");
+    }
+    installing = "";
+    await after();
+    await loadUpdates();
   }
 
   // Every emulator not installed, or what the platforms you have ROMs of need, each
@@ -130,24 +157,30 @@
 
 <section class="setting">
   <span class="flabel">Emulators by platform</span>
-  <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. <strong>Install for my games</strong> covers every platform you have at least one ROM of: its own emulator when nothing installed plays it, and RetroArch with a core for every platform RetroArch plays.</p>
+  <p class="hint">Each emulator's official build: its developers' Flatpak (from Flathub or their own repository) into your own Flatpak installation (no password needed), or their AppImage into RomForge's Emulators folder. For one whose developers make no Linux build, the Linux build most used, marked as not official. An installed one that is behind its latest release has an <strong>Update</strong> button: its AppImage is downloaded again (the one before is kept in Emulators/old), its Flatpak updated where it is installed; one from your distribution is your package manager's. <strong>Install for my games</strong> covers every platform you have at least one ROM of: its own emulator when nothing installed plays it, and RetroArch with a core for every platform RetroArch plays.</p>
   <div class="pick">
     <button onclick={() => installAll(false)} disabled={!!installing || !view.not_installed.length}>{installing === "all" ? "Installing…" : "Install all"}</button>
     <button onclick={() => installAll(true)} disabled={!!installing}>Install for my games</button>
-    <button onclick={check} disabled={checking}>{checking ? "Checking…" : "Check latest versions"}</button>
+    <button onclick={() => check().then(loadUpdates)} disabled={checking}>{checking ? "Checking…" : "Check latest versions"}</button>
+    {#if updates.length}<button onclick={() => update()} disabled={!!installing}>{installing === "updates" ? "Updating…" : `Update all (${updates.length})`}</button>{/if}
   </div>
   {#each groups as g}
     <h4>{g.platforms.length ? g.platforms.join(" · ") : "Many platforms, through RetroArch's cores"}</h4>
     <ul class="list">
       {#each g.emulators as e}
         {@const n = missing(e.name)}
+        {@const u = updateOf(e.name)}
         <li>
           <div class="who">
-            <span><strong>{e.label}</strong>{#if e.installed}<span class="ok"> · installed</span>{/if}</span>
+            <span><strong>{e.label}</strong>{#if e.installed}<span class="ok"> · installed{u ? " · update available" : ""}</span>{/if}</span>
             <span class="hint">{e.about}</span>
             <span class="hint">{release(e)}</span>
           </div>
-          {#if n}
+          {#if u}
+            <div class="buttons">
+              <button onclick={() => update(u)} disabled={!!installing}>{installing === `update:${u.name}` ? "Updating…" : `Update${to(u)}`}</button>
+            </div>
+          {:else if n}
             <div class="buttons">
               <!-- Its developers' AppImage first (recommended), Flathub's build by others as the alternative. -->
               {#if n.appimage}

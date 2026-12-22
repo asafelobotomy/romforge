@@ -46,7 +46,7 @@ fn tool(env: &Env) -> Result<std::path::PathBuf, Error> {
 }
 
 /// Run `flatpak` with `args`; its last line of complaint when it fails.
-fn run(flatpak: &std::path::Path, args: &[&str]) -> Result<(), Error> {
+pub(super) fn run(flatpak: &std::path::Path, args: &[&str]) -> Result<(), Error> {
     let out = crate::host::wrap(std::process::Command::new(flatpak))
         .args(args)
         .stdin(std::process::Stdio::null())

@@ -18,6 +18,12 @@ pub struct Release {
     pub date: Option<String>,
     /// Where it was read: "GitHub" or "Flathub".
     pub from: String,
+    /// GitHub: its AppImage's file name and size, which say whether the
+    /// one in `Emulators/` is this release's (`update.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
 }
 
 /// The list as last fetched.
@@ -59,9 +65,9 @@ pub fn refresh_versions(db_dir: &Path) -> Result<Versions, Error> {
 
 /// `e`'s latest release, if it is published somewhere romforge reads.
 fn latest(e: &KnownEmulator) -> Result<Option<Release>, Error> {
-    if let Some((repo, _)) = e.official_appimage {
+    if let Some((repo, suffix)) = e.official_appimage {
         let body = crate::fetch::get(&format!("https://api.github.com/repos/{repo}/releases/latest"))?;
-        return Ok(from_github(&body));
+        return Ok(from_github(&body, suffix));
     }
     match e.flatpak.filter(|id| !id.is_empty()) {
         Some(id) => Ok(from_flathub(&crate::fetch::get(&format!(
@@ -71,9 +77,12 @@ fn latest(e: &KnownEmulator) -> Result<Option<Release>, Error> {
     }
 }
 
-fn from_github(body: &[u8]) -> Option<Release> {
+fn from_github(body: &[u8], suffix: &str) -> Option<Release> {
     let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let asset = super::appimage::asset(&v, suffix);
     Some(Release {
+        asset: asset.and_then(|a| a["name"].as_str()).map(str::to_owned),
+        size: asset.and_then(|a| a["size"].as_u64()).filter(|&n| n > 0),
         version: v["tag_name"].as_str()?.to_owned(),
         date: v["published_at"]
             .as_str()
@@ -94,6 +103,8 @@ fn from_flathub(body: &[u8]) -> Option<Release> {
         version: r["version"].as_str()?.to_owned(),
         date: secs.map(|s| crate::saves::backup::stamp(s)[..10].to_owned()),
         from: "Flathub".into(),
+        asset: None,
+        size: None,
     })
 }
 
@@ -103,15 +114,20 @@ mod tests {
 
     #[test]
     fn reads_github_and_flathub() {
-        let gh = br#"{"tag_name":"v0.0.38","published_at":"2026-11-02T10:00:00Z","assets":[]}"#;
+        let gh = br#"{"tag_name":"v0.0.38","published_at":"2026-11-02T10:00:00Z","assets":[
+            {"name":"rpcs3-v0.0.38-1-arm64_linux64.AppImage","size":5},
+            {"name":"rpcs3-v0.0.38-1_linux64.AppImage","size":7}]}"#;
         assert_eq!(
-            from_github(gh),
+            from_github(gh, "_linux64.AppImage"),
             Some(Release {
                 version: "v0.0.38".into(),
                 date: Some("2026-11-02".into()),
-                from: "GitHub".into()
+                from: "GitHub".into(),
+                asset: Some("rpcs3-v0.0.38-1_linux64.AppImage".into()),
+                size: Some(7),
             })
         );
+        assert_eq!(from_github(gh, ".zip").unwrap().asset, None);
         let fh = br#"{"id":"org.duckstation.DuckStation","releases":[{"timestamp":"1795046400","version":"v0.1-12640","type":"stable"},{"timestamp":"1790000000","version":"old"}]}"#;
         let r = from_flathub(fh).unwrap();
         assert_eq!(

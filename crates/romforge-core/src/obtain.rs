@@ -17,6 +17,7 @@
 //!   (`all.rs`).
 //! - The Emulators page's list by platform, with each one's latest
 //!   release (`catalog.rs`, `versions.rs`).
+//! - Updates for the ones installed (`update.rs`).
 
 mod cores;
 pub use cores::*;
@@ -30,3 +31,5 @@ mod catalog;
 pub use catalog::*;
 mod versions;
 pub use versions::*;
+mod update;
+pub use update::*;

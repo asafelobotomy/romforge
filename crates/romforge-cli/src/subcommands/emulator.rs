@@ -123,6 +123,17 @@ pub enum EmulatorCommand {
         #[arg(long)]
         appimage: bool,
     },
+    /// The installed emulators with a newer release, and getting it
+    ///
+    /// For the ones romforge installs: an official AppImage in
+    /// RomForge/Emulators/ (the one before is kept in its old/ folder)
+    /// and Flatpaks. Lists them unless --apply; with a name, only that one.
+    Update {
+        emulator: Option<String>,
+        /// Download and install now
+        #[arg(long)]
+        apply: bool,
+    },
     /// Install a 3DS CIA into Azahar (its own installer, with romforge's
     /// Azahar setup); Play on the CIA then starts the installed game
     InstallCia {

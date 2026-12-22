@@ -144,6 +144,9 @@ fn main() -> Result<()> {
         | Command::Hotkeys { .. }
         | Command::Emulator(EmulatorCommand::Pick { .. })
         | Command::Emulator(EmulatorCommand::Default { .. })) => cmd::marks::run(&mut lib, c)?,
+        Command::Emulator(EmulatorCommand::Update { emulator, apply }) => {
+            cmd::updates::run(&lib, emulator, apply)?
+        }
         Command::Emulator(c @ (EmulatorCommand::Config { .. } | EmulatorCommand::GameSettings { .. })) => {
             cmd::emulator_config::run(&mut lib, c)?
         }

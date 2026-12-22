@@ -293,6 +293,8 @@ fn main() {
             framegen::install_framegen,
             emulators::move_data_plan,
             emulators::install_appimage,
+            emulators::emulator_updates,
+            emulators::update_emulators,
             emulators::install_plan,
             emulators::emulator_catalog,
             emulators::emulator_versions,

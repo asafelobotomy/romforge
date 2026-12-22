@@ -78,6 +78,37 @@ impl Library {
         Ok(obtain::load_versions(&dir))
     }
 
+    /// The installed emulators with a newer release to get (asks Flatpak,
+    /// which looks at its remotes); with `refresh`, the releases are
+    /// fetched first.
+    pub fn emulator_updates(&self, refresh: bool) -> Result<Vec<obtain::Update>, Error> {
+        let versions = self.emulator_versions(refresh).unwrap_or_default();
+        Ok(obtain::updates(&self.env()?, self.home.as_ref(), &versions))
+    }
+
+    /// Bring `emulator` up to date (`obtain/update.rs`). Returns what was
+    /// done.
+    pub fn update_emulator(&self, emulator: &str) -> Result<String, Error> {
+        let scan = crate::settings::load(&self.conn)?.scan_downloads;
+        obtain::update(&self.env()?, self.home.as_ref(), emulator, scan)
+    }
+
+    /// Every update of [`Library::emulator_updates`], one after another;
+    /// one that fails is said in its result and the rest go on.
+    pub fn update_emulators(
+        &self,
+        mut progress: impl FnMut(usize, usize, &str),
+    ) -> Result<Vec<obtain::CoreDownload>, Error> {
+        let todo = self.emulator_updates(true)?;
+        let mut out = Vec::new();
+        for (i, u) in todo.iter().enumerate() {
+            progress(i, todo.len(), &u.label);
+            let r = self.update_emulator(&u.name).map_err(|e| e.to_string());
+            out.push((u.label.clone(), r));
+        }
+        Ok(out)
+    }
+
     /// The platforms with at least one ROM in the library, and how many:
     /// identified games, and unidentified files by the platform found for
     /// them (else by extension). BIOS files, patches and missing

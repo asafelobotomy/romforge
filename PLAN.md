@@ -4183,7 +4183,11 @@ platform, in both modes and the CLI (`hide`); the triggers jumping by
 letter in both modes, and typing a title in the window's list; Random
 game in both. The detail is in GUIDE.md ("Desktop app").
 
-Still to build of the six: updating the emulators romforge installed.
+*(Built 2026-12-22.)* Updating the emulators romforge installed: the
+Emulators list says which are behind and has Update and Update all
+(GUIDE.md, "Emulators by platform"). Not run against GitHub, Flathub or a
+real Flatpak installation (none is reachable from where it was built):
+the pieces are tested with made-up release lists and files.
 
 Still open: none of it was tried on a real pad or in WebKitGTK (run in
 Chromium with a simulated pad); Show in folder was not run against a real
