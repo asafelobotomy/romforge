@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { ask, open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pickFolder } from "./dialogs.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { size } from "./lib.js";
   import SortButton from "./SortButton.svelte";

@@ -69,6 +69,12 @@ pub enum PadEvent {
         x: f32,
         y: f32,
     },
+    /// The right stick as the page scrolls with it: in eighths, and only
+    /// when that changes ([`Scroll`]).
+    Scroll {
+        x: f32,
+        y: f32,
+    },
     /// Time passing (about every 30 ms), for what waits on a hold.
     Tick,
 }
@@ -98,23 +104,75 @@ pub fn parse_ignore(list: &str) -> Vec<(u16, u16)> {
         .collect()
 }
 
-/// Which of `pads` to listen to: when Steam's virtual pad is there, only
-/// Steam's (each physical pad shows up twice otherwise); else every pad
-/// not in `ignore`.
-pub fn usable(pads: &[PadId], ignore: &[(u16, u16)]) -> Vec<usize> {
+/// Which of `pads` to listen to: every pad not in `ignore`; started by
+/// Steam (`from_steam`) and with its virtual pad there, only Steam's (each
+/// physical pad shows up twice otherwise). Steam running beside romforge
+/// keeps its virtual pad too, but sends nothing through it to a program it
+/// didn't start, so there the physical pads count and [`Twins`] drops
+/// what comes twice.
+pub fn usable(pads: &[PadId], ignore: &[(u16, u16)], from_steam: bool) -> Vec<usize> {
     let ids = |p: &PadId| p.vendor.zip(p.product);
     let steam: Vec<usize> = pads
         .iter()
         .filter(|p| ids(p) == Some(STEAM_PAD))
         .map(|p| p.id)
         .collect();
-    if !steam.is_empty() {
+    if from_steam && !steam.is_empty() {
         return steam;
     }
     pads.iter()
         .filter(|p| !ids(p).is_some_and(|i| ignore.contains(&i)))
         .map(|p| p.id)
         .collect()
+}
+
+/// Steam's virtual pad and the physical one behind it, both heard: the one
+/// that spoke first is listened to, the other not until it has been quiet
+/// for a moment.
+#[derive(Debug, Default)]
+pub struct Twins(Option<(bool, Instant)>);
+
+/// How long the other of two [`Twins`] is not listened to.
+const TWIN_QUIET: Duration = Duration::from_millis(500);
+
+impl Twins {
+    /// Whether a press on Steam's virtual pad (`steam`) or on a physical
+    /// one counts.
+    pub fn hear(&mut self, steam: bool, now: Instant) -> bool {
+        let other = |(who, at): (bool, Instant)| who != steam && now.duration_since(at) < TWIN_QUIET;
+        if self.0.is_some_and(other) {
+            return false;
+        }
+        self.0 = Some((steam, now));
+        true
+    }
+}
+
+/// The right stick for scrolling: its place in eighths, still in the
+/// middle (a worn stick rests a little off it).
+#[derive(Debug, Default)]
+pub struct Scroll(i8, i8);
+
+impl Scroll {
+    /// The stick moved: what the page should hear, if that changed.
+    pub fn stick(&mut self, x: f32, y: f32) -> Option<PadEvent> {
+        let step = |v: f32| {
+            if v.abs() < 0.25 {
+                0
+            } else {
+                (v.clamp(-1.0, 1.0) * 8.0).round() as i8
+            }
+        };
+        let now = (step(x), step(y));
+        if now == (self.0, self.1) {
+            return None;
+        }
+        (self.0, self.1) = now;
+        Some(PadEvent::Scroll {
+            x: f32::from(now.0) / 8.0,
+            y: f32::from(now.1) / 8.0,
+        })
+    }
 }
 
 /// A button's action ([`pad`] maps gilrs's buttons to these names).

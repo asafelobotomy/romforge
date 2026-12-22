@@ -1,5 +1,5 @@
 <script>
-  import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { open as pickFolder } from "./dialogs.js";
   import { DETAILS, SHOWN, toggled } from "./fullscreen/fsdetails.js";
   import { SHELF } from "./fullscreen/fsshelf.js";
 

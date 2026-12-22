@@ -2,7 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { run } from "./jobs.svelte.js";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { ask, open as pick } from "@tauri-apps/plugin-dialog";
+  import { ask, open as pick } from "./dialogs.js";
   import { ui } from "./ui.svelte.js";
 
   // Dropping BIOS files on the BIOS page (milestone 20, step 3): a folder,

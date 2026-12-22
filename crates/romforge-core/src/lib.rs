@@ -8,6 +8,7 @@ pub mod artsources;
 mod atomic;
 pub mod av;
 pub mod background;
+pub mod browse;
 pub mod cache;
 pub mod cheevos;
 pub mod chunks;

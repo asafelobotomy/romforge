@@ -5,7 +5,7 @@
 // user downloads them or not. `run` is the jobs queue's run (the look at
 // the folder and the download are jobs like any other).
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "./dialogs.js";
 import { downloadable, systemList, unrecognisedLine } from "./recognised.js";
 
 export async function datsFirst(run, dir) {

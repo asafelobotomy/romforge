@@ -1,6 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+  import { open as pickFolder } from "./dialogs.js";
 
   // Settings → Online sources → ScummVM games: a folder (or the zip or 7z
   // a game came in) that neither ScummVM's list nor ScummVM itself names,
