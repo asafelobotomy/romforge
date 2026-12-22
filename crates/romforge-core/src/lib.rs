@@ -26,6 +26,7 @@ pub mod fetch;
 pub mod firmware;
 pub mod framegen;
 pub mod gamescope;
+mod gone;
 pub mod hash;
 pub mod headers;
 pub mod home;

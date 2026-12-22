@@ -22,10 +22,13 @@ impl Library {
         Ok((*self.cached_view()?).clone())
     }
 
-    /// Everything known about one row of [`Library::library_view`].
+    /// Everything known about one row of [`Library::library_view`], without
+    /// files that are gone since the last scan.
     pub fn game_detail(&self, id: &str) -> Result<view::GameDetail, Error> {
         let v = self.cached_view()?;
-        view::detail_in(&self.conn, &v, id)
+        let mut d = view::detail_in(&self.conn, &v, id)?;
+        self.without_gone(&mut d)?;
+        Ok(d)
     }
 
     /// The list view's generation: it changes only when something the list

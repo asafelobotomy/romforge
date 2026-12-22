@@ -72,6 +72,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             let mut lists = lib.scummvm_for_scan(None);
             let mut report = lib.scan_with(&dir, scope, &opts, |p| meter.update(p))?;
             meter.finish();
+            report.gone = lib.forget_gone()?;
             report.auto_named = lib.auto_identify_after_scan(&opts.cancel)?;
             lists.extend(lib.scummvm_for_scan(None));
             for u in &lists.updated {
@@ -116,6 +117,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 .collect();
             let line = scan_line(&report, !quiet, "scanned", &counts.join(", "));
             println!("{line}");
+            print_gone(report.gone);
             print_auto(report.auto_named);
             super::threats::print_check(report.antivirus.as_ref());
         }
@@ -166,6 +168,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                             report.hashed,
                             report.unchanged
                         );
+                        print_gone(report.gone);
                         print_auto(report.auto_named);
                         match (&mut antivirus, report.antivirus) {
                             (Some(all), Some(av)) => all.add(av),
@@ -269,6 +272,13 @@ fn offer_dats(lib: &mut Library, dir: &std::path::Path, quiet: bool) -> Result<(
         eprintln!("warning: {e:#}; scanning with the DATs that did download");
     }
     Ok(())
+}
+
+/// Files forgotten because they no longer exist.
+fn print_gone(gone: usize) {
+    if gone > 0 {
+        println!("forgot {gone} files that no longer exist");
+    }
 }
 
 /// What Auto-identify named after a scan (Settings' `--auto-identify`).
