@@ -23,6 +23,7 @@ fn spec(dir: &Path, body: &str) -> LaunchSpec {
         env: Vec::new(),
         prepare: Default::default(),
         skipped: Vec::new(),
+        framegen: Default::default(),
     }
 }
 

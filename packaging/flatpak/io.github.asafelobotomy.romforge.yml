@@ -39,6 +39,8 @@ finish-args:
   # flatpak-spawn --host (crates/romforge-core/src/host.rs).
   - --filesystem=host-os:ro
   - --filesystem=/var/lib/flatpak/app:ro
+  # Whether lsfg-vk's layer is there for Flatpak emulators (framegen/find.rs).
+  - --filesystem=/var/lib/flatpak/runtime:ro
   - --talk-name=org.freedesktop.Flatpak
 # Libraries in /app/lib (older flatpak-builders default CMake to lib64, off the library path).
 build-options:

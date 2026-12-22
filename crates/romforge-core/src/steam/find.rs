@@ -14,9 +14,11 @@ pub fn roots() -> Vec<PathBuf> {
     if let Some(r) = std::env::var_os("ROMFORGE_STEAM_ROOT") {
         return vec![PathBuf::from(r)];
     }
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
-        return Vec::new();
-    };
+    std::env::var_os("HOME").map_or_else(Vec::new, |h| roots_in(Path::new(&h)))
+}
+
+/// [`roots`] under the home folder `home`.
+pub(crate) fn roots_in(home: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     for r in [
         home.join(".local/share/Steam"),

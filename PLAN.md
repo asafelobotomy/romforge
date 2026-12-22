@@ -4062,6 +4062,24 @@ writes `.m3u` playlists and Play starts them.
   `.ccd` -> `.cue` writer would let them convert.
 - Unknown discs named "(Disc N)" with no playlist stay one row each.
 
+## Frame generation with lsfg-vk (asked for and built 2026-12-22)
+
+Asked: romforge crashes with the Decky LSFG-VK plugin on; make lsfg-vk an
+optional feature, with its settings in the app and the fullscreen mode.
+
+**Built:** romforge's own windows keep lsfg-vk (and the plugin's Zink
+switch) out; frame generation, motion detail and performance mode per
+game, emulator or everywhere, changeable while a game plays; the Flatpak
+layer installed from Flathub on request (GUIDE, Frame generation).
+
+**Open:**
+- Not tried with the real lsfg-vk or on a Deck. The crash itself wasn't
+  reproduced: with a stand-in layer and Zink on, the released app loads
+  the layer into its window and this build doesn't.
+- The in-game ring has no frame generation action yet.
+- OpenGL-only emulators could go through Zink.
+- lsfg-vk's pacing and HDR options aren't offered.
+
 ## Later ideas (parked, do not build yet)
 
 - Online lookups for files that stay unknown: RetroAchievements hashes

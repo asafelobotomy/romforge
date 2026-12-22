@@ -76,6 +76,17 @@ pub fn on_host(path: &Path) -> PathBuf {
         .map_or_else(|_| path.to_path_buf(), |rest| Path::new("/").join(rest))
 }
 
+/// `var` as a program romforge starts inherits it: without the AppImage's.
+pub(crate) fn child_var(var: &str) -> Option<String> {
+    let vars: Vec<_> = std::env::vars_os().collect();
+    let changed = appimage::changes(&vars).into_iter().find(|(k, _)| k == var);
+    let value = match changed {
+        Some((_, v)) => v,
+        None => std::env::var_os(var),
+    };
+    value.and_then(|v| v.into_string().ok())
+}
+
 /// `cmd` made to run on the host when romforge is in a Flatpak: the same
 /// program, arguments, environment and folder, through `flatpak-spawn
 /// --host`, with [`ROOT`] taken off every path. Set stdio, then run it.
@@ -87,6 +98,7 @@ pub fn on_host(path: &Path) -> PathBuf {
 pub fn wrap(mut cmd: Command) -> Command {
     if !sandboxed() {
         appimage::clean(&mut cmd);
+        crate::framegen::give_back(&mut cmd);
         return cmd;
     }
     wrap_for_host(&cmd, None)
@@ -104,6 +116,7 @@ pub fn wrap(mut cmd: Command) -> Command {
 pub fn wrap_game(mut cmd: Command) -> Command {
     if !sandboxed() {
         appimage::clean(&mut cmd);
+        crate::framegen::give_back(&mut cmd);
         return cmd;
     }
     let steam = steam_app_id().zip(reaper_on_host());

@@ -16,6 +16,8 @@ mod emulator_config;
 mod emulators;
 mod files;
 mod folders;
+mod framegen;
+pub use framegen::FramegenView;
 mod fresh;
 mod install_all;
 mod launcher;

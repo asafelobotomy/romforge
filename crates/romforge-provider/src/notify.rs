@@ -66,6 +66,7 @@ mod tests {
                 emulator: "retroarch:nestopia".into(),
                 started: 0,
                 skipped: Vec::new(),
+                framegen: Default::default(),
             },
             seconds: 2,
             code,
