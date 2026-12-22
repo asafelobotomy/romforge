@@ -9,6 +9,7 @@
 use crate::launch::{Format, KnownEmulator};
 
 mod files;
+mod framegen;
 mod launch;
 mod renderer;
 mod video;
@@ -167,8 +168,27 @@ const fn concat<T: Copy, const N: usize>(parts: &[&[T]]) -> [T; N] {
     out
 }
 
-pub const SETTINGS: &[Setting] =
-    &concat::<Setting, { launch::LAUNCH.len() + video::VIDEO.len() }>(&[launch::LAUNCH, video::VIDEO]);
+pub const SETTINGS: &[Setting] = &concat::<
+    Setting,
+    { launch::LAUNCH.len() + video::VIDEO.len() + FRAMEGEN.len() },
+>(&[launch::LAUNCH, video::VIDEO, FRAMEGEN]);
+
+/// Frame generation's settings (`crate::framegen` applies them).
+pub const FRAMEGEN: &[Setting] = framegen::FRAMEGEN;
+
+pub(super) fn is_framegen(s: &Setting) -> bool {
+    FRAMEGEN.iter().any(|f| f.key == s.key)
+}
+
+/// Where `emulator` keeps what it draws with, and Vulkan in its words.
+pub(crate) fn vulkan_keys(emulator: &str) -> impl Iterator<Item = (&'static Key, String)> {
+    SETTINGS
+        .iter()
+        .filter(|s| s.key == "renderer" || s.key == "video_driver")
+        .flat_map(|s| s.keys)
+        .filter(move |k| k.emulator == emulator)
+        .filter_map(|k| Some((k, k.words.of("vulkan")?)))
+}
 
 pub(super) fn setting(key: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|s| s.key == key)
@@ -179,6 +199,7 @@ pub(super) fn applies(s: &Setting, e: &KnownEmulator) -> bool {
     match s.key {
         "fullscreen" => !e.fullscreen.is_empty(),
         "program" | "args" => true,
+        _ if is_framegen(s) => crate::framegen::can(e.settings_name()),
         _ => s.keys.iter().any(|k| k.emulator == e.settings_name()),
     }
 }

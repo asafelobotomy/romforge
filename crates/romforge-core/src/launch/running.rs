@@ -150,6 +150,7 @@ mod tests {
             env: Vec::new(),
             prepare: Default::default(),
             skipped: Vec::new(),
+            framegen: Default::default(),
         };
         assert!(
             not_twice_in(t.path(), &spec).is_ok(),

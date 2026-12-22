@@ -1,5 +1,19 @@
 use super::*;
 
+/// [`super::start::start`], with frame generation as set for the game.
+fn start(
+    conn: &Connection,
+    env: &Env,
+    game: &str,
+    system_key: &str,
+    files: &[(PathBuf, String)],
+    emulator: Option<&str>,
+) -> Result<LaunchSpec, Error> {
+    let mut spec = super::start::start(conn, env, game, system_key, files, emulator)?;
+    crate::framegen::add(conn, env, &mut spec)?;
+    Ok(spec)
+}
+
 pub(super) fn describe(r: &Runner) -> String {
     match r {
         Runner::Program(p) => p.display().to_string(),

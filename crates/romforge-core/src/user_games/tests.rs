@@ -10,6 +10,7 @@ fn ended(game: &str, started: u64, seconds: u64) -> Ended {
             emulator: "retroarch:snes9x".into(),
             started,
             skipped: Vec::new(),
+            framegen: Default::default(),
         },
         seconds,
         code: Some(0),

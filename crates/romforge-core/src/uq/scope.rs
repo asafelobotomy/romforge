@@ -55,6 +55,7 @@ mod tests {
             emulator: emulator.into(),
             started: 0,
             skipped: vec![],
+            framegen: Default::default(),
         }
     }
 

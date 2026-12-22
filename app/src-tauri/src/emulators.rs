@@ -14,9 +14,12 @@ pub async fn get_emulator_settings(db: tauri::State<'_, Db>) -> Res<EmulatorSett
 #[tauri::command]
 pub async fn save_emulator_settings(
     db: tauri::State<'_, Db>,
+    now: tauri::State<'_, crate::play::Now>,
     settings: EmulatorSettings,
 ) -> Res<EmulatorSettings> {
-    edit(&db, move |lib| lib.save_emulator_settings(&settings)).await
+    let saved = edit(&db, move |lib| lib.save_emulator_settings(&settings)).await?;
+    crate::framegen::refresh(&db, now).await;
+    Ok(saved)
 }
 
 /// The emulators added by hand (Advanced), and the two commands that
@@ -305,11 +308,14 @@ pub async fn game_settings(
 #[tauri::command]
 pub async fn set_game_settings(
     db: tauri::State<'_, Db>,
+    now: tauri::State<'_, crate::play::Now>,
     system: String,
     title: String,
     values: romforge_core::emusettings::Values,
 ) -> Res<romforge_core::emusettings::Values> {
-    edit(&db, move |lib| lib.set_game_settings(&system, &title, &values)).await
+    let saved = edit(&db, move |lib| lib.set_game_settings(&system, &title, &values)).await?;
+    crate::framegen::refresh(&db, now).await;
+    Ok(saved)
 }
 
 /// Install a library row's 3DS CIA into Azahar.
