@@ -1,7 +1,7 @@
 //! Which source's value a game's field keeps (house rule 10): every writer
 //! of `game_meta` goes through [`put_field`].
 //!
-//! Best first: libretro; Wikidata (and Wikipedia's descriptions), the
+//! Best first: what the user set by hand (`own.rs`); libretro; Wikidata (and Wikipedia's descriptions), the
 //! Arcade Database (for arcade sets, which Wikidata has no items for),
 //! MAME's software lists, titledb and PCSX2's GameIndex, sharing a place;
 //! ScreenScraper, IGDB and Hasheous, then the downloaded databases (OpenVGDB, then
@@ -25,6 +25,7 @@ pub const ADB: &str = "adb";
 /// A source's place in the order; unknown sources come last.
 pub fn rank(source: &str) -> u8 {
     match source {
+        super::USER => 0,
         LIBRETRO => 1,
         WIKIDATA
         | WIKIPEDIA

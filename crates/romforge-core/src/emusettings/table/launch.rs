@@ -1,6 +1,7 @@
 //! What romforge applies when it starts an emulator, and RetroArch's own
 //! settings (`retroarch.cfg`, checked in RetroArch 1.22.2).
 
+use super::files::{FLYCAST, MGBA, ONE, YN, ini};
 use super::{Format, Key, Kind, Setting, Words, config, k};
 
 const fn ra(key: &'static str) -> Key {
@@ -92,6 +93,15 @@ pub(super) const LAUNCH: &[Setting] = &[
         "auto_state",
         "Resume where you left off",
         "Save a state when the game closes and load it when it starts again. Not in RetroAchievements' hardcore mode.",
-        &[ra("savestate_auto_save"), ra("savestate_auto_load")],
+        &[
+            ra("savestate_auto_save"),
+            ra("savestate_auto_load"),
+            // Flycast 2.7 (`core/cfg/option.cpp`) and mGBA 0.10.5
+            // (`CoreController.cpp`: `autosave` also saves as it stops).
+            ini("flycast", FLYCAST, "[config]Dreamcast.AutoSaveState", YN),
+            ini("flycast", FLYCAST, "[config]Dreamcast.AutoLoadState", YN),
+            ini("mgba", MGBA, "[ports.qt]autosave", ONE),
+            ini("mgba", MGBA, "[ports.qt]autoload", ONE),
+        ],
     ),
 ];

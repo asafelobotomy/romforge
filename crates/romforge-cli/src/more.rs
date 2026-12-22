@@ -17,9 +17,27 @@ pub enum MoreCommand {
         /// playing, finished, dropped or none
         status: Option<String>,
     },
+    /// A game's facts set by hand: Enrich never replaces them
+    ///
+    /// With a game alone, lists the facts that can be set and which are
+    /// yours. With a field and a value, sets it; `--clear` takes yours away
+    /// so Enrich fills it again.
+    Fact {
+        game: String,
+        /// releaseyear, genre, users, developer, publisher, franchise or description
+        field: Option<String>,
+        value: Option<String>,
+        #[arg(long, requires = "field", conflicts_with = "value")]
+        clear: bool,
+    },
+    /// The screenshots you took of a game (in Screenshots/), newest first
+    Screenshots { game: String },
     /// Collections: lists of games you make, and searches saved as one
     #[command(subcommand)]
     Collection(CollectionCommand),
+    /// The controllers connected now, as "Player 1's controller" takes them
+    /// (`emulator set retroarch player1 "054c:0ce6 DualSense"`)
+    Pads,
 }
 
 #[derive(Subcommand)]
@@ -71,7 +89,59 @@ pub fn run(lib: &Library, command: MoreCommand) -> Result<()> {
                 now.map_or("not marked".to_owned(), |m| m.2)
             );
         }
+        MoreCommand::Fact {
+            game,
+            field,
+            value,
+            clear,
+        } => {
+            let row = lib.find_row(&game)?;
+            let Some(system) = row.system.clone() else {
+                bail!("{} has no platform, so it has no facts to set", row.title);
+            };
+            if let Some(field) = &field
+                && (value.is_some() || clear)
+            {
+                lib.set_fact(&system, &row.title, field, value.as_deref())?;
+            }
+            let detail = lib.game_detail(&row.id)?;
+            println!("{}  [{system}]", row.title);
+            for (f, name) in romforge_core::enrich::EDITABLE {
+                if field.as_deref().is_some_and(|only| only != *f) {
+                    continue;
+                }
+                let yours = detail
+                    .field_sources
+                    .get(*f)
+                    .is_some_and(|s| s == romforge_core::enrich::USER);
+                let value = detail.fields.get(*f).map_or("-", String::as_str);
+                let first: String = value.lines().next().unwrap_or("").chars().take(70).collect();
+                println!(
+                    "  {f:<12} {first}{}  ({name})",
+                    if yours { "  [yours]" } else { "" }
+                );
+            }
+        }
+        MoreCommand::Screenshots { game } => {
+            let row = lib.find_row(&game)?;
+            let shots = lib.game_screenshots(&row.id)?;
+            if shots.is_empty() {
+                println!("no screenshots of {} yet", row.title);
+            }
+            for s in shots {
+                println!("{}", s.display());
+            }
+        }
         MoreCommand::Collection(c) => collection(lib, c)?,
+        MoreCommand::Pads => {
+            let pads = romforge_core::controller::connected();
+            if pads.is_empty() {
+                println!("no controller is connected");
+            }
+            for p in pads {
+                println!("{}{}", p.value, if p.steam { "  (Steam's own)" } else { "" });
+            }
+        }
     }
     Ok(())
 }

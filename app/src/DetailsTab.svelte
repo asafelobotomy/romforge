@@ -5,12 +5,15 @@
   import { displayTitle, artLabel, mediaKinds, extdbLabel, edition, caption, released, played, savesLine } from "./labels.js";
   import { ui } from "./ui.svelte.js";
   import VideoSnap from "./VideoSnap.svelte";
+  import FactsEditor from "./FactsEditor.svelte";
+  import YourShots from "./YourShots.svelte";
   import { invoke } from "@tauri-apps/api/core";
 
   // Details' first tab: the pictures, an infobox of facts, the overview,
   // the other media and the files. `showEmpty`: empty media boxes too (a
   // setting).
-  let { row, detail, showEmpty, artPicker } = $props();
+  let { row, detail, showEmpty, artPicker, reload = null } = $props();
+  let editing = $state(false);
 
   let f = $derived(detail.fields ?? {});
 
@@ -101,6 +104,10 @@
       <div class="fact"><dt>Files</dt><dd>{row.files} · {size(row.size)}</dd></div>
       {#if row.folder}<div class="fact"><dt>Folder</dt><dd class="fpath" title="The game is this whole folder (or archive): Import and Play take all of it"><bdi>{row.folder}</bdi></dd></div>{/if}
     </dl>
+    {#if canPick(row) && reload}
+      <button class="linkish editfacts" onclick={() => (editing = true)} title="Set its year, genre, players, developer, publisher, series or overview yourself; Enrich keeps what you set">Edit facts…</button>
+      <FactsEditor {row} {detail} bind:open={editing} done={reload} />
+    {/if}
   </aside>
   <div class="art">
     {#if detail.art.hero}
@@ -155,6 +162,8 @@
   <p class="hint credit">Covers from <button class="linkish" onclick={() => openUrl("https://www.gametdb.com")}>GameTDB</button>, where anyone can add missing ones.</p>
 {/if}
 
+<YourShots {row} />
+
 {#if mediaKinds.some((k) => detail.art[k]) || detail.art.video || showEmpty}
   <h3>Media</h3>
   <div class="gallery">
@@ -203,6 +212,7 @@
 </ul>
 
 <style>
+  .editfacts { margin-top: 0.4rem; font-size: 0.85rem; }
   /* Every image keeps its own aspect ratio and is never scaled past its
      own pixels in Details; click one for full size. */
   .shot { display: block; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 0; line-height: 0; }

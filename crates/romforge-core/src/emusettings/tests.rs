@@ -246,3 +246,52 @@ fn installed_emulators_get_tabs() {
     assert!(missing("Dolphin").is_some_and(|n| n.flatpak == Some("its developers' own repository")));
     assert!(missing("MAME: FM-7").is_none());
 }
+
+/// One language for every console, each emulator numbering it its own way;
+/// one without it (the GameCube has no Japanese setting) keeps its own.
+#[test]
+fn the_console_language_and_player_one_go_in_each_emulators_words() {
+    let mut conn = crate::db::open_in_memory().unwrap();
+    let s = EmulatorSettings {
+        global: values(&[("language", "ja"), ("auto_state", "true")]),
+        emulators: BTreeMap::from([(
+            "retroarch".to_owned(),
+            values(&[("player1", "054c:0ce6 DualSense")]),
+        )]),
+    };
+    let s = save(&mut conn, &s).unwrap();
+    let mut env = Env::default();
+    apply(&s, &mut env);
+    let (ra, _) = in_file(&env.options["retroarch"], "retroarch.cfg");
+    assert_eq!(ra["user_language"], "1");
+    assert_eq!(ra["input_player1_reserved_device"], "054c:0ce6 DualSense");
+    assert_eq!(ra["input_player1_device_reservation_type"], "1");
+    let (fly, _) = in_file(&env.options["flycast"], "flycast/emu.cfg");
+    assert_eq!(fly["[config]Dreamcast.Language"], "0");
+    assert_eq!(fly["[config]Dreamcast.AutoSaveState"], "yes");
+    let (ppsspp, _) = in_file(&env.options["ppsspp"], "ppsspp/PSP/SYSTEM/ppsspp.ini");
+    assert_eq!(ppsspp["[SystemParam]GameLanguage"], "0");
+    let (dolphin, unset) = in_file(&env.options["dolphin"], "Config/Dolphin.ini");
+    assert!(!dolphin.contains_key("[Core]SelectedLanguage"));
+    assert!(unset.contains(&"[Core]SelectedLanguage"));
+    assert_eq!(
+        in_file(&env.options["mgba"], "mgba/config.ini").0["[ports.qt]autoload"],
+        "1"
+    );
+
+    // No controller set: both keys taken out; and only RetroArch has it.
+    let mut env = Env::default();
+    apply(&EmulatorSettings::default(), &mut env);
+    let (_, unset) = in_file(&env.options["retroarch"], "retroarch.cfg");
+    assert!(unset.contains(&"input_player1_device_reservation_type"));
+    let bad = EmulatorSettings {
+        emulators: BTreeMap::from([("retroarch".to_owned(), values(&[("player1", "DualSense")]))]),
+        ..Default::default()
+    };
+    assert!(save(&mut conn, &bad).is_err());
+    let not_theirs = EmulatorSettings {
+        emulators: BTreeMap::from([("pcsx2".to_owned(), values(&[("player1", "054c:0ce6 Pad")]))]),
+        ..Default::default()
+    };
+    assert!(save(&mut conn, &not_theirs).is_err());
+}

@@ -34,6 +34,7 @@ mod icons;
 mod info;
 mod meta;
 pub(crate) mod metacache;
+mod own;
 pub mod regions;
 mod run;
 mod softlist;
@@ -49,6 +50,7 @@ pub use icons::*;
 pub use info::*;
 pub(crate) use meta::libretro_game;
 use meta::*;
+pub use own::*;
 pub use run::*;
 pub use types::*;
 
