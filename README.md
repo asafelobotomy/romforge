@@ -116,7 +116,7 @@ These hotkeys work in every supported emulator:
 
 | Hold | Press | Does |
 |---|---|---|
-| Select | Start | Quit the game |
+| Select | Start (held a moment) | Quit the game |
 | Select | R1 / L1 | Save / load a state |
 | Select | R2 / L2 (held) | Fast forward / rewind |
 | L3 | R3 | The emulator's menu |

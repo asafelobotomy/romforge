@@ -27,3 +27,23 @@ test("the picker names each version by its whole title and kind", () => {
   assert.equal(versionKind(rows[1]), "Other region");
   assert.equal(versionKind({ category: "patch_hack" }), "Hack");
 });
+
+test("a second Play while a game is starting is the same press", async () => {
+  const { startGame } = await import("../src/play.js");
+  let launches = 0;
+  let let_go;
+  const call = (cmd) => (assert.equal(cmd, "launch"), launches++, new Promise((r) => (let_go = () => r({ emulator: "mGBA", system: "gba" }))));
+  const shown = [];
+  const ctx = { call, nowPlaying: { started: (r) => shown.push(r.emulator) }, setNote: () => {} };
+  const first = startGame(rows[0], {}, ctx);
+  await startGame(rows[0], {}, ctx);
+  assert.equal(launches, 1, "not launched twice");
+  let_go();
+  await first;
+  assert.deepEqual(shown, ["mGBA"]);
+  // Once it has started (or failed), Play works again.
+  const again = startGame(rows[1], {}, ctx);
+  let_go();
+  await again;
+  assert.equal(launches, 2);
+});

@@ -6,7 +6,8 @@ import { pad } from "./pad/pad.svelte.js";
 // (its state is passed in, not imported).
 
 /// The shoulders (platforms), the triggers (first and last game), Start
-/// (Settings) and Select (Emulator Settings). True when it did something.
+/// (Settings) and Select (Emulator Settings), neither while a job runs
+/// (`d.busy`). True when it did something.
 export function desktopPad(action, d) {
   const games = d.rows.filter((r) => !r.head);
   if (action === "page_up" || action === "page_down") {
@@ -15,8 +16,11 @@ export function desktopPad(action, d) {
     d.setPlatform(all[(i + (action === "page_down" ? 1 : all.length - 1)) % all.length]);
   } else if ((action === "first" || action === "last") && games.length) {
     d.reveal((action === "first" ? games[0] : games[games.length - 1]).id);
-  } else if (action === "menu") d.settings.openSettings();
-  else if (action === "context") d.emulators.openEmulatorSettings();
+  } else if (action === "menu" || action === "context") {
+    // Not while a job runs, as the toolbar's buttons.
+    if (d.busy) return false;
+    action === "menu" ? d.settings.openSettings() : d.emulators.openEmulatorSettings();
+  }
   else return false;
   return true;
 }
@@ -48,4 +52,23 @@ export function rowPad(action, id, d) {
     d.select(click(sel, d.rows, id));
   } else return false;
   return true;
+}
+
+/// A key on the library that isn't a selection key: Enter plays the
+/// selected game ("play") when the focus is on a game's row or on nothing
+/// (a button elsewhere keeps its own Enter), Ctrl+F goes to the filter
+/// from anywhere but a question. `at`: the element with the focus; `free`:
+/// the key is no one else's (a field's, a page being read).
+export function libraryKey(e, at, free) {
+  if (e.repeat || e.altKey || e.defaultPrevented) return null;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !at?.closest?.('[role="dialog"], .scrim')) {
+    const box = document.querySelector(".app .list .search");
+    if (!box) return null;
+    e.preventDefault();
+    box.focus();
+    box.select();
+    return "filter";
+  }
+  const list = !at || at === document.body || !!at.closest?.("[data-pad-row]");
+  return e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey && free && list ? "play" : null;
 }

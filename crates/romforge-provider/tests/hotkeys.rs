@@ -102,9 +102,11 @@ fn the_pad_quits_the_game_and_the_app_draws_the_ring() {
     });
     games.pad(&button(LeftStick, false));
 
-    // Select + Start: quit.
+    // Select + Start, held a moment: quit.
     games.pad(&button(Back, true));
     games.pad(&button(Start, true));
+    std::thread::sleep(Duration::from_millis(700));
+    games.pad(&PadEvent::Tick);
     let end = ended
         .recv_timeout(Duration::from_secs(20))
         .expect("the game to end");

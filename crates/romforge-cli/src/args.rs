@@ -10,8 +10,13 @@ use crate::subcommands::{
     ScummvmCommand, SearchCommand, SteamCommand, ThemesCommand, UqSearchCommand,
 };
 
+/// The commands that sound alike, told apart.
+const WHICH: &str = "Which one?
+  Files: `import` brings a scanned folder's games into the RomForge folder; `cleanup` does the same from the Source in Settings; `organize` only renames and moves, without repacking; `convert` compresses disc images where they are.
+  Lists: `games` is the library as the app shows it (`browse` the same for a fixed command line, `info` one game's details); `overview` and `dashboard` are summaries; `report` is per file and per DAT.";
+
 #[derive(Parser)]
-#[command(version, about = "Catalog, identify and organize retro ROM collections")]
+#[command(version, about = "Catalog, identify and organize retro ROM collections", after_help = WHICH)]
 pub struct Cli {
     /// SQLite database [default: the RomForge folder's (`home create`), else
     /// $XDG_DATA_HOME/romforge/romforge.db]
@@ -220,7 +225,7 @@ pub enum Command {
     /// romforge-themes index
     #[command(subcommand)]
     Themes(ThemesCommand),
-    /// Show or change your Source / Library folders and cleanup options
+    /// Show or change the settings: folders, cleanup, display, the fullscreen mode, sources' keys and more
     Settings {
         #[command(flatten)]
         more: Box<crate::cmd::settings::MoreSettings>,

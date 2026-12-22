@@ -104,8 +104,13 @@ fn main() {
         // First: a second start (the menu, a desktop launcher, while romforge
         // sits in the tray) brings this window forward and exits, instead of
         // a second library writer and a second tray icon.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             tray::show_window(app);
+            // Started again as the fullscreen mode (Steam's shortcut): this
+            // window goes there.
+            if start::start_options(argv.iter().skip(1)).fullscreen {
+                let _ = tauri::Emitter::emit(app, "start-fullscreen", ());
+            }
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())

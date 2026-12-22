@@ -172,3 +172,37 @@ fn start_fullscreen_round_trips() {
     lib.save_settings(&on).unwrap();
     assert!(lib.settings().unwrap().start_fullscreen);
 }
+
+#[test]
+fn a_source_that_is_away_doesnt_hold_up_the_other_settings() {
+    let (_t, s, l) = dirs();
+    let mut conn = crate::db::open_in_memory().unwrap();
+    let first = Settings {
+        source_dir: Some(s.clone()),
+        library_dir: Some(l),
+        ..load(&conn).unwrap()
+    };
+    let stored = save(&mut conn, &first).unwrap();
+    // Its drive unplugged: another setting still saves, the Source kept.
+    std::fs::remove_dir(&s).unwrap();
+    let kept = save(
+        &mut conn,
+        &Settings {
+            attract_minutes: 5,
+            ..stored.clone()
+        },
+    )
+    .unwrap();
+    assert_eq!(kept.source_dir, stored.source_dir);
+    assert_eq!(load(&conn).unwrap().attract_minutes, 5);
+    // A folder newly set must still be there.
+    let err = save(
+        &mut conn,
+        &Settings {
+            source_dir: Some(s.join("other")),
+            ..kept
+        },
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("Source folder"));
+}

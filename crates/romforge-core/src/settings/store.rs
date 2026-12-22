@@ -75,18 +75,19 @@ pub fn save(conn: &mut Connection, s: &Settings) -> Result<Settings, Error> {
 /// imported games go to that folder, so "keep originals" needs no Library
 /// folder there.
 pub fn save_in(conn: &mut Connection, s: &Settings, home: bool) -> Result<Settings, Error> {
+    let stored = load(conn)?;
     let s = if home && s.keep_originals {
         Settings {
             keep_originals: false,
             ..s.clone()
         }
-        .validated()
+        .validated_beside(Some(&stored))
         .map(|v| Settings {
             keep_originals: true,
             ..v
         })?
     } else {
-        s.validated()?
+        s.validated_beside(Some(&stored))?
     };
     let tx = conn.transaction()?;
     {

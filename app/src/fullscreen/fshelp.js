@@ -6,7 +6,7 @@
 // running from the mode; `keys` the bar names keys, not a pad's buttons
 // (the search types from a keyboard, so its keys do other things).
 export function helpBar({ menu, screen, buttons = [], button = 0, quitChord = "", boxOpen, focus, layout, fav, keyboard, searchOn, playing, keys = false }) {
-  const quit = quitChord ? [[quitChord, "Quits a game"]] : [];
+  const quit = quitChord ? [[quitChord, "Held: quits a game"]] : [];
   if (menu) return [["move", "Move"], ["accept", "Choose"], ["back", "Close"]];
   if (playing) return [["accept", "Stop the game"], ["north", "Frame generation"], ...quit];
   if (screen === "search" && searchOn === "results") return [["move", "Move"], ["accept", "Open"], ["back", "Keyboard"]];

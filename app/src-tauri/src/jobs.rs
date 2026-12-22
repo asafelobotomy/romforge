@@ -138,3 +138,41 @@ pub fn job_cancel(jobs: tauri::State<'_, Jobs>, job: u64) {
         c.cancel();
     }
 }
+
+/// Whether a job that can be stopped (a scan, an import, a download, a
+/// conversion) is running.
+pub fn running(app: &tauri::AppHandle) -> bool {
+    let jobs = app.state::<Jobs>();
+    !jobs.0.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+}
+
+/// The window was closed while a job runs: quit and cut it off (what it
+/// had finished stays, and its journal undoes it), or let it finish.
+pub fn ask_to_quit(app: &tauri::AppHandle) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let handle = app.clone();
+    app.dialog()
+        .message("A job is still running. Quit romforge and stop it where it is?")
+        .title("Quit romforge")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Stop and quit".into(),
+            "Let it finish".into(),
+        ))
+        .show(move |yes| {
+            if yes {
+                // Asked to stop at its next safe point first, then out.
+                let jobs = handle.state::<Jobs>();
+                for c in jobs
+                    .0
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .values()
+                    .flatten()
+                {
+                    c.cancel();
+                }
+                handle.exit(0);
+            }
+        });
+}

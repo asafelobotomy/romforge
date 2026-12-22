@@ -3,7 +3,7 @@
   import ErrorLine from "./ErrorLine.svelte";
   import BiosSetting from "./BiosSetting.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { open as pickFolder } from "./dialogs.js";
+  import { ask, open as pickFolder } from "./dialogs.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { iconCredits } from "./facts.js";
   import { edit } from "./jobs.svelte.js";
@@ -103,8 +103,13 @@
     knowFsInfo(info);
     knowDefaults(info);
     open = true;
+    setTimeout(() => (clean = edits())); // once its parts have settled
   }
 
+  // Closed with edits not saved (Escape, a click beside it, Cancel): asked first.
+  let clean = "";
+  const edits = () => JSON.stringify([draft, regionsText]);
+  export const close = async () => void ((edits() === clean || (await ask("Close Settings without saving what you changed?", { title: "Settings", kind: "warning" }))) && (open = false));
   async function browse(field) {
     const dir = await pickFolder({ directory: true, multiple: false, defaultPath: draft[field] ?? undefined });
     if (typeof dir === "string") draft[field] = dir;
@@ -132,7 +137,7 @@
 </script>
 
 {#if open && draft}
-  <div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && (open = false)}>
+  <div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
     <div class="dialog tall" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
 
@@ -380,7 +385,7 @@
 
       {#if settingsError}<ErrorLine text={settingsError} />{/if}
       <div class="actions">
-        <button onclick={() => (open = false)}>Cancel</button>
+        <button onclick={close}>Cancel</button>
         <button class="primary" onclick={saveSettings}>Save</button>
       </div>
     </div>

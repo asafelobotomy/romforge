@@ -219,11 +219,20 @@ impl Settings {
     /// cleanup could feed on its own output). Staging may not exist yet but
     /// must stay outside both.
     pub fn validated(&self) -> Result<Settings, Error> {
+        self.validated_beside(None)
+    }
+
+    /// [`Settings::validated`], with what is `stored` now: a Source or
+    /// Library kept as it was may be away (its drive unplugged), so the
+    /// other settings can still be saved meanwhile.
+    pub(crate) fn validated_beside(&self, stored: Option<&Settings>) -> Result<Settings, Error> {
         let bad = |m: String| Err(Error::Settings(m));
-        let existing = |label: &str, p: &Option<PathBuf>| -> Result<Option<PathBuf>, Error> {
+        type Dir = Option<PathBuf>;
+        let existing = |label: &str, p: &Dir, was: Option<&Dir>| -> Result<Dir, Error> {
             match p {
                 None => Ok(None),
                 Some(p) if p.as_os_str().is_empty() => Ok(None),
+                Some(p) if was.is_some_and(|w| w.as_ref() == Some(p)) && !p.exists() => Ok(Some(p.clone())),
                 Some(p) => {
                     let c = std::fs::canonicalize(p)
                         .map_err(|e| Error::Settings(format!("{label} folder {}: {e}", p.display())))?;
@@ -237,8 +246,8 @@ impl Settings {
                 }
             }
         };
-        let source = existing("Source", &self.source_dir)?;
-        let library = existing("Library", &self.library_dir)?;
+        let source = existing("Source", &self.source_dir, stored.map(|s| &s.source_dir))?;
+        let library = existing("Library", &self.library_dir, stored.map(|s| &s.library_dir))?;
         let staging = match &self.staging_dir {
             Some(p) if !p.as_os_str().is_empty() => {
                 Some(std::fs::canonicalize(p).or_else(|_| std::path::absolute(p))?)
