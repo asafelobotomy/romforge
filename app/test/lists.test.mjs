@@ -67,3 +67,33 @@ test("typing goes to the first title that starts so, else a word in one", () => 
   assert.equal(typedMatch(rows, "be"), "s", "a version's row isn't one to go to");
   assert.equal(typedMatch(rows, "zz"), null);
 });
+
+test("status lists, minus words and titles filed without their article", async () => {
+  const { filterWords } = await import("../src/listing.js");
+  const { sortTitle } = await import("../src/labels.js");
+  const { gamesFor, nextSort } = await import("../src/fullscreen/fshome.js");
+  const m = { ...marks(), status: new Map([[gameKey(lib[0]), "playing"], [gameKey(lib[3]), "finished"]]) };
+  const ids = (list, filter = "") => libraryRows(grouped(lib, { key: "title", dir: 1 }), "*", filter, () => false, list, m).map((r) => r.id);
+  assert.deepEqual(ids("playing"), ["a"]);
+  assert.deepEqual(ids("finished"), ["c"]);
+  assert.deepEqual(ids("dropped"), []);
+  // "-word" leaves titles out; a hyphen inside a word is text.
+  assert.deepEqual(filterWords("Soccer  -FIFA -pro"), { has: "soccer", lacks: ["fifa", "pro"] });
+  assert.deepEqual(filterWords("x-men - 2"), { has: "x-men - 2", lacks: [] });
+  assert.deepEqual(ids("all", "a -alpha"), ["b", "d", "c"]);
+  assert.deepEqual(ids("all", "-beta -delta"), ["a", "c"]);
+  // Articles: filed, sorted and jumped to under the next word.
+  assert.equal(sortTitle("The Legend of Zelda"), "Legend of Zelda");
+  assert.equal(sortTitle("A Boy and His Blob"), "Boy and His Blob");
+  assert.equal(sortTitle("An Untitled Story"), "Untitled Story");
+  assert.equal(sortTitle("Theme Park"), "Theme Park");
+  assert.equal(sortTitle("A"), "A");
+  const the = [row("z", "Zed"), row("t", "The Castle"), row("b", "Bomber")];
+  assert.deepEqual(grouped(the, { key: "title", dir: 1 }).all.map((r) => r.id), ["b", "t", "z"]);
+  assert.equal(fileUnder(the[1], "title"), "C");
+  const none = { ...marks({ played: [[the[0], 50, 9], [the[2], 900, 5]] }) };
+  assert.deepEqual(gamesFor("*", the, none, "title").map((r) => r.id), ["b", "t", "z"]);
+  assert.deepEqual(gamesFor("*", the, none, "played").map((r) => r.id), ["b", "z", "t"]);
+  assert.deepEqual(gamesFor("*", the, none, "recent").map((r) => r.id), ["z", "b", "t"]);
+  assert.equal(nextSort("recent"), "title");
+});

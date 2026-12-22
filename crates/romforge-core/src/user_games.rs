@@ -11,6 +11,9 @@ use crate::launch::{Env, Played, play_summary};
 const FAVOURITE: &str = "favourite";
 const EMULATOR: &str = "emulator";
 const HIDDEN: &str = "hidden";
+const STATUS: &str = "status";
+/// How far along a game is, as its player marks it.
+pub const STATUSES: [&str; 3] = ["playing", "finished", "dropped"];
 /// A hidden platform is kept as a row of its own, with no title.
 const WHOLE_PLATFORM: &str = "";
 
@@ -64,6 +67,19 @@ pub fn set_platform_hidden(conn: &Connection, system: &str, on: bool) -> Result<
     set(conn, system, WHOLE_PLATFORM, HIDDEN, on.then_some("1"))
 }
 
+/// Mark a game as one of [`STATUSES`], or with none take the mark away.
+pub fn set_status(conn: &Connection, system: &str, title: &str, status: Option<&str>) -> Result<(), Error> {
+    if let Some(s) = status
+        && !STATUSES.contains(&s)
+    {
+        return Err(Error::Launch(format!(
+            "{s:?} isn't a status: {}",
+            STATUSES.join(", ")
+        )));
+    }
+    set(conn, system, title, STATUS, status)
+}
+
 /// The emulator picked for a game (its name as `launch` takes it:
 /// `retroarch:<core>`, a known emulator's or one the user added).
 pub fn emulator(conn: &Connection, system: &str, title: &str) -> Result<Option<String>, Error> {
@@ -105,6 +121,9 @@ pub struct Marks {
     pub hidden: Vec<(String, String)>,
     /// Hidden platforms, by system key.
     pub hidden_platforms: Vec<String>,
+    /// The games marked playing, finished or dropped: system key, title
+    /// and which.
+    pub status: Vec<(String, String, String)>,
 }
 
 pub fn marks(conn: &Connection) -> Result<Marks, Error> {
@@ -119,7 +138,12 @@ pub fn marks(conn: &Connection) -> Result<Marks, Error> {
     let (platforms, hidden): (Vec<_>, Vec<_>) = list(HIDDEN)?
         .into_iter()
         .partition(|(_, title)| title == WHOLE_PLATFORM);
+    let status = conn
+        .prepare_cached("SELECT system, title, value FROM user_games WHERE key = ?1 ORDER BY system, title")?
+        .query_map([STATUS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<Result<_, _>>()?;
     Ok(Marks {
+        status,
         favourites,
         played: play_summary(conn)?,
         hidden,

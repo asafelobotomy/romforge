@@ -11,6 +11,12 @@ import { versionKind, versionName } from "../versions.js";
 import { bookshelfMenu } from "./fsshelf.js";
 import { canStart, UNPACK_CHOICES } from "../unpack.js";
 import { jobs } from "../jobs.svelte.js";
+import { nextSort, sortLabel } from "./fshome.js";
+import { STATUSES, statusLabel } from "../lists.js";
+import { setStatus, statusOf } from "./marks.svelte.js";
+
+// Not marked → playing → finished → dropped → not marked.
+const nextStatus = (s) => [...STATUSES.map(([v]) => v), null][STATUSES.findIndex(([v]) => v === s) + 1];
 
 export function mainMenu(act, { sort, art }) {
   return {
@@ -25,7 +31,7 @@ export function mainMenu(act, { sort, art }) {
       ...(act.framegen ? [{ label: "Frame generation…", run: () => act.framegen() }] : []),
       { label: "Details…", run: () => detailsMenu(act, act.details()) },
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
-      { label: `Sort: ${sort === "title" ? "Title" : "Year"} (change)`, run: () => act.sort(sort === "title" ? "year" : "title") },
+      { label: `Sort: ${sortLabel(sort)} (change)`, run: () => act.sort(nextSort(sort)) },
       { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => act.art(art === "box3d" ? "boxart" : "box3d") },
       ...(act.hidden?.() ? [{ label: "Hidden games…", run: () => act.hidden() }] : []),
       // A job cut off by quitting is said so first (its label, without the "…").
@@ -35,13 +41,15 @@ export function mainMenu(act, { sort, art }) {
 }
 
 // Select: what can be done with the focused game, else the platform.
-export function contextMenu(act, game, versions) {
+export function contextMenu(act, game, versions, index = 0) {
   const items = [];
   if (game && versions.length) items.push({ label: `Versions (${versions.length})`, run: () => versionsMenu(act, game, versions) });
+  const at = items.length;
+  if (game) items.push({ label: `Status: ${statusLabel(statusOf(game)) || "not marked"} (change)`, run: () => (setStatus(game, nextStatus(statusOf(game))), contextMenu(act, game, versions, at)) });
   if (game) items.push({ label: "Hide this game", run: () => ask(`Hide ${displayTitle(game)}? Start → Hidden games shows it again.`, () => act.hide(game)) });
   if (game) items.push({ label: "Show in desktop", run: () => act.desktop(game) });
   items.push({ label: "Back to desktop", run: () => act.leave() });
-  return { title: game ? displayTitle(game) : "Platform", index: 0, items };
+  return { title: game ? displayTitle(game) : "Platform", index, items };
 }
 
 // North on a game: play it, play another version, see it on the desktop.

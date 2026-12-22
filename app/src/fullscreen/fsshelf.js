@@ -2,7 +2,7 @@
 // their spines out, each at its real size (a row's box_size: width,
 // height, depth in millimetres). Pure, so it is tested in Node.
 
-import { displayTitle } from "../labels.js";
+import { displayTitle, sortTitle } from "../labels.js";
 import { HISTORY } from "./fshome.js";
 
 // A box's size, with a cartridge box's for a row that has none.
@@ -58,7 +58,7 @@ export const shelfMax = (p) => ((p?.details ?? "top") === "top" ? SHELF.max : SH
 // (oldest or newest first, games without one last), or longest played
 // first; ties by title.
 export function shelfSorted(games, sort, marks, keyOf) {
-  const title = (r) => displayTitle(r).toLowerCase();
+  const title = (r) => sortTitle(displayTitle(r)).toLowerCase();
   const seconds = (r) => marks.played.get(keyOf(r))?.seconds ?? 0;
   const by = {
     released: (a, b) => (a.year ?? 9999) - (b.year ?? 9999),

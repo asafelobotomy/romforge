@@ -13,8 +13,7 @@ use crate::subcommands::{
 #[derive(Parser)]
 #[command(version, about = "Catalog, identify and organize retro ROM collections", after_help = crate::WHICH)]
 pub struct Cli {
-    /// SQLite database [default: the RomForge folder's (`home create`), else
-    /// $XDG_DATA_HOME/romforge/romforge.db]
+    /// SQLite database [default: the RomForge folder's, else $XDG_DATA_HOME/romforge/romforge.db]
     #[arg(long, global = true, env = "ROMFORGE_DB")]
     pub db: Option<PathBuf>,
     #[command(subcommand)]
@@ -188,6 +187,8 @@ pub enum Command {
     /// Hide games or whole platforms from the lists, and show them again
     #[command(subcommand)]
     Hide(HideCommand),
+    #[command(flatten)]
+    More(crate::more::MoreCommand),
     /// The version Play starts for a game with several (Always run)
     #[command(subcommand)]
     AlwaysRun(AlwaysRunCommand),

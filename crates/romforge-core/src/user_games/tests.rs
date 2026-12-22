@@ -66,3 +66,25 @@ fn hidden_games_and_platforms_are_kept_apart() {
     assert!(set_platform_hidden(conn, "no such platform", true).is_err());
     assert!(set_hidden(conn, "SNES", "", true).is_err());
 }
+
+#[test]
+fn a_status_is_one_of_three_and_can_be_cleared() {
+    let lib = crate::Library::open_in_memory().unwrap();
+    lib.set_status("snes", "Chrono Trigger", Some("playing")).unwrap();
+    lib.set_status("snes", "EarthBound", Some("finished")).unwrap();
+    lib.set_status("snes", "Chrono Trigger", Some("dropped")).unwrap();
+    assert!(lib.set_status("snes", "EarthBound", Some("done")).is_err());
+    assert_eq!(
+        lib.marks().unwrap().status,
+        [
+            (
+                "snes".to_owned(),
+                "Chrono Trigger".to_owned(),
+                "dropped".to_owned()
+            ),
+            ("snes".to_owned(), "EarthBound".to_owned(), "finished".to_owned()),
+        ]
+    );
+    lib.set_status("snes", "Chrono Trigger", None).unwrap();
+    assert_eq!(lib.marks().unwrap().status.len(), 1);
+}

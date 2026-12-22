@@ -1,12 +1,14 @@
 // The lists a platform's games can be cut down to (Favourites, Recently
-// played, Most played, Never played, Hidden), what is hidden, and jumping
+// played, Most played, Never played, Playing, Finished, Dropped, Hidden),
+// what is hidden, and jumping
 // through a long list by letter. Pure, so it is tested in Node. A game is
 // keyed by its system and title, as favourites and play time are kept.
 // `marks`: { favourites, hidden: Sets of keys, hiddenPlatforms: Set of
-// system keys, played: Map key → { seconds, sessions, last_played } }.
+// system keys, played: Map key → { seconds, sessions, last_played },
+// status: Map key → "playing" | "finished" | "dropped" }.
 
 import { gameKey } from "./fullscreen/fshome.js";
-import { displayTitle } from "./labels.js";
+import { displayTitle, sortTitle } from "./labels.js";
 
 export const LISTS = [
   ["all", "All"],
@@ -14,8 +16,19 @@ export const LISTS = [
   ["recent", "Recently played"],
   ["most", "Most played"],
   ["never", "Never played"],
+  ["playing", "Playing"],
+  ["finished", "Finished"],
+  ["dropped", "Dropped"],
   ["hidden", "Hidden"],
 ];
+
+// How far along a game is, as its player marks it: [value, label].
+export const STATUSES = [
+  ["playing", "Playing"],
+  ["finished", "Finished"],
+  ["dropped", "Dropped"],
+];
+export const statusLabel = (s) => STATUSES.find(([v]) => v === s)?.[1] ?? "";
 
 // Hidden by itself or with its whole platform.
 export const hiddenRow = (r, marks) => marks.hidden.has(gameKey(r)) || marks.hiddenPlatforms.has(r.system);
@@ -40,6 +53,7 @@ export function inList(list, r, group, marks) {
   if (list === "fav") return marks.favourites.has(gameKey(r));
   if (list === "recent" || list === "most") return !!playOf(group, marks);
   if (list === "never") return !playOf(group, marks);
+  if (STATUSES.some(([s]) => s === list)) return marks.status?.get(gameKey(r)) === list;
   return list === "all";
 }
 
@@ -73,7 +87,7 @@ export function letterOf(title) {
 // What a game is filed under in a list sorted by `sort` ("title": its
 // letter; "year": its year; else nothing, and the jump goes to the ends).
 export function fileUnder(r, sort) {
-  if (sort === "title") return letterOf(displayTitle(r));
+  if (sort === "title") return letterOf(sortTitle(displayTitle(r)));
   if (sort === "year") return r.year ?? "?";
   if (sort === "platform") return r.system_name ?? "";
   return null;

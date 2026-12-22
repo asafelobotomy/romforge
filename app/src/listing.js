@@ -1,6 +1,6 @@
 import { sorted } from "./sort.js";
 import { versionLines } from "./versions.js";
-import { displayTitle, statusRank } from "./labels.js";
+import { displayTitle, statusRank, sortTitle } from "./labels.js";
 import { inList, inOrder } from "./lists.js";
 
 // How the library is shown: a list, or cards of box art, 3D boxes or
@@ -30,7 +30,7 @@ export function storeView(name, mode) {
 
 // The list's sort (games by it, and the versions under each heading).
 const listGetters = {
-  title: displayTitle,
+  title: (r) => sortTitle(displayTitle(r)),
   platform: (r) => r.system_name,
   year: (r) => r.year,
   status: (r) => statusRank(r.status),
@@ -63,14 +63,15 @@ export function grouped(libRows, listSort) {
 // `list` cuts the games down to one of lists.js' (by `marks`; hidden
 // games show only in Hidden); the unidentified files have no lists.
 export function libraryRows({ all, members }, platform, filter, isOpen, list = "all", marks = null) {
-  const f = filter.toLowerCase();
+  const { has, lacks } = filterWords(filter);
   const groupOf = (r) => (r.group ? members.get(r.group) : [r]);
   const match = (r) =>
     // All games and each platform: games only; Unidentified: whatever
     // isn't matched yet (unknown files, CRC-only candidates, other
     // platforms' matches, patches for no game), whatever its platform.
     (platform === "*" ? !r.unmatched : platform === "" ? r.unmatched : r.system === platform && !r.unmatched) &&
-    (!f || lowered(r).includes(f));
+    (!has || lowered(r).includes(has)) &&
+    !lacks.some((w) => lowered(r).includes(w));
   const listed = marks && platform !== "";
   const games = all.filter((r) => r.main && groupOf(r).some(match) && (!listed || inList(list, r, groupOf(r), marks)));
   const out = [];
@@ -79,6 +80,19 @@ export function libraryRows({ all, members }, platform, filter, isOpen, list = "
     if (r.group && isOpen(r.group)) out.push(...versionLines(r.group, groupOf(r).filter((m) => !m.main), isOpen));
   }
   return out;
+}
+
+// What the filter asks for: the text a title must hold, and the words
+// it must not ("soccer -fifa": soccer games but FIFA's; a lone "-" or a
+// hyphen inside a word is plain text).
+export function filterWords(filter) {
+  const lacks = [];
+  const has = filter
+    .toLowerCase()
+    .replace(/(^|\s)-(\S+)/g, (_, space, word) => (lacks.push(word), space))
+    .replace(/\s+/g, " ")
+    .trim();
+  return { has, lacks };
 }
 
 // A row's titles as the filter reads them, worked out once per row (kept

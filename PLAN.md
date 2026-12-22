@@ -4194,11 +4194,16 @@ Chromium with a simulated pad); Show in folder was not run against a real
 file manager, and does nothing in Game Mode, which has none; uQ's launcher
 and `games` still list hidden games.
 
-The other fourteen, not built, in the order they were ranked: titles
-sorted without "The" and "A", and more sorts in the fullscreen mode;
-collections of your own, and a search saved as one; a game marked as
-playing, finished or dropped; filters in the fullscreen mode (genre,
-players, region); words left out of the filter ("soccer -fifa"); a game's
+The owner then asked for the other fourteen (2026-12-22), built in
+batches.
+
+*(Built 2026-12-22.)* Titles sorted without "The", "A" and "An", and
+more sorts in the fullscreen mode (Platform, Most played, Last played);
+a game marked as playing, finished or dropped, with a list for each;
+words left out of the filter ("soccer -fifa").
+
+Still to build: collections of your own, and a search saved as one;
+filters in the fullscreen mode (genre, players, region); a game's
 facts edited by hand, and choosing which ones Enrich replaces; a search
 inside Settings; shaders and bezels per platform; a copy of the saves in a
 second folder (for Syncthing or a cloud drive; rule 7 rules out rclone);

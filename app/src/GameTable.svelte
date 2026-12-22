@@ -6,7 +6,8 @@
   import { listLabel } from "./listLabel.js";
   import { markOf } from "./labels.js";
   import { canStart } from "./unpack.js";
-  import { isFavourite } from "./fullscreen/marks.svelte.js";
+  import { isFavourite, statusOf } from "./fullscreen/marks.svelte.js";
+  import { statusLabel as markLabel } from "./lists.js";
 
   // Games as a table: title, platform logo (`platformCol`: All games —
   // each platform's release stays its own row, logo to the right of the
@@ -93,7 +94,7 @@
         {/if}
         {@const plat = platformIcon(r)}
         <button class="tr" data-pad-row={scroll ? r.id : undefined} data-pad-kind={scroll ? "row" : undefined} data-pad-fold={r.main && r.versions > 1 && r.group ? "" : undefined} data-pad-play={canStart(r) ? "" : undefined} class:sel={picked ? picked.has(r.id) : r.id === selected} class:focus={r.id === selected} class:version={!r.main} class:missing={r.status === "missing"} onclick={(e) => open(r.id, e)}>
-          <span class="title" class:withstores={r.main && r.stores?.length} style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}><span class="tname">{#if r.main && scroll && isFavourite(r)}<span class="fav" title="A favourite">★</span>{/if}{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}{" "}<span class="nver">· {r.versions}</span>{/if}</span>{#if r.main}<StoreBadges stores={r.stores} />{/if}</span>
+          <span class="title" class:withstores={r.main && r.stores?.length} style={r.depth ? `padding-left: ${0.7 + r.depth * 1.1}rem` : undefined} title={r.main ? r.title : undefined}><span class="tname">{#if r.main && scroll && isFavourite(r)}<span class="fav" title="A favourite">★</span>{/if}{listLabel(r, regionFlags)}{#if r.main && r.versions > 1}{" "}<span class="nver">· {r.versions}</span>{/if}{#if r.main && scroll && statusOf(r)}{" "}<span class="nver">· {markLabel(statusOf(r)).toLowerCase()}</span>{/if}</span>{#if r.main}<StoreBadges stores={r.stores} />{/if}</span>
           {#if platformCol}
             <span class="plat" title={plat?.name}>
               {#if plat?.src}
