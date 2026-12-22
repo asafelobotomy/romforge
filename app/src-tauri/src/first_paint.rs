@@ -15,8 +15,18 @@ const LIGHT: Color = Color(0xdc, 0xdc, 0xe3, 255);
 const DARK: Color = Color(0x22, 0x22, 0x28, 255);
 /// The colours of `tokens.json` the page uses.
 const COLOURS: [&str; 12] = [
-    "bg", "surface", "surface_alt", "overlay", "text", "text_muted", "accent", "accent_text",
-    "border", "success", "warning", "error",
+    "bg",
+    "surface",
+    "surface_alt",
+    "overlay",
+    "text",
+    "text_muted",
+    "accent",
+    "accent_text",
+    "border",
+    "success",
+    "warning",
+    "error",
 ];
 
 /// A `#rrggbb` or `#rrggbbaa` value; anything else is left out, so a broken or hostile tokens
@@ -40,7 +50,10 @@ struct Uq {
 
 fn uq(tokens: Option<&str>) -> Option<Uq> {
     let tokens: Value = serde_json::from_str(tokens?).ok()?;
-    let variant = tokens.get("variant")?.as_str().filter(|v| matches!(*v, "dark" | "light"))?;
+    let variant = tokens
+        .get("variant")?
+        .as_str()
+        .filter(|v| matches!(*v, "dark" | "light"))?;
     let colours = tokens.get("colors")?;
     let (_, background) = colour(colours.get("bg")?)?;
     let mut script = format!("r.setAttribute('data-uq-variant','{variant}');");
@@ -58,11 +71,13 @@ pub fn create_window(app: &App) -> tauri::Result<WebviewWindow> {
     let mut builder = WebviewWindowBuilder::from_config(app, config)?.visible(false);
     let uq = uq(crate::uq_tokens::uq_tokens().as_deref());
     if let Some(uq) = &uq {
-        builder = builder.background_color(uq.background).initialization_script(format!(
-            "(()=>{{const r=document.documentElement;if(!r)return;{}\
+        builder = builder
+            .background_color(uq.background)
+            .initialization_script(format!(
+                "(()=>{{const r=document.documentElement;if(!r)return;{}\
              r.style.setProperty('--bg','var(--uq-bg)');}})();",
-            uq.script
-        ));
+                uq.script
+            ));
     }
     let window = builder.build()?;
     if uq.is_none() {
@@ -92,7 +107,11 @@ mod tests {
 
     #[test]
     fn nothing_without_usable_tokens() {
-        for tokens in [None, Some("{"), Some(r##"{"variant":"dark","colors":{"bg":"blue"}}"##)] {
+        for tokens in [
+            None,
+            Some("{"),
+            Some(r##"{"variant":"dark","colors":{"bg":"blue"}}"##),
+        ] {
             assert!(uq(tokens).is_none());
         }
     }
