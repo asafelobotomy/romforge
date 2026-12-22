@@ -12,7 +12,7 @@
   // identified (or the selected ones), where only the sure suggestions can
   // be ticked: several facts agree, one from the file itself, none
   // contradicts and no other game fits as well. The rest say why.
-  let { open = $bindable(false), note = $bindable(""), call, load } = $props();
+  let { open = $bindable(false), note = $bindable(""), call, load, searchFor } = $props();
   let busy = $state("");
   let items = $state.raw([]);
   let ticked = $state({});
@@ -21,13 +21,15 @@
 
   const strong = (it) => (auto ? !!it.sure : it.acceptable);
   const label = (s) => s.derived ? `${s.derived.relation} of ${s.title}${s.derived.tag ? ` (${s.derived.tag})` : ""}` : s.title;
+  const rest = $derived(items.filter((it) => !strong(it)).map((it) => it.row_id));
   const n = $derived(items.filter((it) => ticked[it.row_id]).length);
 
   export async function openNaming(only, sure = false) {
     error = "";
     auto = sure;
     if (auto && !only?.length) only = null;
-    const q = ((await call("search_queue", { only })) ?? []).filter((it) => it.need === "identify");
+    const q = (await call("search_queue", { only }))?.filter((it) => it.need === "identify");
+    if (!q) return; // the status line says why
     if (!q.length) {
       note = only ? "Nothing selected needs naming: each is matched by hash or named by you." : "Nothing is unidentified.";
       return;
@@ -59,13 +61,13 @@
           {items.filter(strong).length} of {items.length} can be named for sure: at least three facts agree (title, header title and
           platform, serial, size, CRC32, region, a patch beside it), one read from the file itself, nothing contradicts and no
           other game fits as well. They show as "identified by you", marked as romforge's pick, never verified; Forget undoes
-          it and keeps romforge from naming it again. The others say why: open Search for them.
+          it and keeps romforge from naming it again. The others say why.
         </p>
       {:else}
       <p class="hint">
         Each ticked file is named by its suggestion, as you would in Search: "identified by you", or a translation or hack of
         the game when its name says so. Nothing is verified, and Forget undoes it. Only a name match or better can be
-        ticked; open Search for the rest.
+        ticked.
       </p>
       {/if}
       <ul class="choices">
@@ -90,6 +92,10 @@
       </ul>
       {#if error}<ErrorLine text={error} cls="error" />{/if}
       <div class="actions">
+        {#if rest.length}
+          <button onclick={() => ((open = false), searchFor(rest))} disabled={!!busy} title="Close this without naming anything, and go through the files that can't be ticked one by one">Search {rest.length === items.length ? "these" : "the other"} {rest.length} one by one…</button>
+          <span class="spacer"></span>
+        {/if}
         <button onclick={() => (open = false)} disabled={!!busy}>Close</button>
         <button class="primary" onclick={name} disabled={!n || !!busy}>{busy || `Name ${n}`}</button>
       </div>

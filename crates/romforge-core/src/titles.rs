@@ -11,6 +11,9 @@ use std::collections::{BTreeSet, HashMap};
 
 #[cfg(test)]
 mod tests;
+mod typed;
+
+pub use typed::score_typed;
 
 /// Words that name a different game or edition when they differ.
 const EDITION_WORDS: &[&str] = &[

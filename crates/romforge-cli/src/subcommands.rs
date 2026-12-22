@@ -129,7 +129,8 @@ pub enum SearchCommand {
         /// dat or wikidata
         #[arg(long, default_value = "dat")]
         scraper: String,
-        /// Only this platform (system key)
+        /// Only this platform (system key), or `*` for every one (by
+        /// default the row's own, else those that fit the file)
         #[arg(long)]
         system: Option<String>,
     },

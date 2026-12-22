@@ -22,8 +22,9 @@ test("the help bar for uQ's keyboard, the results and a game running", () => {
 });
 
 test("the search's help bar on a keyboard names its keys", () => {
-  const keys = helpBar({ screen: "search", keys: true });
-  assert.deepEqual(keys[1], ["accept", "Results"], "Enter goes to the results");
+  const keys = helpBar({ screen: "search", keys: true, searchOn: "typed" });
+  assert.deepEqual(keys[0], ["accept", "Results"], "once typed, Enter goes to the results");
+  assert.deepEqual(helpBar({ screen: "search", keys: true })[1], ["accept", "Type"], "before that, Enter presses the key lit");
   assert.deepEqual(keys.at(-1), ["back", "Close"], "Escape leaves");
   assert.deepEqual(helpBar({ screen: "search", keys: true, searchOn: "results" })[2], ["back", "Keyboard"]);
 });

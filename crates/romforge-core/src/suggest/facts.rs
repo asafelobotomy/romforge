@@ -60,11 +60,9 @@ pub(super) fn facts(
     system: Option<&str>,
     patches: &mut crate::patch::PatchFinder,
 ) -> Result<Facts, Error> {
-    let own = crate::search::default_text(d);
-    let text = text
-        .filter(|t| !t.trim().is_empty())
-        .map(str::to_owned)
-        .unwrap_or_else(|| own.clone());
+    let own = crate::search::default_text(&d.row);
+    let typed = text.map(str::trim).filter(|t| !t.is_empty());
+    let text = typed.map_or_else(|| own.clone(), str::to_owned);
     // A compressed disc image counts by the plain image it holds.
     let sizes: Vec<u64> = d
         .files
@@ -92,7 +90,7 @@ pub(super) fn facts(
         Some(key) => systems::by_key(key).map(|s| vec![s.id]).unwrap_or_default(),
         None => Vec::new(),
     };
-    if systems.is_empty() {
+    if systems.is_empty() && system != Some(crate::search::EVERY_PLATFORM) {
         systems = dedup(header_systems.iter().chain(&ext_systems).copied());
     }
     let mut crc = BTreeSet::new();
@@ -165,6 +163,7 @@ pub(super) fn facts(
     }
     Ok(Facts {
         text,
+        typed: typed.is_some(),
         own,
         sizes,
         ids,

@@ -106,7 +106,11 @@ pub(super) fn assess(
     alias: Option<&str>,
 ) -> Result<Option<Suggestion>, Error> {
     let mut ev = Vec::new();
-    let mut score = titles::score(&f.text, title);
+    let mut score = if f.typed {
+        titles::score_typed(&f.text, title)
+    } else {
+        titles::score(&f.text, title)
+    };
     let name_text = match score {
         s if s >= 1.0 => "Title matches".to_owned(),
         s if s >= 0.9 => "Title matches (subtitle missing)".to_owned(),
