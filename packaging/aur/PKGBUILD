@@ -29,7 +29,7 @@ conflicts=('romforge-bin')
 # Rust does its own LTO; makepkg's C flags for it break the bundled C code.
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('90fddee53ae529f352564900571ef12994d099ece1ffc5ac23b9320dc98169b9')
+sha256sums=('9f036e9c91b38fcc195cc8a3a188997c59ac8403b9cd69278b9bf16455f4f45d')
 
 conflicts+=('oysterav<0.5.0' 'uq<0.3.86')  # uq-compat: from uQ's compat/family.toml
 
