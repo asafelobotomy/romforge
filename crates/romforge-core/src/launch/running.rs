@@ -151,6 +151,7 @@ mod tests {
             prepare: Default::default(),
             skipped: Vec::new(),
             framegen: Default::default(),
+            filter: Default::default(),
         };
         assert!(
             not_twice_in(t.path(), &spec).is_ok(),

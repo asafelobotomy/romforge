@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { framegenMenu, openFramegen } from "../src/fullscreen/fsframegen.js";
+import { framegenMenu, openFramegen, picture, pictureMenu } from "../src/fullscreen/fsframegen.js";
 
 const SETTINGS = [
   { key: "framegen", label: "Frame generation", kind: "choice", choices: [["off", "Off"], ["2", "2×"]] },
@@ -43,4 +43,22 @@ test("what is missing is said, and installed from there", async () => {
   assert.equal(after.items.length, 3);
   const failed = framegenMenu(view({ can_install: true }), null, null, { install: async () => Promise.reject("install: no network") }).items[0].run();
   assert.equal((await failed.next).items[0].label, "no network");
+});
+
+test("the screen filter's menu: every look in turn, Off once for every game", () => {
+  const settings = [{ key: "filter", label: "Screen filter", kind: "choice", default: "off", choices: [["off", "Off"], ["auto", "Automatic"]] }];
+  const v = { ...view(), settings };
+  const kept = [];
+  const io = { what: picture.filter, set: async (...a) => void kept.push(a[2]) };
+  let m = framegenMenu(v, null, null, io);
+  assert.equal(m.title, "Screen filter");
+  assert.deepEqual(labels(m), ["Screen filter: Off"]);
+  m = m.items[0].run();
+  assert.deepEqual(labels(m), ["Screen filter: Automatic"]);
+  m.items[0].run();
+  assert.deepEqual(kept, ["auto", null]);
+  const one = framegenMenu(v, { system: "SNES", title: "G", name: "G" }, null, io);
+  assert.equal(one.title, "G: screen filter");
+  assert.deepEqual(labels(one.items[0].run()), ["Screen filter: Off"], "a game can go without");
+  assert.deepEqual(pictureMenu({ filter: () => "f", framegen: () => "g" }).items.map((i) => i.run()), ["f", "g"]);
 });

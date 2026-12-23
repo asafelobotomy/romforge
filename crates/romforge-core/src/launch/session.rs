@@ -27,6 +27,8 @@ pub struct Playing {
     pub skipped: Vec<String>,
     /// Frame generation for it ([`LaunchSpec::framegen`]).
     pub framegen: crate::framegen::Use,
+    /// The filter over its picture ([`LaunchSpec::filter`]).
+    pub filter: crate::filters::Use,
 }
 
 /// How it ended.
@@ -67,6 +69,7 @@ impl Session {
     pub fn start(spec: &LaunchSpec) -> Result<Session, Error> {
         super::running::not_twice(spec)?;
         prepare(&spec.prepare)?;
+        crate::filters::begin(&spec.filter);
         let mut cmd = std::process::Command::new(&spec.program);
         cmd.args(&spec.args).envs(spec.env.iter().map(|(k, v)| (k, v)));
         let mut cmd = crate::host::wrap_game(cmd);
@@ -85,7 +88,10 @@ impl Session {
                 other => break other,
             }
         }
-        .map_err(|e| Error::Launch(format!("{}: {e}", spec.program.display())))?;
+        .map_err(|e| {
+            crate::filters::end();
+            Error::Launch(format!("{}: {e}", spec.program.display()))
+        })?;
         let started = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
@@ -99,6 +105,7 @@ impl Session {
                 started,
                 skipped: spec.skipped.clone(),
                 framegen: spec.framegen.clone(),
+                filter: spec.filter.clone(),
             },
             control: spec.prepare.control,
             child: Arc::new(Mutex::new(Some(child))),
@@ -147,6 +154,7 @@ impl Session {
         if self.gamemode {
             super::gamemode::unregister(self.playing.pid);
         }
+        crate::filters::end();
         let seconds = self.began.elapsed().as_secs();
         let asked = self.stopping.load(std::sync::atomic::Ordering::SeqCst);
         Ended {
@@ -239,6 +247,7 @@ impl Drop for Session {
         {
             std::thread::spawn(move || {
                 let _ = child.wait();
+                crate::filters::end();
             });
         }
     }

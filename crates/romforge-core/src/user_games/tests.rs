@@ -11,6 +11,7 @@ fn ended(game: &str, started: u64, seconds: u64) -> Ended {
             started,
             skipped: Vec::new(),
             framegen: Default::default(),
+            filter: Default::default(),
         },
         seconds,
         code: Some(0),

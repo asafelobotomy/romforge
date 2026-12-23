@@ -14,6 +14,7 @@ fn sleeper(seconds: &str) -> Arc<Session> {
         prepare: Default::default(),
         skipped: Vec::new(),
         framegen: Default::default(),
+        filter: Default::default(),
     };
     Arc::new(Session::start(&spec).unwrap())
 }

@@ -24,6 +24,7 @@ fn spec(dir: &Path, body: &str) -> LaunchSpec {
         prepare: Default::default(),
         skipped: Vec::new(),
         framegen: Default::default(),
+        filter: Default::default(),
     }
 }
 

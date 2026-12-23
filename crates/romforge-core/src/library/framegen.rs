@@ -4,10 +4,11 @@
 use crate::emusettings::{self, Setting, Values};
 use crate::{Error, Library, framegen, launch};
 
-/// What the menus and Emulator Settings show of frame generation.
+/// What the menus and Emulator Settings show of frame generation, and of
+/// the screen filter (`library/filters.rs`): `S` is what each needs here.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct FramegenView {
-    pub status: framegen::Status,
+pub struct PictureView<S> {
+    pub status: S,
     pub settings: &'static [Setting],
     /// Set for every emulator.
     pub global: Values,
@@ -15,16 +16,27 @@ pub struct FramegenView {
     pub game: Values,
 }
 
+pub type FramegenView = PictureView<framegen::Status>;
+
 impl Library {
     /// Frame generation for every emulator and for `game` (system, title).
     pub fn framegen(&self, game: Option<(&str, &str)>) -> Result<FramegenView, Error> {
+        self.picture(framegen::status(&self.env()?), emusettings::FRAMEGEN, game)
+    }
+
+    pub(super) fn picture<S>(
+        &self,
+        status: S,
+        settings: &'static [Setting],
+        game: Option<(&str, &str)>,
+    ) -> Result<PictureView<S>, Error> {
         let only = |mut v: Values| {
-            v.retain(|k, _| emusettings::FRAMEGEN.iter().any(|s| s.key == k));
+            v.retain(|k, _| settings.iter().any(|s| s.key == k));
             v
         };
-        Ok(FramegenView {
-            status: framegen::status(&self.env()?),
-            settings: emusettings::FRAMEGEN,
+        Ok(PictureView {
+            status,
+            settings,
             global: only(emusettings::load(&self.conn)?.global),
             game: only(match game {
                 Some((system, title)) => emusettings::game_settings(&self.conn, system, title)?,
@@ -46,6 +58,15 @@ impl Library {
                 "{key:?} isn't one of frame generation's"
             )));
         }
+        self.set_picture(game, key, value)
+    }
+
+    pub(super) fn set_picture(
+        &mut self,
+        game: Option<(&str, &str)>,
+        key: &str,
+        value: Option<&str>,
+    ) -> Result<(), Error> {
         let value = value.map(str::to_owned);
         match game {
             Some((system, title)) => {

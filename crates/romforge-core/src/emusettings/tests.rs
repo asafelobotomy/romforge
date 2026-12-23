@@ -224,6 +224,7 @@ fn installed_emulators_get_tabs() {
             "renderer",
             "vsync",
             "aspect",
+            "filter",
             "framegen",
             "framegen_flow",
             "framegen_fast"

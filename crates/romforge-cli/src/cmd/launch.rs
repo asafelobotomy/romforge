@@ -35,6 +35,9 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             for why in &spec.skipped {
                 println!("  passed over {why}");
             }
+            for note in [&spec.framegen.note, &spec.filter.note].into_iter().flatten() {
+                println!("  {note}");
+            }
             for w in &spec.prepare.writes {
                 let verb = if dry_run { "would set" } else { "sets" };
                 println!("  {verb} {} key(s) in {}", w.keys.len(), w.path.display());
@@ -133,6 +136,21 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
             let status = lib.framegen(None)?.status;
             if status.ready {
                 println!("Frame generation is ready.");
+            }
+            for m in &status.missing {
+                println!("{m}");
+            }
+        }
+        Command::Emulator(EmulatorCommand::Filters { install }) => {
+            if install {
+                match lib.install_filters()?.as_slice() {
+                    [] => println!("No installed Flatpak emulator lacks vkBasalt."),
+                    done => println!("vkBasalt installed for Flatpaks ({}).", done.join(", ")),
+                }
+            }
+            let status = lib.filter(None)?.status;
+            if status.ready {
+                println!("Screen filters are ready.");
             }
             for m in &status.missing {
                 println!("{m}");

@@ -12,7 +12,7 @@
   import RawSettings from "./RawSettings.svelte";
   import CustomEmulators from "./CustomEmulators.svelte";
   import EmulatorCatalog from "./EmulatorCatalog.svelte";
-  import FramegenStatus from "./FramegenStatus.svelte";
+  import PictureStatus from "./PictureStatus.svelte";
   import PlatformEmulators from "./PlatformEmulators.svelte";
   import { connectedPads, padName, padOptions } from "./padchoice.js";
 
@@ -147,12 +147,12 @@
             {:else}
               <label for="g-{s.key}">{s.label}</label>
               <select id="g-{s.key}" value={draft.global[s.key] ?? ""} onchange={(ev) => (draft.global[s.key] = ev.currentTarget.value)}>
-                <option value="">Each emulator's own</option>
-                {#each options(s) as [v, label]}<option value={v}>{label}</option>{/each}
+                <option value="">{s.default ? shown(s, s.default) : "Each emulator's own"}</option>
+                {#each options(s).filter(([v]) => v !== s.default) as [v, label]}<option value={v}>{label}</option>{/each}
               </select>
             {/if}
             <p class="hint">{s.hint} {users.length ? `Used by ${users.join(", ")}.` : "No installed emulator uses it yet."}</p>
-            {#if s.key === "framegen"}<FramegenStatus />{/if}
+            {#if s.key === "framegen" || s.key === "filter"}<PictureStatus of={s.key} />{/if}
           </section>
         {/each}
         {#if view.installed.length === 0}

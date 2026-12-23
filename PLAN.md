@@ -4068,6 +4068,26 @@ writes `.m3u` playlists and Play starts them.
   `.ccd` -> `.cue` writer would let them convert.
 - Unknown discs named "(Disc N)" with no playlist stay one row each.
 
+## Screen filters over every emulator (asked for and built 2026-12-22)
+
+romforge's own looks (tube television, handheld screen, light scan lines,
+sharp pixels), the same whatever the emulator, off until turned on (GUIDE,
+Screen filters). One ReShade FX file of romforge's own, read by gamescope in
+Game Mode and by vkBasalt elsewhere. Tried over mGBA (through Zink) and
+RetroArch (Vulkan) with vkBasalt 0.3.2.10 on a software Vulkan driver.
+
+Open:
+
+- Not tried yet: gamescope and a real Steam Deck (its way in was read in
+  gamescope's source, and its own shader compiler takes the filters), a real graphics card's speed, Flatpak emulators, and
+  a filter with frame generation at once.
+- The handhelds' colours are hunterk's and Pokefan531's public domain
+  figures. Newer instrument readings (Handheld-Color-Space-Project) follow
+  a GBA SP's and DS Lite's greys far better, but state no licence: ask
+  their author before shipping anything made from them (house rule 10).
+- Arcade games' screens that stand on their side (no lines until known);
+  PAL games' 288 lines; a strength setting; the in-game ring.
+
 ## Frame generation with lsfg-vk (asked for and built 2026-12-22)
 
 Asked: romforge crashes with the Decky LSFG-VK plugin on; make lsfg-vk an
@@ -4245,7 +4265,7 @@ and 1280x800: the opening met the picture to the pixel. Not built: frames
 for the standalone emulators (no overlay layer; a .fx pass could draw
 one), per-system artwork, and downloading someone else's pack.
 
-Shaders are romforge's own filters, in their own change.
+Shaders are romforge's own filters, below.
 
 ## Later ideas (parked, do not build yet)
 

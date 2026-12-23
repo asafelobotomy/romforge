@@ -67,6 +67,7 @@ mod tests {
                 started: 0,
                 skipped: Vec::new(),
                 framegen: Default::default(),
+                filter: Default::default(),
             },
             seconds: 2,
             code,

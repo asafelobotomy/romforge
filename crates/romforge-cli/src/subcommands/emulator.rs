@@ -46,6 +46,14 @@ pub enum EmulatorCommand {
         #[arg(long)]
         install: bool,
     },
+    /// The screen filters: what they still need here. Set one with
+    /// `emulator set global filter auto` (or one emulator, or
+    /// `emulator game-settings` for one game)
+    Filters {
+        /// Install vkBasalt for the installed Flatpak emulators (Flathub)
+        #[arg(long)]
+        install: bool,
+    },
     /// Remove an emulator you added
     Remove { name: String },
     /// The emulator a game always starts in (what the fullscreen mode's
