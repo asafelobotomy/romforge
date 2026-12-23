@@ -19,6 +19,7 @@ use rusqlite::{Connection, params};
 
 use crate::{Error, systems};
 
+pub mod bezel;
 pub mod controls;
 mod emulators;
 pub use emulators::*;

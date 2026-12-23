@@ -4248,10 +4248,24 @@ and PCSX2 keep a resume state but only load it when asked, PPSSPP only
 loads). Player 1's controller: RetroArch's reserved device, so RetroArch
 only; the standalone emulators map controllers in files of their own.
 
-Still to build: a copy of the saves in a second folder (for Syncthing or
-a cloud drive; rule 7 rules out rclone); chosen games as their own Steam
-entries; bezels per platform (the filters are built, below; where
-bezels come from isn't settled).
+*(Built 2026-12-22.)* A copy of `Saves/` in a second folder
+(`saves::mirror`): out after every game, in only when asked, never a
+delete, a file only replaced by a newer one; the folder is a settings row
+of its own (`saves_copy_dir`), not part of `Settings`. Chosen games as
+Steam entries of their own (`steam::games`): marked per game, Steam's
+list made to match in one step, each entry starting romforge with
+`--play=`, which quits with the game. Not tried against a real Steam.
+
+*(Built 2026-12-22.)* Bezels: a plain frame of romforge's own, drawn in
+code per picture shape and screen size (`launch::bezel`), shown by
+RetroArch as an overlay through the system's `--appendconfig` file. No
+pack is shipped or downloaded: none found is CC0, and the Bezel Project's
+has no licence. Seen in a real RetroArch (1.18, software GL) at 1920x1080
+and 1280x800: the opening met the picture to the pixel. Not built: frames
+for the standalone emulators (no overlay layer; a .fx pass could draw
+one), per-system artwork, and downloading someone else's pack.
+
+Shaders are romforge's own filters, below.
 
 ## Later ideas (parked, do not build yet)
 

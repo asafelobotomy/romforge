@@ -173,3 +173,16 @@ pub async fn scummvm_unpack(
     })
     .await
 }
+
+/// At start-up: the unpack cache's copies Settings says go, on a thread of
+/// its own.
+pub fn sweep_unpacked(lib: &romforge_core::Library) {
+    if let Ok(keep) = lib.settings().map(|s| s.unpack_cache_keep()) {
+        std::thread::spawn(move || {
+            let root = romforge_core::cleanup::cache_root();
+            if let Err(e) = romforge_core::cleanup::sweep_cache_in(&root, keep) {
+                eprintln!("romforge: [ROMFORGE-009] unpack cache: {e}");
+            }
+        });
+    }
+}

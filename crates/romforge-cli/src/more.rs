@@ -35,9 +35,49 @@ pub enum MoreCommand {
     /// Collections: lists of games you make, and searches saved as one
     #[command(subcommand)]
     Collection(CollectionCommand),
+    /// A copy of Saves/ in a second folder (one Syncthing or a cloud drive
+    /// watches): made after every game. Alone: where it is and what a copy
+    /// now would write
+    SavesCopy {
+        /// Copy to this folder from now on
+        #[arg(long, conflicts_with = "off")]
+        to: Option<std::path::PathBuf>,
+        /// Stop copying (the copy made so far stays)
+        #[arg(long)]
+        off: bool,
+        /// The other way: saves in the folder that are newer than yours
+        #[arg(long)]
+        pull: bool,
+        /// Copy now (out, or with --pull in)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Games as Steam entries of their own: mark them, then `sync` (Steam
+    /// closed) makes Steam's list match
+    #[command(subcommand)]
+    SteamGames(SteamGamesCommand),
     /// The controllers connected now, as "Player 1's controller" takes them
     /// (`emulator set retroarch player1 "054c:0ce6 DualSense"`)
     Pads,
+}
+
+#[derive(Subcommand)]
+pub enum SteamGamesCommand {
+    /// The games marked for Steam
+    List,
+    /// Mark a game to have a Steam entry of its own
+    Add { game: String },
+    /// Unmark it
+    Remove { game: String },
+    /// Make Steam's list match the marked games (their art with them)
+    Sync {
+        /// Only show what would change
+        #[arg(long)]
+        dry_run: bool,
+        /// The Steam account (a `userdata` folder) [default: the most recent]
+        #[arg(long)]
+        user: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -133,6 +173,10 @@ pub fn run(lib: &Library, command: MoreCommand) -> Result<()> {
             }
         }
         MoreCommand::Collection(c) => collection(lib, c)?,
+        MoreCommand::SavesCopy { to, off, pull, apply } => {
+            crate::steam_games::saves_copy(lib, to, off, pull, apply)?
+        }
+        MoreCommand::SteamGames(c) => crate::steam_games::run(lib, c)?,
         MoreCommand::Pads => {
             let pads = romforge_core::controller::connected();
             if pads.is_empty() {

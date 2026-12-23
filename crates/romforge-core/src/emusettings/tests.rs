@@ -119,6 +119,8 @@ fn config_settings_become_retroarch_keys() {
             ("video_vsync", "false"),
             ("savestate_auto_save", "true"),
             ("savestate_auto_load", "true"),
+            // Off unless set: RetroArch's own default shows overlays.
+            ("input_overlay_enable", "false"),
         ])
     );
     assert!(unset.contains(&"fps_show"), "not set: taken out");

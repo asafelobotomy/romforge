@@ -25,6 +25,16 @@ static STARTING: AtomicBool = AtomicBool::new(false);
 /// romforge was asked to quit while a game ran: it goes once the game has
 /// ended and its play time is kept.
 static QUIT_AFTER: AtomicBool = AtomicBool::new(false);
+/// The game was started by its own Steam entry (`--play=`): romforge goes
+/// when it ends, so Steam is back at its library; not when the game never
+/// got going, so what went wrong can be read.
+static QUIT_WITH_GAME: AtomicBool = AtomicBool::new(false);
+
+/// romforge quits when the game running now ends.
+#[tauri::command]
+pub fn quit_when_game_ends(app: tauri::AppHandle) {
+    QUIT_WITH_GAME.store(game_running(&app), Ordering::SeqCst);
+}
 
 /// Whether a game is running now.
 pub fn game_running(app: &tauri::AppHandle) -> bool {
@@ -132,7 +142,8 @@ pub async fn launch(
     let (write, read, detached) = (db.write.clone(), db.read.clone(), db.detached.clone());
     std::thread::spawn(move || {
         let ended = session.wait();
-        let quitting = QUIT_AFTER.load(Ordering::SeqCst);
+        let with_game = QUIT_WITH_GAME.swap(false, Ordering::SeqCst) && !ended.failed;
+        let quitting = QUIT_AFTER.load(Ordering::SeqCst) || with_game;
         // The window back first: nothing the database is busy with keeps
         // it away.
         if !quitting {

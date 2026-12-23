@@ -92,15 +92,7 @@ fn main() {
         let lib = db.read.lock().unwrap_or_else(|e| e.into_inner());
         themes::set_dir(&lib);
         music::set_dir(lib.settings().ok().and_then(|s| s.music_dir));
-        // The unpack cache's copies Settings says go (its own thread).
-        if let Ok(keep) = lib.settings().map(|s| s.unpack_cache_keep()) {
-            std::thread::spawn(move || {
-                let root = romforge_core::cleanup::cache_root();
-                if let Err(e) = romforge_core::cleanup::sweep_cache_in(&root, keep) {
-                    eprintln!("romforge: [ROMFORGE-009] unpack cache: {e}");
-                }
-            });
-        }
+        cleanup::sweep_unpacked(&lib);
         ArtRoots(Arc::new(RwLock::new(ArtRoots::of(&lib))))
     };
     tauri::Builder::default()
@@ -111,8 +103,10 @@ fn main() {
             tray::show_window(app);
             // Started again as the fullscreen mode (Steam's shortcut): this
             // window goes there.
-            if start::start_options(argv.iter().skip(1)).fullscreen {
-                let _ = tauri::Emitter::emit(app, "start-fullscreen", ());
+            let o = start::start_options(argv.iter().skip(1));
+            if o.fullscreen {
+                // With a game's own Steam entry: the game to start.
+                let _ = tauri::Emitter::emit(app, "start-fullscreen", o.play);
             }
         }))
         .plugin(tauri_plugin_opener::init())
@@ -363,6 +357,9 @@ fn main() {
             marks::set_fact,
             marks::game_screenshots,
             marks::pads,
+            marks::saves_copy_dir,
+            marks::set_saves_copy_dir,
+            marks::saves_copy,
             marks::set_collection,
             marks::set_in_collection,
             marks::set_platform_hidden,
@@ -378,6 +375,10 @@ fn main() {
             steam::steam_plan,
             steam::steam_add,
             steam::steam_remove,
+            steam::set_in_steam,
+            steam::steam_games,
+            steam::row_to_play,
+            play::quit_when_game_ends,
             uq_search::uq_search_status,
             uq_search::uq_search_add,
             uq_search::uq_search_remove,

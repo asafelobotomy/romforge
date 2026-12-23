@@ -2,6 +2,7 @@
   import Changed from "./Changed.svelte";
   import { standardOf } from "./changes.js";
   import SaveCopiesSetting from "./SaveCopiesSetting.svelte";
+  import SavesCopySetting from "./SavesCopySetting.svelte";
 
   // Settings → Display: what romforge does while a game plays, how often
   // Refresh goes online, the save copies kept, the unpack cache and the
@@ -41,6 +42,7 @@
   </section>
 
   <SaveCopiesSetting bind:draft />
+  <SavesCopySetting />
 
   <section class="setting">
     <Changed bind:draft keys={draft.unpack_cache === "days" ? ["unpack_cache", "unpack_cache_days"] : ["unpack_cache"]} text="Clean up automatically" />
