@@ -124,9 +124,7 @@ pub fn run(lib: &mut Library, command: Command) -> Result<()> {
                 ring.join(", ")
             );
             for s in &v.support {
-                let name = |a: &hotkeys::Action| hotkeys::label(*a);
-                let actions: Vec<_> = s.actions.iter().map(name).collect();
-                println!("{}: {}", s.emulator, actions.join(", "));
+                println!("{}: {}", s.emulator, s.gets);
                 if let Some(n) = s.note {
                     println!("    {n}");
                 }

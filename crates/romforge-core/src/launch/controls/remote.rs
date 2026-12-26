@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use super::keys::{self, Press};
 use super::{Channel, uinput};
-use crate::hotkeys::Action;
+use crate::hotkeys::{Action, HOTKEYS, PadButton};
 
 /// How long MAME takes to ask for a state's slot.
 const THEN: Duration = Duration::from_millis(150);
@@ -23,6 +23,8 @@ pub struct Remote {
     family: String,
     /// Keys held down or toggled on, by action, for [`Remote::stop`].
     pressed: Mutex<Vec<(Action, Press)>>,
+    /// The action waiting for a menu to close ([`Remote::back_pressed`]).
+    waiting: Mutex<Option<Action>>,
 }
 
 /// Fast forward and rewind while held: set while their chord is down.
@@ -31,6 +33,9 @@ struct Held {
     fast: AtomicBool,
     rewind: AtomicBool,
 }
+
+/// How long Flycast takes to be back in the game once its menu is closed.
+const MENU_CLOSED: Duration = Duration::from_millis(250);
 
 /// How often a held command is sent again (more than once a frame).
 const REPEAT: Duration = Duration::from_millis(10);
@@ -43,14 +48,36 @@ impl Remote {
             held: Arc::default(),
             family: super::family(emulator).to_owned(),
             pressed: Mutex::default(),
+            waiting: Mutex::default(),
         }
+    }
+
+    /// `a`'s chord was pressed: where its Back button opened the
+    /// emulator's menu ([`Channel::Keys`]), close that menu, or `a`'s key
+    /// would go to it. Whether to go on: not when the chord was let go
+    /// meanwhile, or fast forward would be left on.
+    pub fn back_pressed(&self, a: Action) -> bool {
+        let waiting = || self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+        let back = HOTKEYS
+            .iter()
+            .any(|h| h.action == a && h.chord.contains(&PadButton::Back));
+        if self.channel == (Channel::Keys { back_menu: true })
+            && back
+            && let Some(Press::Tap(menu)) = keys::press(&self.family, Action::Menu)
+        {
+            *waiting() = Some(a);
+            let _ = uinput::tap(menu);
+            std::thread::sleep(MENU_CLOSED);
+            return waiting().take() == Some(a);
+        }
+        true
     }
 
     /// Start `a` (a held one until [`Remote::stop`]).
     pub fn start(&self, a: Action) -> std::io::Result<()> {
         let port = match self.channel {
             Channel::RetroArch { port } => port,
-            Channel::Keys => return self.press(a),
+            Channel::Keys { .. } => return self.press(a),
         };
         let (pick, command): (fn(&Held) -> &AtomicBool, _) = match a {
             Action::Quit => {
@@ -116,7 +143,12 @@ impl Remote {
 
     /// A held action's chord was let go.
     pub fn stop(&self, a: Action) {
-        if self.channel == Channel::Keys {
+        if matches!(self.channel, Channel::Keys { .. }) {
+            let mut waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+            if *waiting == Some(a) {
+                *waiting = None;
+            }
+            drop(waiting);
             let mut pressed = self.pressed.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(i) = pressed.iter().position(|(x, _)| *x == a) {
                 let _ = match pressed.remove(i).1 {

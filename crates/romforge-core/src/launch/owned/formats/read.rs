@@ -57,7 +57,7 @@ fn ini(format: Format, text: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for l in text.lines() {
         let t = l.trim();
-        if let Some(name) = t.strip_prefix('[').and_then(|r| r.strip_suffix(']')) {
+        if let Some(name) = super::ini::header(t) {
             section = name.trim().to_owned();
             continue;
         }

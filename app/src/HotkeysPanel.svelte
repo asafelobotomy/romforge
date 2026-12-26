@@ -14,7 +14,6 @@
       .catch(() => (v = null));
   });
   const labelOf = (name) => installed.find((e) => e.name === name)?.label ?? name;
-  const actionLabel = (a) => v?.hotkeys.find((h) => h.action === a)?.label ?? a;
 </script>
 
 {#if v}
@@ -42,7 +41,7 @@
     <ul class="support">
       {#each v.support as s}
         <li>
-          <strong>{labelOf(s.emulator)}</strong>: {s.actions.length === v.hotkeys.length ? "all of them" : s.actions.map(actionLabel).join(", ")}{#if s.note}.
+          <strong>{labelOf(s.emulator)}</strong>: {s.gets}{#if s.note}.
           <span class="hint">{s.note}</span>{/if}
         </li>
       {/each}
