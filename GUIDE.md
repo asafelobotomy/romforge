@@ -1758,12 +1758,24 @@ reads nod's; not yet against Dolphin itself or a real disc.
   DuckStation and PCSX2 get every action (their `[Hotkeys]` written with
   their defaults, F keys where they have none; PCSX2 has no rewind), and
   Dolphin, PPSSPP, mGBA, melonDS, Flycast, Azahar/Lime3DS/Citra, RPCS3,
-  Cemu, xemu and MAME what their own default keys have
-  (`launch/controls/keys.rs` lists them, read in each one's source).
+  Cemu, xemu, MAME, Eden/Citron/yuzu, Mednafen, ScummVM and DOSBox
+  whatever they have a key for (`launch/controls/keys/tables.rs` lists
+  them, read in each one's source). Where one has the action but no key
+  for it, romforge binds one in its copy of that emulator's config on
+  every start (`keys/config.rs`): Dolphin's reset and mute, PPSSPP's menu,
+  states, reset, screenshot and mute, melonDS's fast forward, pause and
+  reset, Flycast's states and pause, Azahar's fast forward, mGBA's mute.
+  In PPSSPP that also takes the pause menu off L2 (half of the rewind
+  chord) and puts L and R on the pad's shoulder buttons, which its own
+  default misses. Flycast opens its menu on Select, so a Select chord there
+  closes it again first. Screenshots go to `Screenshots/<platform>/`
+  from DuckStation, PCSX2, mGBA, Mednafen, MAME and ScummVM too; the
+  others keep them in their own folder.
   RPCS3's save state ends the game, so it is left out; xemu's states are
   a snapshot named `romforge` on its F5 (`[general.snapshots.shortcuts]`,
   set where you haven't bound F5); MAME's go to slot 1; Flycast's fast
-  forward is a toggle, pressed again when the chord is let go. A key is a
+  forward is a toggle, as Azahar's and Eden's are, pressed again when the
+  chord is let go. A key is a
   place on the keyboard, so on a layout that moves letters (AZERTY) the
   Ctrl+letter ones may miss; F keys and Tab don't move. The ring's pick
   waits a quarter second for the ring's window to go, so the game has the
@@ -1783,8 +1795,9 @@ reads nod's; not yet against Dolphin itself or a real disc.
   reach) and the rest to quit only, and the Hotkeys tab says so.
   `ROMFORGE_UINPUT` points at another device path (empty: none). Rewind
   needs turning on: Emulator Settings → Rewind for RetroArch, the
-  emulator's own settings for DuckStation and mGBA. The Switch
-  emulators, ScummVM, DOSBox and Mednafen still only quit. Emulator Settings
+  emulator's own settings for DuckStation, mGBA, PPSSPP (a step back a
+  press there) and Mednafen. Ryujinx only quits, and so do MAME's FM-7 and
+  FM Towns, where the keys go to the computer. Emulator Settings
   → **Hotkeys** lists them and what each installed emulator gets, and the
   Global tab's **Game pad hotkeys** turns them off. For RetroArch the
   hotkeys go over its network command port, which RetroArch 1.22 opens on

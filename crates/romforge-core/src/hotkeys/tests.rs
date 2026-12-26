@@ -203,13 +203,21 @@ fn the_ring_offers_only_what_romforge_does_itself() {
     let v = view(["pcsx2"]);
     assert_eq!(v.support[0].ring, [Action::Quit]);
     assert_eq!(v.quit_chord, "Select+Start");
-    // The ring's extras are RetroArch's alone, so the Hotkeys tab doesn't list them.
+    // The ring's extras have no chord, so they aren't among the chords.
     assert!(
         !v.hotkeys
             .iter()
             .any(|h| RING_ONLY.iter().any(|(a, _)| *a == h.action))
     );
-    assert_eq!(view(["retroarch:mgba"]).radial.len(), RADIAL.len());
+    let ra = view(["retroarch:mgba"]);
+    assert_eq!(ra.radial.len(), RADIAL.len());
+    // What each gets, in words: chords and ring together.
+    assert_eq!(ra.support[0].gets, "everything");
+    assert_eq!(
+        v.support[0].gets,
+        "Quit, Save state, Load state, Emulator menu and Fast forward; on the ring, only Quit"
+    );
+    assert_eq!(view(["ryujinx"]).support[0].gets, "Quit");
     assert_eq!(v.hint, "hold Select+Start to quit · hold L3 for the menu");
     assert_eq!(v.radial_button, "L3");
 }

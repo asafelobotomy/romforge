@@ -1,7 +1,7 @@
 //! The hotkeys as the app shows them: the Hotkeys tab, the radial ring
 //! and the short hints, all from the one table ([`HOTKEYS`]).
 
-use super::{Action, HOTKEYS, RADIAL, RADIAL_BUTTON, RADIAL_HOLD, label};
+use super::{Action, HOTKEYS, RADIAL, RADIAL_BUTTON, RADIAL_HOLD, RING_ONLY, label};
 use crate::launch::controls::{self, Route};
 
 /// What an emulator does of the hotkeys: Quit for every emulator
@@ -32,6 +32,43 @@ pub fn ring(emulator: &str) -> Vec<Action> {
             )
         })
         .collect()
+}
+
+/// What `emulator` gets in all, in words, from its chords (`actions`) and
+/// its ring: "everything", "everything but Rewind and Mute", or the few
+/// there are; and what the ring can't reach that a chord does.
+fn gets(actions: &[Action], ring: &[Action]) -> String {
+    let every = HOTKEYS
+        .iter()
+        .map(|h| h.action)
+        .chain(RING_ONLY.iter().map(|(a, _)| *a));
+    let (has, lacks): (Vec<Action>, Vec<Action>) =
+        every.partition(|a| actions.contains(a) || ring.contains(a));
+    let mut out = if lacks.is_empty() {
+        "everything".to_owned()
+    } else if lacks.len() < has.len() {
+        format!("everything but {}", list(&lacks))
+    } else {
+        list(&has)
+    };
+    let unreached = has.iter().any(|a| RADIAL.contains(a) && !ring.contains(a));
+    if unreached {
+        out.push_str(&format!("; on the ring, only {}", list(ring)));
+    }
+    out
+}
+
+/// "Save state, Load state and Mute".
+fn list(actions: &[Action]) -> String {
+    let names: Vec<&str> = actions
+        .iter()
+        // "Fast forward (held)": how it is pressed isn't the point here.
+        .map(|a| label(*a).split(" (").next().unwrap_or_default())
+        .collect();
+    match names.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => names.concat(),
+    }
 }
 
 /// The hotkeys for the Hotkeys tab: each chord as button labels, the
@@ -79,6 +116,8 @@ pub struct SupportRow {
     pub actions: Vec<Action>,
     /// What the radial ring can do in it ([`ring`]).
     pub ring: Vec<Action>,
+    /// Both in words ([`gets`]).
+    pub gets: String,
     pub note: Option<&'static str>,
 }
 
@@ -133,11 +172,15 @@ pub fn view<'a>(emulators: impl IntoIterator<Item = &'a str>) -> HotkeysView {
         hardcore: None,
         support: emulators
             .into_iter()
-            .map(|e| SupportRow {
-                emulator: e.to_owned(),
-                actions: support(e),
-                ring: ring(e),
-                note: controls::note(e),
+            .map(|e| {
+                let (actions, ring) = (support(e), ring(e));
+                SupportRow {
+                    emulator: e.to_owned(),
+                    gets: gets(&actions, &ring),
+                    actions,
+                    ring,
+                    note: controls::note(e),
+                }
             })
             .collect(),
     }

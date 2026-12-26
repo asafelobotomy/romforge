@@ -42,20 +42,24 @@
     return () => off.then((f) => f());
   });
 
+  const works = (s) => !can || can.includes(s.action);
+  const hub = $derived(
+    slot === null ? "Pick with the right stick" : works(slots[slot]) ? `Let go of ${button}` : "Not in this emulator",
+  );
   const step = $derived(360 / Math.max(1, slots.length));
 </script>
 
 {#if open && slots.length}
   <div class="ring" class:plain style="--step: {step}deg">
     {#each slots as s, i}
-      <div class="slot" class:on={slot === i} class:off={can && !can.includes(s.action)} style="--i: {i}">
+      <div class="slot" class:on={slot === i} class:off={!works(s)} style="--i: {i}">
         {#if iconFor(s.action)}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconFor(s.action)} /></svg>
         {/if}
         <span>{s.label}</span>
       </div>
     {/each}
-    <div class="hub">{slot === null ? "Pick with the right stick" : `Let go of ${button}`}</div>
+    <div class="hub">{hub}</div>
   </div>
 {/if}
 

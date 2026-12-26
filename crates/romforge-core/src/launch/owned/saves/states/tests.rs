@@ -109,3 +109,37 @@ fn ppsspp_links_its_states_folder() {
     point("ppsspp", &home, by_key("PSP").unwrap(), &rom, &dir, &mut p);
     assert!(p.folder_links.is_empty(), "its states stay where they are");
 }
+
+#[test]
+fn screenshots_go_in_the_systems_folder_unless_you_set_another() {
+    let (_t, home, dir, rom) = setup();
+    let to = home.screenshots().join("Game Boy Advance");
+    let ini = run("mgba", &home, "Game Boy Advance", &rom, &dir, "mgba/config.ini");
+    assert!(
+        ini.contains(&format!("screenshotPath = {}", to.display())),
+        "{ini}"
+    );
+    assert!(to.is_dir());
+    let ini = run("mame", &home, "Arcade", &rom, &dir, "mame.ini");
+    assert!(ini.contains("snapshot_directory \""), "{ini}");
+
+    // One of yours, from Emulator Settings.
+    let mut p = Prepare::default();
+    p.writes.push(crate::launch::owned::ConfigWrite {
+        path: dir.join(files::MGBA),
+        format: Format::Ini,
+        keys: vec![("[ports.qt]screenshotPath".into(), "/mine".into())],
+        remove: Vec::new(),
+    });
+    point(
+        "mgba",
+        &home,
+        by_key("Game Boy Advance").unwrap(),
+        &rom,
+        &dir,
+        &mut p,
+    );
+    prepare(&p).unwrap();
+    let ini = std::fs::read_to_string(dir.join(files::MGBA)).unwrap();
+    assert!(ini.contains("screenshotPath = /mine"), "{ini}");
+}

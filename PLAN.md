@@ -1353,12 +1353,13 @@ themes. Researched online the same day (sources below); decided:
    install), the old routes where it doesn't. DuckStation and
    PCSX2 get keys written instead of chords; Dolphin, PPSSPP, mGBA,
    melonDS, Flycast, the Citra line, RPCS3, Cemu, xemu and MAME use their
-   defaults. Still open: tried on a real desktop and in Game Mode; the
-   Switch emulators (sources unreachable from the cloud), ScummVM and
-   DOSBox (PC games' own keys); writing Dolphin's, PPSSPP's and melonDS's
-   hotkey files for reset, mute and pause (a partial file there drops
-   every other default); a user who rebinds a default key in an emulator
-   loses that action.
+   defaults. *(2026-12-26, an audit of each
+   action.)* The missing actions bound in the config of Dolphin, PPSSPP,
+   melonDS, Flycast, Azahar and mGBA; Eden's line, ScummVM, DOSBox and
+   Mednafen added; keys pressed in nine real emulators. Still open: tried
+   on a real desktop and in Game Mode; Ryujinx (its source unreachable);
+   a user who rebinds a default key in an emulator romforge writes no keys
+   for loses that action.
 4. *Theme engine v1:* manifest, variables, options, fallback variants,
    live reload; two or three first-party themes, SNES UK the default.
    *(Built 2026-10-22.)* `themes.rs` in the core (manifest and CSS checks,

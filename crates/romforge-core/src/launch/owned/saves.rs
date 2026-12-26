@@ -44,6 +44,7 @@ use crate::systems::key;
 
 pub(crate) mod core_folder;
 pub(crate) mod old;
+mod shots;
 pub(crate) mod states;
 
 /// One key romforge sets for the saves.

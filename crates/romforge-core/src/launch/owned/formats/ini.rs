@@ -79,7 +79,9 @@ pub(super) fn ini(text: &str, keys: &[(String, String)], remove: &[String]) -> S
 }
 
 /// A `[Section]` line's name; a comment may follow it (`[Video] ; GPU`).
-fn header(t: &str) -> Option<&str> {
+pub(super) fn header(t: &str) -> Option<&str> {
+    // PPSSPP starts its files with a byte order mark.
+    let t = t.trim_start_matches('\u{feff}');
     let (name, rest) = t.strip_prefix('[')?.split_once(']')?;
     let rest = rest.trim_start();
     (rest.is_empty() || rest.starts_with(';') || rest.starts_with('#')).then_some(name)

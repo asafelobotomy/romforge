@@ -120,9 +120,11 @@ These hotkeys work in every supported emulator:
 | Select | R1 / L1 | Save / load a state |
 | Select | R2 / L2 (held) | Fast forward / rewind |
 | L3 | R3 | The emulator's menu |
-| L3 for 2 seconds | right stick | A ring of quit, save, load and the menu, over the game |
+| L3 for 2 seconds | right stick | A ring over the game: quit, save, load, the menu, pause, reset, screenshot and mute |
 
-Quit works everywhere. RetroArch, DuckStation and PCSX2 get the full set.
+Quit works everywhere. RetroArch and DuckStation do everything, the other
+emulators whatever they have a key for: Emulator Settings → Hotkeys lists it
+for each one you have.
 
 ## On a Steam Deck or another Linux handheld
 
