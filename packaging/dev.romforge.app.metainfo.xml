@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.33.1" date="2026-12-26">
+      <description><p>A game's own Steam entry starts the game when romforge wasn't running; Game Gear's frame is 4:3, matching the screen filters, and the Frame setting says that romforge's frame is the overlay for the systems that get one; a damaged PS2 memory card is refused with a message; bringing in saves never replaces one written at the same time as yours; a search can't be saved over a collection made by hand; a second start in Game Mode leaves a playing game's screen filter alone; and updated libraries, Tauri and Svelte among them.</p></description>
+    </release>
     <release version="0.33.0" date="2026-12-23">
       <description><p>Screen filters over every emulator, for the look of a tube television or a handheld; collections, favourites, play status, hidden games, letter jumps and Random game; updates for the emulators romforge installed; games as Steam entries of their own; a copy of your saves in a second folder; a frame around RetroArch's picture and its choice of player 1's controller; one console language for the emulators that have one; facts by hand and your screenshots on a game's page; pictures from the game's own file, and PlayStation covers by serial; filters in the fullscreen mode; and a search for settings.</p></description>
     </release>
