@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.34.1" date="2026-12-26">
+      <description><p>The Flatpak runs on the GNOME 51 runtime; GNOME 49, which it used before, is no longer supported. Nothing else changes in how romforge looks or works.</p></description>
+    </release>
     <release version="0.34.0" date="2026-12-26">
       <description><p>In-game hotkeys reach far more emulators: PPSSPP's rewind and shoulder buttons, Flycast's save, load and fast forward, save states in RetroArch 1.18, and new actions for PPSSPP, Flycast, melonDS, Dolphin, Azahar, mGBA, Eden, Citron, yuzu, Mednafen, ScummVM and DOSBox; the settings and the ring say which actions each emulator has; more emulators' screenshots go to your Screenshots folder. Also: a game's own Steam entry starts the game when romforge wasn't running; Game Gear's frame is 4:3, matching the screen filters, and the Frame setting says that romforge's frame is the overlay for the systems that get one; a damaged PS2 memory card is refused with a message; bringing in saves never replaces one written at the same time as yours; a search can't be saved over a collection made by hand; a second start in Game Mode leaves a playing game's screen filter alone; and updated libraries, Tauri and Svelte among them.</p></description>
     </release>
