@@ -574,10 +574,11 @@ overlay; nothing is downloaded. Consoles are held at 4:3 while it is on,
 handhelds keep their core's shape, and systems with a wide or changing
 picture (arcade, DS, PSP) get none. The screen's size is the first
 connected display's; `ROMFORGE_SCREEN=2560x1440` says otherwise. With
-integer scaling on, the picture is smaller than the frame's opening. A
-bezel pack of your own: set its overlay as `input_overlay` under All
-settings, and romforge names no frame of its own over it; the setting
-then turns yours on. A
+integer scaling on, the picture is smaller than the frame's opening. For
+the systems that get a frame, romforge's is the overlay: it is named in
+the system's own file, which RetroArch reads after `retroarch.cfg`, so
+an `input_overlay` set under All settings shows on the other systems
+only. A
 Flatpak emulator uses the same copy: it starts as `flatpak run
 --command=env <id> XDG_CONFIG_HOME=… <program>`, which sets the folders
 inside the sandbox over Flatpak's `~/.var/app/<id>/` ones, where only the

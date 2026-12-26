@@ -157,7 +157,7 @@ pub(super) const CONSOLE: &[Setting] = &[
     Setting {
         key: "bezel",
         label: "Frame around the picture",
-        hint: "Fill the bars beside a 4:3 or handheld picture on a wide screen with a plain dark frame (a bezel) of romforge's own. RetroArch's consoles and handhelds; consoles are held at 4:3 while it is on. Another bezel pack: set it as RetroArch's overlay (input_overlay) under All settings, and this setting shows yours in place of romforge's.",
+        hint: "Fill the bars beside a 4:3 or handheld picture on a wide screen with a plain dark frame (a bezel) of romforge's own. RetroArch's consoles and handhelds; consoles are held at 4:3 while it is on. For these systems the frame is romforge's: an overlay set under All settings shows on the others only.",
         kind: Kind::Bool,
         global: false,
         default: "false",
