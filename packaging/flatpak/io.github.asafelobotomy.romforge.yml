@@ -7,7 +7,7 @@
 # without the domain); the AUR package keeps dev.romforge.app.
 app-id: io.github.asafelobotomy.romforge
 runtime: org.gnome.Platform
-runtime-version: '49'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
