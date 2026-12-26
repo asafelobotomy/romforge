@@ -117,6 +117,9 @@ pub(super) fn owned(
                 ("screenshots_in_content_dir", "false".into()),
                 ("sort_savefiles_enable", "false".into()),
                 ("sort_savestates_enable", "false".into()),
+                // Older ones (1.18, Ubuntu 24.04's) refuse every save state
+                // when they can't find the core's info file.
+                ("core_info_savestate_bypass", "true".into()),
                 ("sort_savefiles_by_content_enable", "false".into()),
                 ("sort_savestates_by_content_enable", "false".into()),
                 ("sort_screenshots_by_content_enable", "false".into()),

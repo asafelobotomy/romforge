@@ -8,7 +8,10 @@ pub(crate) const DS: &str = "duckstation/settings.ini";
 pub(crate) const PCSX2: &str = "PCSX2/inis/PCSX2.ini";
 pub(crate) const DOLPHIN: &str = "Config/Dolphin.ini";
 pub(crate) const GFX: &str = "Config/GFX.ini";
+pub(crate) const DOLPHIN_HOTKEYS: &str = "Config/Hotkeys.ini";
 pub(crate) const PPSSPP: &str = "ppsspp/PSP/SYSTEM/ppsspp.ini";
+/// Its keyboard and pad map, beside its settings.
+pub(crate) const PPSSPP_CONTROLS: &str = "ppsspp/PSP/SYSTEM/controls.ini";
 pub(crate) const FLYCAST: &str = "flycast/emu.cfg";
 pub(crate) const MGBA: &str = "mgba/config.ini";
 pub(crate) const MGBA_QT: &str = "mgba/qt.ini";

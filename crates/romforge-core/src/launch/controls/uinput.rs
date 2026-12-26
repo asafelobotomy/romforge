@@ -19,17 +19,21 @@ use std::time::Duration;
 pub mod key {
     pub const ESC: u16 = 1;
     pub const N1: u16 = 2;
+    pub const BACKSPACE: u16 = 14;
+    pub const TAB: u16 = 15;
     pub const R: u16 = 19;
+    pub const U: u16 = 22;
     pub const P: u16 = 25;
     pub const LEFTCTRL: u16 = 29;
+    pub const S: u16 = 31;
     pub const GRAVE: u16 = 41;
     pub const LEFTSHIFT: u16 = 42;
     pub const C: u16 = 46;
     pub const V: u16 = 47;
     pub const M: u16 = 50;
     pub const DOT: u16 = 52;
+    pub const LEFTALT: u16 = 56;
     pub const SPACE: u16 = 57;
-    pub const TAB: u16 = 15;
     pub const F1: u16 = 59;
     pub const F2: u16 = 60;
     pub const F3: u16 = 61;
@@ -40,14 +44,17 @@ pub mod key {
     pub const F8: u16 = 66;
     pub const F9: u16 = 67;
     pub const F10: u16 = 68;
+    pub const F11: u16 = 87;
     pub const F12: u16 = 88;
+    pub const HOME: u16 = 102;
     pub const INSERT: u16 = 110;
     pub const DELETE: u16 = 111;
+    pub const PAUSE: u16 = 119;
 
     /// Every key above: the device says it has these.
     pub const ALL: &[u16] = &[
-        ESC, N1, R, P, LEFTCTRL, GRAVE, LEFTSHIFT, C, V, M, DOT, SPACE, TAB, F1, F2, F3, F4, F5, F6, F7, F8,
-        F9, F10, F12, INSERT, DELETE,
+        ESC, N1, BACKSPACE, R, U, P, S, LEFTCTRL, GRAVE, LEFTSHIFT, C, V, M, DOT, LEFTALT, SPACE, TAB, F1,
+        F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, HOME, INSERT, DELETE, PAUSE,
     ];
 }
 
@@ -58,7 +65,9 @@ const PATH: &str = "/dev/uinput";
 pub fn ready() -> bool {
     #[cfg(target_os = "linux")]
     {
-        let path = std::env::var("ROMFORGE_UINPUT").unwrap_or_else(|_| PATH.to_owned());
+        // The unit tests say what a machine without one does, on any machine.
+        let path = std::env::var("ROMFORGE_UINPUT")
+            .unwrap_or_else(|_| if cfg!(test) { "" } else { PATH }.to_owned());
         !path.is_empty() && std::fs::OpenOptions::new().write(true).open(path).is_ok()
     }
     #[cfg(not(target_os = "linux"))]

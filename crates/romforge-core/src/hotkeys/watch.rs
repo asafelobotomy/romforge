@@ -108,10 +108,12 @@ impl Watcher {
     /// a thread of its own.
     fn start(&self, s: &Arc<Session>, action: Action, grace: Duration, after: Duration) {
         let r = self.remote(s);
+        // The ring's picks wait for it to close, a chord's action doesn't.
+        let chord = after.is_zero();
         let s = s.clone();
         std::thread::spawn(move || {
             std::thread::sleep(after);
-            controls::act(&s, r.as_deref(), action, grace)
+            controls::act(&s, r.as_deref(), action, chord, grace)
         });
     }
 }

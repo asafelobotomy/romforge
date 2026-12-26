@@ -27,7 +27,8 @@
 //!   get keys instead of chords) and most other emulators too.
 //!
 //! With the hotkeys off, every key here is taken out of romforge's copy of
-//! the config, so the emulator's own defaults apply.
+//! the config, so the emulator's own defaults apply (the keyboard keys
+//! [`keys`] gives actions that had none stay: only a keyboard presses them).
 //!
 //! The first pad's own bindings, for emulators whose default is the
 //! keyboard, are in [`pads`].
@@ -44,7 +45,11 @@ pub enum Channel {
     /// RetroArch's UDP command port, on this machine.
     RetroArch { port: u16 },
     /// romforge's virtual keyboard, pressing the emulator's own hotkeys.
-    Keys,
+    Keys {
+        /// The pad's Back button opens the emulator's own menu (Flycast's
+        /// default pad map), so a chord with Back closes that first.
+        back_menu: bool,
+    },
 }
 
 /// How an action reaches the emulator.
@@ -96,6 +101,11 @@ pub fn note(emulator: &str) -> Option<&'static str> {
         "rpcs3" if keys => "RPCS3's save state ends the game, so romforge leaves it out.",
         "mgba" if keys => "Rewind works once Rewind is on in mGBA's settings.",
         "xemu" if keys => "States are xemu snapshots named romforge, on its hard disk image.",
+        "ppsspp" if keys => {
+            "Rewind goes back one step a press, once Rewind Snapshot Interval is set in PPSSPP's settings."
+        }
+        "mednafen" if keys => "Rewind works once Mednafen's state rewinding is on (Alt+S while playing).",
+        "scummvm" if keys => "ScummVM saves and loads from its own menu, which the ring opens.",
         "mame" if keys => "States use MAME's slot 1.",
         f if !keys && keys::has_keys(f) => {
             "romforge can do more here with its virtual keyboard, which needs access to /dev/uinput: romforge's own package or Steam gives it; with the AppImage or Flatpak, see GUIDE.md's Hotkeys."
@@ -113,12 +123,16 @@ const QUIT_HEARD: Duration = Duration::from_secs(3);
 /// if it has one), a key pressed, a quit, or nothing (the emulator's own
 /// binding does it). A quit the emulator didn't hear (or is still asking
 /// about) is then asked the usual way, and stopped hard after `grace`:
-/// this blocks for a quit, so call it on a thread of its own.
-pub fn act(s: &super::Session, remote: Option<&Remote>, action: Action, grace: Duration) {
-    let keys = s.control == Some(Channel::Keys);
+/// this blocks for a quit, so call it on a thread of its own. `chord`: the
+/// pad's chord asked, not the ring.
+pub fn act(s: &super::Session, remote: Option<&Remote>, action: Action, chord: bool, grace: Duration) {
+    let keys = matches!(s.control, Some(Channel::Keys { .. }));
     match route(&s.playing.emulator, keys, action) {
         Route::Command | Route::Key => match remote {
             Some(r) => {
+                if chord && !r.back_pressed(action) {
+                    return;
+                }
                 let sent = r.start(action).is_ok();
                 if action == Action::Quit {
                     if sent {

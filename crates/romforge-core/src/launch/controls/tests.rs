@@ -19,7 +19,11 @@ fn each_emulator_gets_its_routes() {
     assert_eq!(route("duckstation", true, Action::Quit), Route::Stop);
     assert_eq!(route("pcsx2", true, Action::Rewind), Route::None);
     assert_eq!(route("dolphin", true, Action::SaveState), Route::Key);
-    assert_eq!(route("dolphin", true, Action::Reset), Route::None);
+    assert_eq!(route("dolphin", true, Action::Menu), Route::None);
+    assert_eq!(route("scummvm", true, Action::Menu), Route::Key);
+    assert_eq!(route("ryujinx", true, Action::Pause), Route::None);
+    // MAME's computers hand its keys to the machine.
+    assert_eq!(route("mame-fm7", true, Action::SaveState), Route::None);
     assert_eq!(route("rpcs3", true, Action::SaveState), Route::None);
     assert_eq!(route("lime3ds", true, Action::Pause), Route::Key);
     assert_eq!(crate::hotkeys::support("scummvm"), [Action::Quit]);
@@ -165,8 +169,18 @@ fn retroarch_hears_commands_and_held_ones_until_let_go() {
 
 #[test]
 fn every_key_pressed_is_on_the_virtual_keyboard() {
-    for p in keys::all_presses() {
-        let (a, b): (&[u16], &[u16]) = match p {
+    let all = keys::all_presses();
+    assert!(all.len() > 90);
+    for (i, (family, action, p)) in all.iter().enumerate() {
+        // One key does one thing in an emulator, and an action has one key.
+        let twice = all[..i]
+            .iter()
+            .any(|(f, a, q)| f == family && (a == action || q == p));
+        assert!(!twice, "{family}: {action:?}");
+        // Only a chord that lasts while held may hold a key down.
+        let held = matches!(p, keys::Press::Hold(_) | keys::Press::Toggle(_));
+        assert!(!held || HOTKEYS.iter().any(|h| h.action == *action && h.hold));
+        let (a, b): (&[u16], &[u16]) = match *p {
             keys::Press::Tap(k) | keys::Press::Hold(k) | keys::Press::Toggle(k) => (k, &[]),
             keys::Press::Then(a, b) => (a, b),
         };
@@ -176,6 +190,42 @@ fn every_key_pressed_is_on_the_virtual_keyboard() {
     }
 }
 
+const KEYS: Channel = Channel::Keys { back_menu: false };
+
+#[test]
+fn a_chord_first_closes_the_menu_its_back_button_opened() {
+    use uinput::key::*;
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let tab = || {
+        std::mem::take(&mut *uinput::PRESSED.lock().unwrap())
+            .iter()
+            .filter(|(c, _)| *c == TAB)
+            .count()
+    };
+    tab();
+    let r = Remote::new(Channel::Keys { back_menu: true }, "flycast");
+    assert!(r.back_pressed(Action::SaveState));
+    assert_eq!(tab(), 2, "down and up");
+    // Let go before the menu has closed: nothing is started.
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(100));
+            r.stop(Action::FastForward);
+        });
+        assert!(!r.back_pressed(Action::FastForward));
+    });
+    tab();
+    // L3+R3 has no Back in it.
+    r.back_pressed(Action::Menu);
+    assert_eq!(tab(), 0);
+    // A pad map of the user's own without the menu on it.
+    Remote::new(KEYS, "flycast").back_pressed(Action::SaveState);
+    assert_eq!(tab(), 0);
+}
+
+/// The tests that read what the virtual keyboard pressed share its record.
+static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn the_virtual_keyboard_taps_holds_and_toggles() {
     use uinput::key::*;
@@ -183,9 +233,9 @@ fn the_virtual_keyboard_taps_holds_and_toggles() {
     let ofs = |codes: &[u16], all: &[(u16, i32)]| -> Vec<(u16, i32)> {
         all.iter().filter(|(c, _)| codes.contains(c)).copied().collect()
     };
-    // Tests run at once and share the recorder: look only at these keys.
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     take();
-    let r = Remote::new(Channel::Keys, "azahar");
+    let r = Remote::new(KEYS, "azahar");
     r.start(Action::Mute).unwrap();
     let got = take();
     assert_eq!(
@@ -193,14 +243,14 @@ fn the_virtual_keyboard_taps_holds_and_toggles() {
         [(LEFTCTRL, 1), (M, 1), (M, 0), (LEFTCTRL, 0)]
     );
 
-    let r = Remote::new(Channel::Keys, "mgba");
+    let r = Remote::new(KEYS, "mgba");
     r.start(Action::Rewind).unwrap();
     r.start(Action::Rewind).unwrap();
     assert_eq!(ofs(&[GRAVE], &take()), [(GRAVE, 1)]);
     r.stop(Action::Rewind);
     assert_eq!(ofs(&[GRAVE], &take()), [(GRAVE, 0)]);
 
-    let r = Remote::new(Channel::Keys, "flycast");
+    let r = Remote::new(KEYS, "flycast");
     r.start(Action::FastForward).unwrap();
     r.stop(Action::FastForward);
     assert_eq!(
@@ -209,7 +259,7 @@ fn the_virtual_keyboard_taps_holds_and_toggles() {
     );
 
     // A key still held when the game ends is let go.
-    let r = Remote::new(Channel::Keys, "mame");
+    let r = Remote::new(KEYS, "mame");
     r.start(Action::FastForward).unwrap();
     drop(r);
     assert_eq!(ofs(&[INSERT], &take()), [(INSERT, 1), (INSERT, 0)]);

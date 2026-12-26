@@ -25,6 +25,9 @@ pub struct Fill {
 pub enum How {
     /// Into the file's keys ([`formats::merge`]).
     Keys,
+    /// Into the file's keys whatever they were: after [`How::Missing`] has
+    /// made the file.
+    Set,
     /// The whole file, the one key's value, when there is none yet.
     Missing,
     /// Ryujinx's `Config.json`: the first key's value (a JSON object) as
@@ -41,6 +44,29 @@ impl Fill {
             unset: unset.iter().map(|u| (*u).to_owned()).collect(),
             guard: None,
             how: How::Keys,
+        }
+    }
+
+    /// `write`'s keys, set whatever they were, once the fills before it
+    /// are done.
+    pub fn set(write: ConfigWrite) -> Fill {
+        Fill {
+            how: How::Set,
+            ..Fill::keys(write, &[])
+        }
+    }
+
+    /// `text` as the whole of `path`, when there is no file yet.
+    pub fn missing(path: std::path::PathBuf, text: String) -> Fill {
+        let write = ConfigWrite {
+            path,
+            format: Format::Whole,
+            keys: vec![(String::new(), text)],
+            remove: Vec::new(),
+        };
+        Fill {
+            how: How::Missing,
+            ..Fill::keys(write, &[])
         }
     }
 }
@@ -69,12 +95,15 @@ pub(super) fn apply(f: &Fill) -> Result<(), Error> {
         How::Missing => {
             let value = w.keys.first().map(|(_, v)| v.as_str()).unwrap_or_default();
             if read_config(&w.path)?.trim().is_empty() && !value.is_empty() {
+                if let Some(folder) = w.path.parent() {
+                    std::fs::create_dir_all(folder)?;
+                }
                 crate::atomic::write(&w.path, value.as_bytes())?;
             }
             return Ok(());
         }
         How::RyujinxInput => return super::fill_json::ryujinx(w),
-        How::Keys => {}
+        How::Keys | How::Set => {}
     }
     let old = read_config(&w.path)?;
     let there = formats::read(w.format, &old);
@@ -90,11 +119,15 @@ pub(super) fn apply(f: &Fill) -> Result<(), Error> {
                 .any(|(t, v)| t == k && !f.unset.iter().any(|u| u == v.trim_matches('"')))
     };
     let keys: Vec<(String, String)> = match &f.guard {
+        _ if f.how == How::Set => w.keys.clone(),
         Some(g) if set(g) => Vec::new(),
         Some(_) => w.keys.clone(),
         None => w.keys.iter().filter(|(k, _)| !set(k)).cloned().collect(),
     };
     if !keys.is_empty() {
+        if let Some(folder) = w.path.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
         crate::atomic::write(&w.path, formats::merge(w.format, &old, &keys, &[])?.as_bytes())?;
     }
     Ok(())

@@ -33,8 +33,10 @@ use crate::launch::owned::{Format, Prepare, files};
 use crate::systems::System;
 
 /// Point `name`'s save states at `system`'s states folder in `p` (its
-/// config in `dir`), unless its states are still where it kept them.
+/// config in `dir`), unless its states are still where it kept them; and
+/// its screenshots at `Screenshots/` ([`super::shots`]).
 pub(crate) fn point(name: &str, home: &Home, system: &System, rom: &Path, dir: &Path, p: &mut Prepare) {
+    super::shots::point(name, home, system, dir, p);
     let to = crate::saves::states::dir(home, system.key);
     let s = to.to_string_lossy().into_owned();
     let key = |file: &str, format, key, value| Key {
