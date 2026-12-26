@@ -1,0 +1,110 @@
+# Checks for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/ci.yml: each job there is a step here, run one
+# after another. Steps marked root install packages, so the server needs BUILD_ROOT=yes.
+timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
+cache: true
+git: true
+steps:
+  - name: core
+    image: rust:1
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+      RUSTUP_HOME: /usr/local/rustup
+    commands:
+      - export PATH="/usr/local/cargo/bin:$CARGO_HOME/bin:$PATH"
+      - apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq
+      - rustup component add rustfmt clippy
+      - cargo fmt --all --check
+      - scripts/check-uq-native.sh
+      - scripts/check-loc.sh
+      - |
+        # Packages carry all of uq/
+        fail=0
+        for f in $(find uq -type f ! -name README.md ! -name native.toml | sort); do
+          for kind in deb rpm; do
+            jq -e --arg f "../../$f" --arg k "$kind" \
+              '.bundle.linux[$k].files | to_entries | any(.value == $f)' \
+              app/src-tauri/tauri.conf.json >/dev/null \
+              || { echo "::error::$f is missing from bundle.linux.$kind.files in tauri.conf.json"; fail=1; }
+          done
+        done
+        exit $fail
+      - apt-get update && apt-get install -y libudev-dev
+      - command -v dbus-daemon || (apt-get update && apt-get install -y dbus-daemon)
+      - apt-get update && apt-get install -y mame-tools
+      - cargo clippy --locked --all-targets -- -D warnings
+      - cargo test --locked
+      - |
+        # cargo-deny
+        cargo install --locked cargo-deny --root /cache/tools
+        /cache/tools/bin/cargo-deny check
+      - |
+        # Quick start from the guide
+        (
+        export ROMFORGE_DB="/tmp/quickstart.db"
+        cargo run -q -p romforge-cli -- dat import fixtures/dats/*.dat
+        cargo run -q -p romforge-cli -- scan fixtures/ | tee scan.txt
+        grep -q '^matched .*Test NES' scan.txt
+        )
+  - name: msrv
+    image: rust:1.93
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+      RUSTUP_HOME: /usr/local/rustup
+    commands:
+      - export PATH="/usr/local/cargo/bin:$CARGO_HOME/bin:$PATH"
+      - apt-get update && apt-get install -y libudev-dev
+      - cargo check --locked --all-targets
+  - name: app
+    image: node:22-trixie
+    root: true
+    env:
+      RUSTUP_HOME: /cache/rustup
+      CARGO_HOME: /cache/cargo
+      npm_config_cache: /cache/npm
+    commands:
+      - |
+        # Rust, installed once into the cache
+        export PATH="/cache/cargo/bin:$PATH"
+        [ -x /cache/cargo/bin/rustup ] || curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable
+      - rustup update stable --no-self-update
+      - rustup component add clippy
+      - |
+        apt-get update && apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev
+      - |
+        (
+        cd app
+        npm ci
+        npm run build
+        node --test "test/*.test.mjs"
+        )
+      - cargo clippy --locked -p romforge-app --all-targets -- -D warnings
+      - cargo test --locked -p romforge-app
+      - |
+        (
+        cd app
+        npx tauri build --no-bundle
+        )
+      - apt-get install -y xvfb dbus
+      - python3 scripts/check-uq-speed.py --settle 20 -- target/release/romforge-app
+  # uQ Settings page (uQ's shared app-page-check workflow, written out)
+  - name: uq-page
+    image: archlinux:latest
+    root: true
+    env:
+      UQ_TAG: v0.3.86
+      CARGO_HOME: /cache/cargo
+    commands:
+      - pacman -Syu --noconfirm --needed base-devel git rust nodejs libxkbcommon qt6-declarative
+      - node --test 'tests/uq/*.test.mjs'
+      - |
+        QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/uq/stub -input tests/uq
+      - |
+        # uqctl of that uQ release, built once and kept in the cache
+        [ -x "/cache/uq-$UQ_TAG/bin/uqctl" ] || cargo install --locked --git https://github.com/asafelobotomy/uq --tag "$UQ_TAG" uqctl --root "/cache/uq-$UQ_TAG"
+      - |
+        out=$("/cache/uq-$UQ_TAG/bin/uqctl" integrations check --no-programs uq/)
+        echo "$out"
+        case "$out" in ok:*) ;; *) echo "uqctl did not say ok"; exit 1 ;; esac
