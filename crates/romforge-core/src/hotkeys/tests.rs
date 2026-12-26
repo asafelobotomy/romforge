@@ -194,14 +194,16 @@ fn a_chord_is_on_one_pad_and_a_pad_going_lets_go_of_its_buttons() {
 #[test]
 fn the_ring_offers_only_what_romforge_does_itself() {
     assert_eq!(ring("retroarch:mgba"), RADIAL);
+    // Whatever this computer has: without the virtual keyboard.
     assert_eq!(
-        ring("duckstation"),
+        ring_with("duckstation", false),
         [Action::Quit],
         "its own bindings react to chords only"
     );
-    assert_eq!(ring("scummvm"), [Action::Quit]);
+    assert_eq!(ring_with("scummvm", false), [Action::Quit]);
+    assert_eq!(ring_with("pcsx2", false), [Action::Quit]);
     let v = view(["pcsx2"]);
-    assert_eq!(v.support[0].ring, [Action::Quit]);
+    assert_eq!(v.support[0].ring, ring("pcsx2"));
     assert_eq!(v.quit_chord, "Select+Start");
     // The ring's extras are RetroArch's alone, so the Hotkeys tab doesn't list them.
     assert!(

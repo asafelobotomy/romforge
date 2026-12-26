@@ -21,7 +21,11 @@ pub fn support(emulator: &str) -> Vec<Action> {
 /// binding does reacts to the chord on the pad, not to the ring, so it is
 /// left out.
 pub fn ring(emulator: &str) -> Vec<Action> {
-    let keys = controls::keys_here(emulator);
+    ring_with(emulator, controls::keys_here(emulator))
+}
+
+/// [`ring`], with romforge's virtual keyboard there (`keys`) or not.
+pub(super) fn ring_with(emulator: &str, keys: bool) -> Vec<Action> {
     RADIAL
         .iter()
         .copied()
