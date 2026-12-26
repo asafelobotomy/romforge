@@ -1,0 +1,7 @@
+# `cargo test` and `cargo run` in this checkout use no virus scanner: the tests would otherwise
+# start this computer's real oysterAV hundreds of times and fill its scan history.
+# Tests that need one name a stand-in. To try the real one: ROMFORGE_OYST_CLI=/usr/bin/oyst-cli.
+[env]
+ROMFORGE_OYST_CLI = ""
+ROMFORGE_CLAMDSCAN = ""
+ROMFORGE_CLAMSCAN = ""

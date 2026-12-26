@@ -745,7 +745,9 @@ path), whatever the settings say; it prints `start`, one `scanned` per
 place (state `clean`, `threat` or `error`, the files and threat names) and
 `done`, and exits 1 on a threat; it only looks.
 `ROMFORGE_OYST_CLI`, `ROMFORGE_CLAMDSCAN` and `ROMFORGE_CLAMSCAN` point at
-other programs (empty: not installed), for tests.
+other programs (empty: not installed), for tests. `cargo test` and `cargo run`
+in the source tree start with all three empty (`.cargo/config.toml`), so a
+development run never reaches the real scanner unless you name it.
 
 ## The RomForge folder
 
