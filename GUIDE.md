@@ -575,6 +575,9 @@ handhelds keep their core's shape, and systems with a wide or changing
 picture (arcade, DS, PSP) get none. The screen's size is the first
 connected display's; `ROMFORGE_SCREEN=2560x1440` says otherwise. With
 integer scaling on, the picture is smaller than the frame's opening. A
+bezel pack of your own: set its overlay as `input_overlay` under All
+settings, and romforge names no frame of its own over it; the setting
+then turns yours on. A
 Flatpak emulator uses the same copy: it starts as `flatpak run
 --command=env <id> XDG_CONFIG_HOME=… <program>`, which sets the folders
 inside the sandbox over Flatpak's `~/.var/app/<id>/` ones, where only the
@@ -836,7 +839,9 @@ the folder's is copied there (states and the backup copies too). The
 other way only when asked: **Bring in newer saves…** (`saves-copy --pull`,
 then `--apply`) lists the files in the folder that are newer than yours
 and copies them in. Nothing is deleted on either side, a save is only
-replaced by a newer one, and half-written files (`.part`, Syncthing's
+replaced by a newer one (two written within two seconds of each other
+count as the same time: yours then goes out and the folder's never comes
+in), and half-written files (`.part`, Syncthing's
 temporary ones) are left alone.
 
 ```bash
@@ -1853,7 +1858,8 @@ screenshots GAME` lists them.
 same drop-down. **New collection…** asks for a name; a game's menu then
 has **Add to** (or **Take out of**) each one. With a filter typed, **Save
 this filter as a collection…** keeps it as a saved search: a collection
-that holds whatever titles the filter finds, now and later. The foot of a
+that holds whatever titles the filter finds, now and later (under a
+name of its own: not that of a collection you put games in). The foot of a
 collection's list has **Delete this collection** (its games stay). In the
 fullscreen mode each collection with games is a platform after Most
 played, and Select → Collections… puts the game in focus in one or takes

@@ -68,7 +68,14 @@ impl Card {
     }
 
     /// Write cluster `n` (from the card's start), with its ECC.
-    fn put_cluster(&mut self, n: u32, data: &[u8]) {
+    fn put_cluster(&mut self, n: u32, data: &[u8]) -> Result<(), String> {
+        // A damaged card can name a cluster it doesn't have, or its own
+        // first one (what the card is: never written here).
+        let end = (n as usize * 2 + 2).checked_mul(self.page);
+        if n == 0 || n >= self.clusters || end.is_none_or(|end| end > self.data.len()) || data.len() < CLUSTER
+        {
+            return Err("the card is damaged: it names a cluster that isn't there to write".into());
+        }
         for p in 0..2 {
             let at = (n as usize * 2 + p) * self.page;
             let page = &data[p * PAGE..(p + 1) * PAGE];
@@ -79,6 +86,7 @@ impl Card {
                 }
             }
         }
+        Ok(())
     }
 
     fn set_fat(&mut self, rel: u32, v: u32) -> Result<(), String> {
@@ -92,8 +100,7 @@ impl Card {
         let fc = le32(&list, ((fat_cluster % per) * 4) as usize);
         let mut fat = self.cluster(fc).ok_or("the card's FAT is short")?;
         set32(&mut fat, ((rel % per) * 4) as usize, v);
-        self.put_cluster(fc, &fat);
-        Ok(())
+        self.put_cluster(fc, &fat)
     }
 
     /// The clusters of a chain, as numbers from where allocation starts.
@@ -133,11 +140,10 @@ impl Card {
 
     /// Write entry `k` of the folder whose clusters are `chain`.
     fn put_entry(&mut self, chain: &[u32], k: usize, entry: &[u8]) -> Result<(), String> {
-        let c = self.alloc_offset + *chain.get(k / 2).ok_or("the folder is short")?;
+        let c = self.place(*chain.get(k / 2).ok_or("the folder is short")?);
         let mut data = self.cluster(c).ok_or("the folder is short")?;
         data[(k % 2) * ENTRY..(k % 2 + 1) * ENTRY].copy_from_slice(&entry[..ENTRY]);
-        self.put_cluster(c, &data);
-        Ok(())
+        self.put_cluster(c, &data)
     }
 
     /// The card with save folder `name` deleted.
@@ -197,7 +203,7 @@ impl Card {
                     .get(i * CLUSTER..((i + 1) * CLUSTER).min(data.len()))
                     .unwrap_or_default();
                 chunk[..part.len()].copy_from_slice(part);
-                out.put_cluster(out.alloc_offset + c, &chunk);
+                out.put_cluster(out.place(c), &chunk)?;
             }
             let mut e = e.to_vec();
             set32(&mut e, 0x10, clusters[0]);
@@ -219,10 +225,13 @@ impl Card {
                     let more = out.allocate(1)?[0];
                     out.set_fat(*chain.last().unwrap_or(&out.root), IN_USE | more)?;
                     let blank = vec![0u8; CLUSTER];
-                    out.put_cluster(out.alloc_offset + more, &blank);
+                    out.put_cluster(out.place(more), &blank)?;
                     chain.push(more);
                 }
-                let mut dot = root[0].raw.clone();
+                let first = root
+                    .first()
+                    .ok_or("the card is damaged: its root folder can't be read")?;
+                let mut dot = first.raw.clone();
                 set32(&mut dot, 4, k as u32 + 1);
                 out.put_entry(&chain, 0, &dot)?;
                 k
@@ -275,5 +284,35 @@ mod tests {
                 assert_eq!(&page[512..515], &ecc(&page[..128]));
             }
         }
+    }
+
+    #[test]
+    fn a_damaged_card_is_refused_not_a_crash() {
+        let good = Card::read(card_bytes(false)).unwrap();
+        let psu = good.export_psu("BASLUS-20062GT4").unwrap();
+        let mut other = psu.clone();
+        other[0x40..0x50].copy_from_slice(b"BASLUS-20063XYZ\0");
+        // Where its files start (0x34), its root folder (0x3c) and its FAT
+        // (0x50) pointing past the card, and every byte of them set.
+        for at in [0x34, 0x3c, 0x50] {
+            for v in [u32::MAX, 0x7fff_ffff, 60, 64, 1 << 20] {
+                let mut b = card_bytes(false);
+                b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+                let card = Card::read(b).unwrap();
+                let _ = card.saves();
+                let _ = card.delete("BASLUS-20062GT4");
+                for save in [&psu, &other] {
+                    if let Ok(c) = card.import(save) {
+                        assert!(Card::read(c.bytes().to_vec()).is_some());
+                    }
+                }
+            }
+        }
+        // Wiped past its first page: nothing to read, and nothing goes in.
+        let mut b = card_bytes(false);
+        b[512..].fill(0);
+        let card = Card::read(b).unwrap();
+        assert!(card.saves().is_empty());
+        assert!(card.import(&other).is_err());
     }
 }

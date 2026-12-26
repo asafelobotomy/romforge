@@ -70,8 +70,13 @@ pub fn set_hidden(conn: &Connection, system: &str, title: &str, on: bool) -> Res
 
 /// Hide a whole platform from the lists, or show it again.
 pub fn set_platform_hidden(conn: &Connection, system: &str, on: bool) -> Result<(), Error> {
-    crate::systems::by_key(system).ok_or_else(|| Error::UnknownSystem(system.to_owned()))?;
-    set(conn, system, WHOLE_PLATFORM, HIDDEN, on.then_some("1"))
+    let s = crate::systems::by_key(system).ok_or_else(|| Error::UnknownSystem(system.to_owned()))?;
+    // Kept under the key as the games carry it (`nes` is NES); a row an
+    // earlier romforge kept as it was typed goes.
+    if system != s.key {
+        set(conn, system, WHOLE_PLATFORM, HIDDEN, None)?;
+    }
+    set(conn, s.key, WHOLE_PLATFORM, HIDDEN, on.then_some("1"))
 }
 
 /// Mark a game as one of [`STATUSES`], or with none take the mark away.

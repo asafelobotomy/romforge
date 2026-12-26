@@ -64,6 +64,13 @@ fn hidden_games_and_platforms_are_kept_apart() {
     assert_eq!(m.favourites.len(), 1, "a hidden game keeps its other marks");
     set_platform_hidden(conn, "NES", false).unwrap();
     assert!(marks(conn).unwrap().hidden_platforms.is_empty());
+    // Typed in another case: kept under the key the games carry, and a
+    // row kept as typed before goes with it.
+    set(conn, "nes", "", "hidden", Some("1")).unwrap();
+    set_platform_hidden(conn, "nes", true).unwrap();
+    assert_eq!(marks(conn).unwrap().hidden_platforms, ["NES"]);
+    set_platform_hidden(conn, "nes", false).unwrap();
+    assert!(marks(conn).unwrap().hidden_platforms.is_empty());
     assert!(set_platform_hidden(conn, "no such platform", true).is_err());
     assert!(set_hidden(conn, "SNES", "", true).is_err());
 }
@@ -102,6 +109,8 @@ fn collections_hold_games_or_a_saved_search() {
     // Made again, a list keeps its games; a saved search takes the new filter.
     lib.create_collection("Couch co-op", None).unwrap();
     lib.create_collection("Zelda", Some("zelda")).unwrap();
+    // A search isn't saved over the games picked by hand.
+    assert!(lib.create_collection("Couch co-op", Some("mario")).is_err());
     assert!(lib.create_collection("  ", None).is_err());
     assert!(lib.set_in_collection("x", "", "Game", true).is_err());
     let all = lib.marks().unwrap().collections;

@@ -144,6 +144,13 @@ impl Card {
         })
     }
 
+    /// Cluster `rel` of the allocatable ones, counted from the card's start.
+    /// A damaged card's numbers are untrusted: one past the end reads as
+    /// no cluster, never an overflow.
+    fn place(&self, rel: u32) -> u32 {
+        self.alloc_offset.saturating_add(rel)
+    }
+
     /// Cluster `n` (counted from the card's start).
     fn cluster(&self, n: u32) -> Option<Vec<u8>> {
         if n >= self.clusters {
@@ -174,7 +181,7 @@ impl Card {
         let mut at = rel;
         let mut seen = 0;
         while out.len() < max_bytes && seen < self.clusters {
-            let Some(c) = self.cluster(self.alloc_offset + at) else {
+            let Some(c) = self.cluster(self.place(at)) else {
                 break;
             };
             out.extend(c);

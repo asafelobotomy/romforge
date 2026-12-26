@@ -67,8 +67,6 @@ fn main() {
         companion::run(context, overlay);
         return;
     }
-    // A crash in Game Mode can have left a game's filter over Steam.
-    romforge_core::filters::clean_up();
     let path = db_path();
     // A library that can't open is said in a dialog, then romforge ends
     // (`setup`); meanwhile empty ones in memory stand in.
@@ -141,6 +139,10 @@ fn main() {
         // Game pads, heard even while an emulator has the focus: "pad"
         // events for the page (no pads, or no access: the app works without).
         .setup(move |app| {
+            // A crash in Game Mode can have left a game's filter over Steam.
+            // Here, not earlier: a second start has ended by now (the plugin
+            // above), so it can't take away the filter of a game being played.
+            romforge_core::filters::clean_up();
             if let Some(why) = failed {
                 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
                 let handle = app.handle().clone();

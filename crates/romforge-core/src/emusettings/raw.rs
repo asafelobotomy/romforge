@@ -114,7 +114,8 @@ fn managed(env: &Env, e: &KnownEmulator) -> Result<(PathBuf, Vec<Managed>), Erro
             let Ok(rel) = w.path.strip_prefix(&dir) else {
                 continue;
             };
-            // RetroArch's per-system files hold only romforge's folders; a
+            // RetroArch's per-system files hold only romforge's folders and
+            // its frame (which an `input_overlay` set here takes the place of); a
             // whole-file value is a secret (PPSSPP's token).
             if (e.settings_name() == "retroarch" && rel.starts_with("systems"))
                 || w.format == launch::Format::Whole

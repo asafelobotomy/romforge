@@ -300,7 +300,7 @@ pub enum HideCommand {
     Add { game: String },
     /// Show a hidden game again
     Remove { game: String },
-    /// Hide a platform (its key, as `overview` names it), or with --show bring it back
+    /// Hide a platform (its key, as `games` lists it: NES, "Game Boy"), or with --show bring it back
     Platform {
         system: String,
         #[arg(long)]

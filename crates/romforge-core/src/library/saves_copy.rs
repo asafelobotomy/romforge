@@ -7,8 +7,7 @@ use crate::saves::mirror::{self, MirrorPlan};
 use crate::settings::row;
 use crate::{Error, Library};
 
-/// The settings row that holds the folder.
-const KEY: &str = "saves_copy_dir";
+use crate::settings::key::SAVES_COPY_DIR as KEY;
 
 impl Library {
     /// The folder `Saves/` is copied to, when one is set.
@@ -46,7 +45,7 @@ impl Library {
         }
         let saves = home.saves();
         let plan = if pull {
-            mirror::plan(&folder, &saves)?
+            mirror::plan_in(&folder, &saves)?
         } else {
             mirror::plan(&saves, &folder)?
         };

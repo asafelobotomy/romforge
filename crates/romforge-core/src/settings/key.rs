@@ -69,6 +69,8 @@ owner_keys! {
     /// The Dashboard's cards, their order and sizes, as JSON
     /// (`dashboard::layout`).
     DASHBOARD_LAYOUT = "dashboard_layout",
+    /// The folder `Saves/` is copied to (`library/saves_copy.rs`).
+    SAVES_COPY_DIR = "saves_copy_dir",
 }
 
 /// The logo picker's old row (gone 2026-10-19): saving settings deletes it.

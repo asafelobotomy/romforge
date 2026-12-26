@@ -30,7 +30,10 @@ pub fn shape(system: &str) -> Option<(u32, u32)> {
         "NES" | "SNES" | "N64" | "Genesis" | "Master System" | "Saturn" | "Dreamcast" | "PlayStation"
         | "Atari 2600" | "Atari 7800" | "TurboGrafx-16" | "TurboGrafx-CD" | "Neo Geo" | "Sega CD"
         | "Sega 32X" | "Atari Jaguar" => (4, 3),
-        "Game Boy" | "Game Boy Color" | "Game Gear" => (10, 9),
+        // Its pixels are wider than tall: 160 x 144 fill 4:3, as the
+        // screen filters draw it (`systems/screens.rs`).
+        "Game Gear" => (4, 3),
+        "Game Boy" | "Game Boy Color" => (10, 9),
         "Game Boy Advance" => (3, 2),
         _ => return None,
     })
@@ -106,6 +109,16 @@ pub fn draw(screen: (u32, u32), shape: (u32, u32)) -> Option<RgbaImage> {
     Some(img)
 }
 
+/// An overlay of the user's own in RetroArch's config folder `dir`: one
+/// set in `retroarch.cfg` (All settings) that isn't a frame of romforge's.
+/// It is theirs to keep: romforge then names no frame over it.
+fn own_overlay(dir: &Path) -> bool {
+    let text = std::fs::read_to_string(dir.join(super::files::RETROARCH)).unwrap_or_default();
+    super::read(super::Format::RetroArch, &text)
+        .iter()
+        .any(|(k, v)| k == "input_overlay" && !v.is_empty() && !Path::new(v).starts_with(dir.join("bezels")))
+}
+
 /// A frame to draw: its file, the screen's size and the picture's shape.
 pub type Frame = (PathBuf, (u32, u32), (u32, u32));
 
@@ -123,7 +136,9 @@ pub struct Bezel {
 
 /// The frame of `system` in RetroArch's config folder `dir`; `on`: frames
 /// are on for every game (one game's own setting can still turn its on).
-/// Without a frame for it, the keys are taken out.
+/// Without a frame for it, or with an overlay of the user's own set for
+/// RetroArch ([`own_overlay`]: the setting then turns theirs on), the keys
+/// are taken out.
 pub fn retroarch(dir: &Path, system: &str, on: bool, screen: (u32, u32)) -> Result<Bezel, Vec<String>> {
     let all = [
         "input_overlay",
@@ -132,7 +147,7 @@ pub fn retroarch(dir: &Path, system: &str, on: bool, screen: (u32, u32)) -> Resu
         "input_overlay_hide_when_gamepad_connected",
         "aspect_ratio_index",
     ];
-    let shape = shape(system).filter(|s| hole(screen, *s).is_some());
+    let shape = shape(system).filter(|s| hole(screen, *s).is_some() && !own_overlay(dir));
     let Some(shape) = shape else {
         return Err(all.iter().map(|k| (*k).to_owned()).collect());
     };
@@ -269,8 +284,28 @@ mod tests {
                 .contains(&"input_overlay".to_owned())
         );
         assert!(retroarch(dir, "SNES", true, (1024, 768)).is_err());
+        // The same shape as the screen filters draw to, for every system.
+        for s in crate::systems::SYSTEMS {
+            if let (Some((w, h)), Some(screen)) = (shape(s.key), s.screen()) {
+                assert!((w as f32 / h as f32 - screen.shape).abs() < 0.01, "{}", s.key);
+            }
+        }
 
+        // An overlay of the user's own (All settings) is kept: no frame of
+        // romforge's is named over it; one of romforge's frames isn't theirs.
         let t = tempfile::tempdir().unwrap();
+        let cfg = t.path().join("retroarch.cfg");
+        std::fs::write(&cfg, "input_overlay = \"/home/me/packs/snes.cfg\"\n").unwrap();
+        let theirs = retroarch(t.path(), "SNES", true, (1920, 1080)).unwrap_err();
+        assert!(
+            theirs.contains(&"input_overlay".to_owned()) && theirs.contains(&"aspect_ratio_index".to_owned())
+        );
+        let ours = t.path().join("bezels/4x3-1920x1080-v1.cfg");
+        std::fs::write(&cfg, format!("input_overlay = \"{}\"\n", ours.display())).unwrap();
+        assert!(retroarch(t.path(), "SNES", true, (1920, 1080)).is_ok());
+        std::fs::write(&cfg, "input_overlay = \"\"\n").unwrap();
+        assert!(retroarch(t.path(), "SNES", true, (1920, 1080)).is_ok());
+
         let frame = (t.path().join("b/f.png"), (320, 200), (4, 3));
         write(std::slice::from_ref(&frame)).unwrap();
         assert_eq!(

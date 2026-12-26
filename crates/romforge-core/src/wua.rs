@@ -133,7 +133,13 @@ impl<R: Read + Seek> Archive<R> {
     pub fn files(&self) -> Vec<(String, u64)> {
         let mut out = Vec::new();
         let mut stack = vec![(0usize, String::new())];
+        // Untrusted: a folder listed as its own child (or its parent's)
+        // would be walked for ever, so each is walked once.
+        let mut walked = vec![false; self.tree.len()];
         while let Some((at, prefix)) = stack.pop() {
+            if std::mem::replace(&mut walked[at], true) {
+                continue;
+            }
             for (c, name, file) in self.children(at) {
                 let path = if prefix.is_empty() {
                     name.to_owned()
@@ -329,6 +335,14 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!(back, big, "a file across blocks, streamed");
         assert_eq!(a.files().len(), 4);
+        // A damaged tree, a folder holding the root and itself: walked once.
+        let folder = a
+            .tree
+            .iter()
+            .position(|n| !n.file && n.name != 0x7FFF_FFFF)
+            .unwrap();
+        (a.tree[folder].a, a.tree[folder].b) = (0, a.tree.len() as u64);
+        assert!(a.files().len() <= a.tree.len());
         // Cut short, or not a WUA: nothing, never a panic.
         assert!(Archive::open(std::io::Cursor::new(&file[..file.len() - 3])).is_none());
         assert!(Archive::open(std::io::Cursor::new(b"WUP-P-ARPE".to_vec())).is_none());

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { playChoice } from "../src/play.js";
+import { playChoice, steamPlay } from "../src/play.js";
 import { versionKind, versionName } from "../src/versions.js";
 
 const rows = [
@@ -46,4 +46,20 @@ test("a second Play while a game is starting is the same press", async () => {
   let_go();
   await again;
   assert.equal(launches, 2);
+});
+
+test("a game's own Steam entry starts it once the library has loaded", async () => {
+  // As the app holds it: replaced whole when it loads, never changed.
+  let lib = { rows: [] };
+  const started = [];
+  const asked = [];
+  const call = async (cmd) => (asked.push(cmd), cmd === "row_to_play" ? "f:2" : true);
+  const going = steamPlay(["snes", "Mario"], true, call, () => lib.rows, async (r) => started.push(r.id));
+  setTimeout(() => (lib = { rows }), 150);
+  await going;
+  assert.deepEqual(started, ["f:2"], "the library that arrived later is the one read");
+  assert.deepEqual(asked, ["row_to_play", "quit_when_game_ends"]);
+  // Not in the library any more (the call failed): nothing starts.
+  await steamPlay(["snes", "Gone"], true, async () => null, () => lib.rows, () => assert.fail());
+  await steamPlay(null, true, () => assert.fail(), () => lib.rows, () => assert.fail());
 });

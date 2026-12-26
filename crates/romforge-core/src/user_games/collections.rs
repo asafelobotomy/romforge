@@ -48,6 +48,20 @@ pub fn create(conn: &Connection, name: &str, search: Option<&str>) -> Result<(),
     if search.is_none() && exists(conn, name)? {
         return Ok(());
     }
+    // A search saved under the name of a collection made by hand would
+    // put its games out of sight: said, not done.
+    if search.is_some() {
+        let picked: i64 = conn.query_row(
+            "SELECT count(*) FROM user_games WHERE key = ?1",
+            [format!("{IN}{name}")],
+            |r| r.get(0),
+        )?;
+        if picked > 0 {
+            return Err(Error::Launch(format!(
+                "{name} is a collection of {picked} game(s) you picked: save the search under another name, or delete {name} first"
+            )));
+        }
+    }
     set(conn, NO_SYSTEM, name, COLLECTION, Some(search.unwrap_or("")))
 }
 

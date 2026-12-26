@@ -329,7 +329,7 @@
   const padApp = () => ({ library: view === "library", reveal, press: (a) => desktopPad(a, { rows, platforms, platform, focus: selected, sort: ["recent", "most"].includes(list) ? null : listSort.key, setPlatform: (p) => (platform = p), reveal: pick, settings, emulators, busy }) });
   const padRow = (a, id) => rowPad(a, id, { rows, sel: { picked, anchor, focus: selected }, select, count: () => picked.size, isOpen, toggle, play, playing });
   const unPad = listen("pad", (e) => hearPad(e.payload, { playing, say: (n) => (note = n), app: padApp }));
-  const unStart = listen("start-fullscreen", (e) => (fs.on || enterFs(), steamPlay(e.payload, false, call, lib, playRow))); // started again with --fullscreen (Steam's shortcut)
+  const unStart = listen("start-fullscreen", (e) => (fs.on || enterFs(), steamPlay(e.payload, false, call, () => lib.rows, playRow))); // started again with --fullscreen (Steam's shortcut)
   onDestroy(() => Promise.all([unPad, unStart]).then((fs) => fs.forEach((f) => f())));
 
   load().finally(started).then(() => forgetGone(load)); // the start screen (index.html) goes once the library is there
@@ -343,7 +343,7 @@
   }
   readSettings();
   // Straight into the fullscreen mode: `--fullscreen`, or Settings says so.
-  Promise.all([call("start_options_now", undefined, true), call("get_settings", undefined, true)]).then(([o, s]) => ((o?.fullscreen || s?.start_fullscreen) && enterFs(), steamPlay(o?.play, true, call, lib, playRow)));
+  Promise.all([call("start_options_now", undefined, true), call("get_settings", undefined, true)]).then(([o, s]) => ((o?.fullscreen || s?.start_fullscreen) && enterFs(), steamPlay(o?.play, true, call, () => lib.rows, playRow)));
 </script>
 
 <svelte:window

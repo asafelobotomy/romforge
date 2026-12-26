@@ -51,8 +51,20 @@ fn modified(p: &Path) -> Option<(SystemTime, u64)> {
     Some((m.modified().ok()?, m.len()))
 }
 
-/// The files under `from` that `to` lacks or has an older copy of.
+/// The files under `from` that `to` lacks or has an older copy of, for
+/// the copy out of `Saves/`.
 pub fn plan(from: &Path, to: &Path) -> Result<MirrorPlan, Error> {
+    plan_with(from, to, true)
+}
+
+/// The same for the copy in: only what is new or newer than yours. A
+/// save written at the same time as yours (within [`SAME`]) stays out,
+/// whatever its size.
+pub fn plan_in(from: &Path, to: &Path) -> Result<MirrorPlan, Error> {
+    plan_with(from, to, false)
+}
+
+fn plan_with(from: &Path, to: &Path, same_time_wins: bool) -> Result<MirrorPlan, Error> {
     let mut p = MirrorPlan {
         from: from.to_path_buf(),
         to: to.to_path_buf(),
@@ -76,7 +88,11 @@ pub fn plan(from: &Path, to: &Path) -> Result<MirrorPlan, Error> {
         };
         let newer = match modified(&to.join(rel)) {
             None => true,
-            Some((theirs, their_len)) => when > theirs + SAME || (their_len != len && when + SAME >= theirs),
+            // Newer; or written at the same time and not the same, which
+            // only the copy out settles (yours go out, never the other way).
+            Some((theirs, their_len)) => {
+                when > theirs + SAME || (same_time_wins && their_len != len && when + SAME >= theirs)
+            }
         };
         if newer {
             p.files.push(rel.to_path_buf());
@@ -148,8 +164,25 @@ mod tests {
             "times kept: nothing again"
         );
 
+        // Written at the same time, not the same: mine goes out, and
+        // theirs never comes in over it.
+        write(&saves.join("gba/Same.sav"), "mine, longer", 60);
+        write(&copy.join("gba/Same.sav"), "theirs", 61);
+        assert_eq!(
+            plan(&saves, &copy).unwrap().files,
+            [PathBuf::from("gba/Same.sav")]
+        );
+        assert!(
+            !plan_in(&copy, &saves)
+                .unwrap()
+                .files
+                .contains(&PathBuf::from("gba/Same.sav"))
+        );
+        std::fs::remove_file(saves.join("gba/Same.sav")).unwrap();
+        std::fs::remove_file(copy.join("gba/Same.sav")).unwrap();
+
         // In: only what the other computer added; mine are never replaced.
-        let back = plan(&copy, &saves).unwrap();
+        let back = plan_in(&copy, &saves).unwrap();
         assert_eq!(back.files, [PathBuf::from("gba/Other.sav")]);
         apply(&back).unwrap();
         assert!(saves.join("gba/Other.sav").is_file());
