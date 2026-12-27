@@ -1,0 +1,160 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/release.yml. A tag v* builds it; when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+# Copies must be "once all builds pass" or "whatever the builds say", so the tag reaches GitHub in time.
+#
+# To check before relying on it:
+#  - flatpak: .cirrus/flatpak.yml lists the same tags and adds its file to the release itself
+#  - appimage: .cirrus/appimage.yml lists the same tags and adds its file to the release itself
+#  - checksum: the step "Open the pull request" had `if: steps.sum.outputs.changed == 'true'`; it now always runs
+#  - packages: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+#  - checksum: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+tags:
+  - v*
+timeout: 60m
+cache: true
+git: true
+artifacts:
+  - dist
+release:
+  files:
+    - dist
+steps:
+  - name: version
+    image: ubuntu:24.04
+    root: true
+    commands:
+      - |
+        # A step below takes the checksum of GitHub's own archive of the tag, so wait for the tag there
+        n=0; until curl -fsL -o /dev/null "https://github.com/asafelobotomy/romforge/archive/refs/tags/$CIRRUS_REF.tar.gz"; do n=$((n+1)); [ "$n" -lt 80 ] || { echo "the tag $CIRRUS_REF did not reach GitHub in 20 minutes: is Copies to GitHub on for this repository?"; exit 1; }; sleep 15; done
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git
+      - |
+        # The version, and whether it is released yet
+        if [ "tag" = tag ]; then
+          v="${CIRRUS_REF#v}"
+          release=true
+        else
+          v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ -n "$v" ] || { echo "no version in Cargo.toml"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "v$v is tagged already: nothing to release"
+            release=false
+          else
+            release=true
+          fi
+        fi
+        grep -q "^version = \"$v\"" Cargo.toml || { echo "Cargo.toml isn't $v"; exit 1; }
+        grep -q "\"version\": \"$v\"" app/src-tauri/tauri.conf.json || { echo "tauri.conf.json isn't $v"; exit 1; }
+        grep -q "\"version\": \"$v\"" app/package.json || { echo "app/package.json isn't $v"; exit 1; }
+        echo "version=$v" >> /workspace/.cirrus-out
+        echo "release=$release" >> /workspace/.cirrus-out
+  - name: packages
+    image: node:22-trixie
+    # builds a Flatpak
+    privileged: true
+    env:
+      VERSION: $(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+      TAG: v$(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+      RUSTUP_HOME: /cache/rustup
+      CARGO_HOME: /cache/cargo
+      npm_config_cache: /cache/npm
+    commands:
+      - apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gh
+      - |
+        # Rust, installed once into the cache
+        export PATH="/cache/cargo/bin:$PATH"
+        [ -x /cache/cargo/bin/rustup ] || curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable
+      - rustup update stable --no-self-update
+      - |
+        apt-get update && apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev patchelf
+      - |
+        (
+        cd app
+        npm ci
+        npm run build
+        )
+      - cargo test --workspace --locked
+      - |
+        # Build the packages (the CLI is built first, by beforeBuildCommand)
+        (
+        cd app
+        npx tauri build
+        )
+      - |
+        # Collect them
+        bash -eo pipefail <<'CIRRUS_SH'
+        mkdir out
+        cp target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm out/
+        test -f "out/romforge-$VERSION-1.x86_64.rpm"
+        tar -czf "out/romforge-cli-$VERSION-x86_64-linux.tar.gz" -C target/release romforge-cli -C "/workspace" LICENSE README.md GUIDE.md
+        deb="romforge_${VERSION}_amd64.deb"
+        test -f "out/$deb"
+        sum=$(sha256sum "out/$deb" | cut -d' ' -f1)
+        cat > out/PKGBUILD <<EOF
+        # Maintainer: asafelobotomy <https://github.com/asafelobotomy>
+        pkgname=romforge-bin
+        pkgver=$VERSION
+        pkgrel=1
+        pkgdesc="Identify, tidy and play your ROM collection"
+        arch=('x86_64')
+        url="https://github.com/asafelobotomy/romforge"
+        license=('MIT')
+        depends=('webkit2gtk-4.1' 'gtk3' 'glib2' 'libsoup3' 'cairo' 'gdk-pixbuf2' 'dbus'
+                 'hicolor-icon-theme' 'glibc' 'libgcc' 'systemd-libs' 'libayatana-appindicator')
+        optdepends=('retroarch: play games (with its cores)'
+                    'libretro-scummvm: ScummVM games in RetroArch'
+                    'scummvm: ScummVM games, and naming them'
+                    'mame: Arcade, FM-7 and FM Towns games'
+                    'flatpak: DOSBox Staging or DOSBox-X from Flathub'
+                    'gtk-layer-shell: the radial menu over a fullscreen game'
+                    'gst-plugins-good: music in the fullscreen mode (MP3, FLAC, WAV)'
+                    'gst-libav: music in M4A/AAC'
+                    'uq: your games in look=see>do_ on uQ, its game-mode window rule and its theme')
+        provides=("romforge=$VERSION")
+        conflicts=('romforge')
+        source=("\$pkgname-\$pkgver.deb::https://github.com/asafelobotomy/romforge/releases/download/v\$pkgver/romforge_\${pkgver}_amd64.deb"
+                "LICENSE-\$pkgver::https://raw.githubusercontent.com/asafelobotomy/romforge/v\$pkgver/LICENSE")
+        sha256sums=('$sum'
+                    '$(sha256sum LICENSE | cut -d' ' -f1)')
+
+        conflicts+=('oysterav<0.5.0' 'uq<0.3.86')  # uq-compat: from uQ's compat/family.toml
+
+        package() {
+          bsdtar -xf data.tar.* -C "\$pkgdir"
+          install -Dm644 "LICENSE-\$pkgver" "\$pkgdir/usr/share/licenses/\$pkgname/LICENSE"
+        }
+        EOF
+        (cd out && sha256sum * > SHA256SUMS)
+        ls -l out
+        CIRRUS_SH
+      - mkdir -p dist && cp -r out/* dist/
+  - name: checksum
+    image: ubuntu:24.04
+    root: true
+    env:
+      VERSION: $(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+      BRANCH: packaging/romforge-$(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)-checksum
+      GITHUB_STEP_SUMMARY: /dev/null
+    commands:
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git curl jq gh
+      - |
+        # Set the checksum
+        bash -eo pipefail <<'CIRRUS_SH'
+        grep -qx "pkgver=$VERSION" packaging/aur/PKGBUILD || { echo "::error::packaging/aur/PKGBUILD isn't $VERSION"; exit 1; }
+        sum=$(curl -fsSL --retry 3 "https://github.com/asafelobotomy/romforge/archive/refs/tags/v$VERSION.tar.gz" | sha256sum | cut -d' ' -f1)
+        sed -i "s/^sha256sums=.*/sha256sums=('$sum')/" packaging/aur/PKGBUILD
+        sed -i "s/^\tsha256sums = .*/\tsha256sums = $sum/" packaging/aur/.SRCINFO
+        grep -qx "sha256sums=('$sum')" packaging/aur/PKGBUILD
+        grep -qx "	pkgver = $VERSION" packaging/aur/.SRCINFO
+        grep -qx "	sha256sums = $sum" packaging/aur/.SRCINFO
+        echo "sum=$sum" >> /workspace/.cirrus-out
+        if git diff --quiet; then
+          echo "The checksum is set already."
+          echo "changed=false" >> /workspace/.cirrus-out
+        else
+          echo "changed=true" >> /workspace/.cirrus-out
+        fi
+        CIRRUS_SH
