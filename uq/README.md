@@ -73,7 +73,7 @@ looks: nothing is moved or deleted. The page logic for it is `av.js` (`tests/uq/
 
 Tests: `node --test 'tests/uq/*.test.mjs'` (logic, manifest, packaging) and
 `QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen qmltestrunner -import tests/uq/stub -input tests/uq`
-(the page itself, offscreen, with a fake `ctx`); CI runs both and `uqctl integrations check uq/`.
+(the page itself, offscreen, with a fake `ctx`); `scripts/uq-release check romforge` (uQ) runs both and `uqctl integrations check uq/`.
 
 ## The game-mode rule
 

@@ -800,7 +800,7 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     takes about 2 s (debug build) on every scan.
 
 15. **Packages** (decided 2026-10-18; *built* the same day:
-    `tauri.conf.json` bundles, `.github/workflows/release.yml`; released
+    `tauri.conf.json` bundles, then a release workflow; released
     from v0.1.0, 2026-10-18). romforge starts host
     programs (RetroArch, ScummVM, MAME, `flatpak run`), reads and moves
     files on any drive, and needs WebKitGTK (134 MiB installed on Arch).
@@ -815,11 +815,12 @@ RetroAchievements, Wikipedia, IGDB, HowLongToBeat).
     - *No Flatpak*: its sandbox can start host emulators only through
       `flatpak-spawn --host` (in effect an escape) and needs the whole
       filesystem.
-    - *Releases from CI.* A new version pushed to main (one with no tag
+    - *Releases from CI* (until 2026-12-28; GitHub Actions is no longer
+      used, and uQ's `scripts/uq-release` does it on the maintainer's
+      machine: GUIDE.md, "Packages and building"). A new version pushed to main (one with no tag
       yet; since 2026-10-24), or a tag `vX.Y.Z` pushed by hand, builds every
       package and attaches them, with SHA-256 checksums, to a GitHub
-      release; from main the workflow makes the tag. CI today
-      builds the app without bundling.
+      release; from main the workflow made the tag.
     As built and tried locally: `.deb` and `.rpm` 14.9 MiB each (app,
     `romforge-cli`, desktop entry, icons, licence; they depend on the
     system's WebKitGTK and GTK, and recommend only RetroArch, ScummVM,
@@ -1929,7 +1930,7 @@ rule 11). The long ones were split into child modules behind the same
 root files, so public paths are unchanged; App.svelte became components;
 the long test files became smaller test binaries with shared helpers in
 `tests/common/`. Only the systems table (`systems/table.rs`) is exempt.
-`tests/file_length.rs` fails CI on a file over the limit.
+`tests/file_length.rs` fails on a file over the limit.
 
 ## Firmware (milestone 20; researched 2026-10-19, built 2026-10-25)
 
@@ -3588,9 +3589,10 @@ on someone else:
 ## Audit follow-ups (2026-11-07)
 
 An audit of every surface fixed its findings in five commits (adef0c2,
-b5da32c, 3544f6d, 9238434, 02ccb77) and this one. Releases now wait for
-CI: since 2026-11-17 `main` requires the CI checks (core, msrv, app, uQ
-Settings page) before a change lands. Left open, each a
+b5da32c, 3544f6d, 9238434, 02ccb77) and this one. From
+2026-11-17 `main` required the CI checks (core, msrv, app, uQ Settings
+page); since 2026-12-28 the same checks run on the maintainer's machine
+before a change lands (house rule 2). Left open, each a
 choice rather than a fault:
 
 - *(Decided and fixed 2026-11-19.)* **CLI and app** offer the same

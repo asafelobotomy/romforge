@@ -1,5 +1,5 @@
-# romforge as a Flatpak, on the GNOME runtime (WebKitGTK 4.1 for Tauri). Built in CI
-# (.github/workflows/flatpak.yml) and attached to each release as romforge.flatpak. The crates
+# romforge as a Flatpak, on the GNOME runtime (WebKitGTK 4.1 for Tauri). Built by
+# uQ's scripts/uq-release and attached to each release as romforge.flatpak. The crates
 # and npm packages come from cargo-sources.json and node-sources.json, which prepare.sh writes
 # from Cargo.lock and app/package-lock.json (flatpak-builder builds offline). The tray needs
 # libayatana-appindicator (Flathub's shared module, copied under shared-modules/).

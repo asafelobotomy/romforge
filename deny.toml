@@ -1,5 +1,5 @@
 # House rule 9: dependencies must be MIT, Apache-2.0, BSD, Zlib, ISC,
-# Unlicense or similar. `cargo deny check licenses` runs in CI.
+# Unlicense or similar. `cargo deny check licenses` runs in `scripts/check.sh`.
 
 [graph]
 all-features = false
@@ -37,7 +37,7 @@ exceptions = [
     { name = "option-ext", allow = ["MPL-2.0"] },
 ]
 
-# Advisories are checked in CI. These four are unmaintained crates the
+# Advisories are checked in scripts/check.sh. These four are unmaintained crates the
 # Tauri app pulls in with no maintained version to move to; none is in
 # romforge-core or the CLI. Each goes when Tauri's dependencies move on.
 [advisories]

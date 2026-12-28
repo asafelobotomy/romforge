@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds romforge-x86_64.AppImage into dist/. Runs as root in an Arch Linux container (CI:
-# .github/workflows/appimage.yml): the app is built and installed to /usr from this checkout
+# Builds romforge-x86_64.AppImage into dist/. Runs as root in an Arch Linux container
+# (uQ's scripts/uq-release): the app is built and installed to /usr from this checkout
 # with Arch's packages, then quick-sharun (pkgforge-dev's Anylinux AppImages, pinned below)
 # copies it with every library it loads, the C library and loader included, so the AppImage
 # runs on any distribution, old or new. The AUR stays the main way to install.

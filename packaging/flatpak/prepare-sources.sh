@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes packaging/flatpak/cargo-sources.json from the Cargo.lock files named below, so that
-# flatpak-builder (which builds offline, as Flathub does) has every crate. CI runs this before the
-# build; the file is generated, not committed. Needs git, python3 with aiohttp and tomlkit.
+# flatpak-builder (which builds offline, as Flathub does) has every crate. uQ's
+# scripts/uq-release runs this before the build; the file is generated, not committed. Needs git, python3 with aiohttp and tomlkit.
 set -eu
 cd "$(dirname "$0")/../.."
 rev=9d86d336a39b9af38b86f114b6ce5820fe260f91 # flatpak-builder-tools
