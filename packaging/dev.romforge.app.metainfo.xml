@@ -30,6 +30,9 @@
   <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.34.2" date="2026-12-28">
+      <description><p>A security update to the D-Bus library romforge uses: another program's malformed message could stop your games from showing up in uQ's launcher, or cut the app off from the desktop. Nothing else changes in how romforge looks or works.</p></description>
+    </release>
     <release version="0.34.1" date="2026-12-26">
       <description><p>The Flatpak runs on the GNOME 51 runtime; GNOME 49, which it used before, is no longer supported. Nothing else changes in how romforge looks or works.</p></description>
     </release>
