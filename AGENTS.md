@@ -3,8 +3,12 @@
 1. **Library first.** All logic lives in `crates/romforge-core`. The CLI and
    the Tauri app are thin shells that call it. If a shell has an `if` about
    ROMs, it belongs in the core.
-2. **CI green from the first commit.** `cargo fmt --check`, `cargo clippy
-   -- -D warnings` and `cargo test` must pass before every commit.
+2. **Checks green before main.** `cargo fmt --check`, `cargo clippy
+   -- -D warnings` and `cargo test` must pass before every commit. GitHub
+   Actions is not used: before a merge to main, `scripts/uq-release check
+   romforge` in the uQ repo runs all of `scripts/check.sh` in a clean
+   container. Releases are made with it too (GUIDE.md, "Packages and
+   building").
 3. **No ROMs or DATs in git.** Only the tiny hand-made fixtures in
    `fixtures/`. Real DATs and dumps stay on the user's disk.
 4. **One table of systems** (`crates/romforge-core/src/systems/table.rs`) and **one

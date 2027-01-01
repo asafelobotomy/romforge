@@ -1597,7 +1597,7 @@ game's metadata and the title you gave it stay for when it is found again.
 Needs Rust 1.93 or newer (as for the CLI), Node 22 and the
 [Tauri Linux dependencies](https://tauri.app/start/prerequisites/)
 (`webkit2gtk-4.1`), and libudev for game pads (`libudev-dev` on Debian and
-Ubuntu, `systemd-libs` on Arch). CI installs `libwebkit2gtk-4.1-dev
+Ubuntu, `systemd-libs` on Arch). On Ubuntu that is `libwebkit2gtk-4.1-dev
 libayatana-appindicator3-dev librsvg2-dev libudev-dev`. It uses the same
 database as the CLI. The layout follows tinyMediaManager: a toolbar,
 platforms down the left, one row per game with columns for what has been
@@ -2530,7 +2530,7 @@ after the script, it stays the emulator's parent, passes on TERM, INT,
 HUP, QUIT, USR1 and USR2 and exits with the emulator's status. A cgroup
 scope wouldn't do: a Flatpak emulator's `flatpak run` moves itself into
 its own `app-flatpak-…` scope, while the reaper stays its ancestor. The
-Flatpak CI job runs the reaper from inside the sandbox through
+release build (`packaging/flatpak/release-test.sh`) runs the reaper from inside the sandbox through
 `flatpak-spawn --host` and checks the process name and arguments
 gamescope reads.
 
@@ -2802,7 +2802,7 @@ The service file starts the copy as `lib/ld-linux-x86-64.so.2
 --library-path lib romforge-provider --app=$APPIMAGE`; the library path
 is the provider's only, not its games'. The app brings the copy up to date
 when it starts if the AppImage's provider changed or the AppImage moved.
-The AppImage workflow starts the copy that way on Ubuntu, through the bus.
+`packaging/flatpak/release-test.sh` starts the copy that way on Ubuntu, through the bus.
 
 **Hotkeys and the radial menu for those games.** The chords' logic is the
 core's `hotkeys::Watcher` (`hotkeys/watch.rs`): fed the pad's events and the
@@ -2870,7 +2870,7 @@ file over the unknown key, so this ships with the uQ release that reads it.
 **uQ's theme.** The app vendors `uq-tokens` 1.1.0 in
 `app/src/vendor/uq-tokens/` (`uq-tokens.js` as uQ ships it,
 `uq-tokens.css` with romforge's own colours as the fallbacks), pinned in
-`uq/native.toml` and checked by `scripts/check-uq-native.sh` in CI. The `uq_tokens` command returns `$XDG_STATE_HOME/uq/theme/tokens.json`
+`uq/native.toml` and checked by `scripts/check-uq-native.sh`. The `uq_tokens` command returns `$XDG_STATE_HOME/uq/theme/tokens.json`
 (64 KiB at most; `romforge_core::uq::tokens`), and a `notify` watch on
 `$XDG_STATE_HOME/uq` (uQ swaps `theme/` whole) emits `uq-tokens-changed`;
 `uq.svelte.js` hands both to `watchTokens`, which checks every value and
@@ -2988,26 +2988,32 @@ Each [release](https://github.com/asafelobotomy/romforge/releases) has:
 - `romforge-cli-<version>-x86_64-linux.tar.gz`: the CLI alone;
 - `SHA256SUMS`.
 
-A release is made by bumping the version (the same in
-`Cargo.toml`, `tauri.conf.json` and `app/package.json`) and pushing it to
-main: when that version has no tag yet, `.github/workflows/release.yml`
-runs the tests, builds the packages, tags the commit `vX.Y.Z` and
-releases them. Pushing a tag `vX.Y.Z` by hand does the same.
+A release is made by bumping the version (the same in `Cargo.toml`,
+`tauri.conf.json`, `app/package.json` and `packaging/aur/PKGBUILD`, with a
+`<release>` in the metainfo; `scripts/check.sh` names a missed one) and
+merging it to main, then running `scripts/uq-release publish romforge` in a checkout of
+[uQ](https://github.com/asafelobotomy/uq) beside this one (its
+`docs/local-releases.md`). GitHub Actions is not used: that runs
+`scripts/check.sh`, builds every file above in containers on this machine
+(`scripts/release.conf`, `scripts/build-assets.sh`), starts the Flatpak
+and the AppImage, and only then tags the commit `vX.Y.Z`, makes the
+GitHub release and pushes both AUR packages. `check` or `build` instead
+of `publish` stop before anything is public.
+
 To build the packages yourself: `cd app && npm ci && npx tauri build`
 (they land in `target/release/bundle/`). `tauri build` builds
 `romforge-cli` and `romforge-provider` first; the .deb and the .rpm carry
-both and the `uq/` files. The Flatpak and the AppImage are built by
-`flatpak.yml` and `appimage.yml` (`packaging/flatpak/`,
-`packaging/appimage/`).
+both and the `uq/` files. The Flatpak and the AppImage are built from
+`packaging/flatpak/` and `packaging/appimage/`.
 
 `packaging/aur/PKGBUILD` is the AUR's `romforge`, built from a release's
 source tarball: `tauri build --no-bundle`, then the app, `romforge-cli`,
 `romforge-provider`, a desktop entry, the icons and the `uq/` files, with
 `uq` among the optional dependencies. Its `pkgver` is set by hand with the
 version (then `makepkg --printsrcinfo > .SRCINFO`). Its `sha256sums` is
-the tag's source tarball's, which only exists once the release does: the
-release workflow then opens a pull request, `packaging: romforge X.Y.Z
-checksum`, that sets it in the PKGBUILD and `.SRCINFO`.
+the tag's source tarball's, which only exists once the release does:
+`uq-release publish` then sets it in the PKGBUILD and `.SRCINFO` here and
+commits that to main (`packaging: X.Y.Z checksum`).
 
 ## Source layout
 

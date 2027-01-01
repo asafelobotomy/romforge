@@ -1,5 +1,5 @@
 # House rule 9: dependencies must be MIT, Apache-2.0, BSD, Zlib, ISC,
-# Unlicense or similar. `cargo deny check licenses` runs in CI.
+# Unlicense or similar. `cargo deny check licenses` runs in `scripts/check.sh`.
 
 [graph]
 all-features = false
@@ -37,15 +37,7 @@ exceptions = [
     { name = "option-ext", allow = ["MPL-2.0"] },
 ]
 
-# Advisories are checked in CI. These four are unmaintained crates the
-# Tauri app pulls in with no maintained version to move to; none is in
-# romforge-core or the CLI. Each goes when Tauri's dependencies move on.
+# Advisories are checked in scripts/check.sh. One may be ignored here only when there is no fixed
+# version to move to, with the reason, and goes when there is.
 [advisories]
-ignore = [
-    # proc-macro-error: GTK 3's glib-macros (tauri -> gtk 0.18).
-    { id = "RUSTSEC-2024-0370", reason = "via Tauri's GTK 3 bindings; no maintained release" },
-    # zvariant, zbus_names, zvariant_derive: zbus 5 (tauri-plugin-opener).
-    { id = "RUSTSEC-2026-0370", reason = "via zbus 5 in tauri-plugin-opener; no upgrade yet" },
-    { id = "RUSTSEC-2026-0371", reason = "via zbus 5 in tauri-plugin-opener; no upgrade yet" },
-    { id = "RUSTSEC-2026-0372", reason = "via zbus 5 in tauri-plugin-opener; no upgrade yet" },
-]
+ignore = []

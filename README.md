@@ -73,8 +73,8 @@ On other distributions each release also has:
   with every library it needs). Make it executable and run it. `packaging/appimage/` holds
   the build.
 
-CI builds both on every pull request and checks that each opens a window and follows a
-uQ theme change.
+Both are built for every release, which goes out only when each opens a window and follows
+a uQ theme change.
 
 Install **RetroArch** (with a few cores) and any standalone emulators you
 like; romforge finds them on its own, Flatpaks too.

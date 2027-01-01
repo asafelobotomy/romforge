@@ -169,7 +169,7 @@ fn another_dvd_system_keeps_the_default_hunk_size() {
 }
 
 /// MAME's `chdman` shares libchdr's format code with PPSSPP; skipped where
-/// it isn't installed (CI: `apt install mame-tools`).
+/// it isn't installed (`scripts/release.conf` has `mame-tools`).
 #[test]
 fn chdman_accepts_a_psp_chd_and_gets_the_iso_back() {
     let chdman = |args: &[&str]| Command::new("chdman").args(args).output();
