@@ -130,5 +130,6 @@
   .detail :global(.group h3) { margin-top: 0.5rem; }
   .detail :global(.group + .group) { border-top: 1px solid var(--line); margin-top: 0.75rem; }
   .detail :global(.group .hint) { margin: 0 0 0.3rem; }
+  button.link:hover { color: var(--text); }
   button.link { background: none; border: none; padding: 0 0.3rem; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 0.8rem; }
 </style>

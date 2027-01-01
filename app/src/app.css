@@ -61,12 +61,18 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 :root[data-uq-variant] body { font-family: var(--uq-font-ui), system-ui, sans-serif; }
 .app button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.75rem; cursor: pointer; }
 .app button:disabled { opacity: 0.45; cursor: default; }
+/* What the mouse is over answers: a faint tint on any button that has no
+   hover of its own. :where() keeps it as weak as the rule above, so a
+   component's own background (and its own hover) wins. */
+.app button:where(:hover:not(:disabled)) { background-color: color-mix(in srgb, var(--text) 9%, transparent); }
 .app input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.5rem; }
 /* Drop-downs and text boxes look like the fields. :where() keeps these
    weaker than a component's own rules (a smaller drop-down, say). */
 .app :where(select, textarea) { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.3rem 0.5rem; }
 .app :where(select) { padding-right: 0.3rem; cursor: pointer; }
 .app :where(select, textarea):disabled { opacity: 0.55; cursor: default; }
+/* A line that folds open (Advanced…) is pressed like a button. */
+.app :where(summary) { cursor: pointer; }
 /* Ticks, radio dots and sliders in the theme's accent, not the browser's blue. */
 .app :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--accent); padding: 0; }
 /* Tabs: the same row everywhere (Details, Settings, Emulator Settings, Saves,
@@ -139,6 +145,7 @@ body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); back
 .app .err { color: var(--bad); }
 .app .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 .app button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text, white); }
+.app button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
 .app .wide-dialog { width: min(48rem, calc(100vw - 2rem)); }
 /* A dialog with tabs: its title, tabs and buttons stay put; only the tab's
    content scrolls, so a long tab never pushes Save out of reach. Its size is

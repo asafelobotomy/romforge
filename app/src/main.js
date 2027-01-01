@@ -9,8 +9,10 @@ import "./vendor/uq-tokens/uq-tokens.css";
 import "./vendor/uq-tokens/uq-scrollbar.css";
 import { followUq } from "./uq.svelte.js";
 import { keepFocusInDialogs } from "./modalfocus.js";
+import { arrowsTurnTabs } from "./tabkeys.js";
 
 followUq();
 keepFocusInDialogs();
+arrowsTurnTabs();
 
 export default mount(App, { target: document.getElementById("app") });

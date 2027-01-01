@@ -314,7 +314,7 @@
     if (view !== "library" || dialog) return;
     const at = document.activeElement;
     const free = !(e.defaultPrevented || ["INPUT", "TEXTAREA", "SELECT"].includes(at?.tagName) || at?.closest?.('[role="document"], [role="dialog"], .scrim'));
-    const s = free && selectKey({ picked, anchor, focus: selected }, rows, e);
+    const s = free && selectKey({ picked, anchor, focus: selected }, rows, e, table?.step);
     if (s) return void (e.preventDefault(), select(s));
     const k = libraryKey(e, at, free, rows);
     if (k === "play" && canStart(row) && !playing) play();

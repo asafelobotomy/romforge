@@ -116,6 +116,7 @@
   .tag { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; padding: 0 0.7rem; background: var(--board-label, #ffd23f); color: #120f1c; }
   .live { font: 700 0.82rem var(--dash-title-font, var(--pixel)); letter-spacing: 0.12em; text-transform: uppercase; }
   .tools { display: flex; gap: 0.25rem; }
+  .tools button:hover:not(:disabled) { background: #ffffff99; }
   .tools button { padding: 0 0.4rem; font: 700 0.66rem ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; color: inherit; background: #ffffff55; border: 2px solid currentColor; border-radius: 2px; }
   .window { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
   .note { margin: 0 1rem; font-size: 0.85rem; color: color-mix(in srgb, currentColor 75%, transparent); }

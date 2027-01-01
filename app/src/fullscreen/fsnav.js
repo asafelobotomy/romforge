@@ -39,10 +39,18 @@ export const KEY_LABELS = {
   side: `${named("left")} ${named("right")}`,
 };
 
-// The action a key press stands for, or null.
-export function keyAction(key) {
-  return KEYS[key] ?? null;
+// The action a key press stands for, or null. A key held down (`repeat`)
+// only goes on moving, as a pad's held direction does: Enter kept down a
+// moment too long must not open a game's page and then start the game.
+const REPEATS = ["up", "down", "left", "right", "page_up", "page_down"];
+export function keyAction(key, repeat = false) {
+  const action = KEYS[key] ?? null;
+  return repeat && !REPEATS.includes(action) ? null : action;
 }
+
+// A key pressed with Ctrl, Alt or the logo key is a shortcut of the desktop
+// or the window manager (Alt+Tab, Ctrl+F), never the mode's.
+export const shortcut = (e) => e.ctrlKey || e.altKey || e.metaKey;
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
