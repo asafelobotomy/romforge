@@ -2,8 +2,9 @@
   // A menu over the fullscreen mode (Start's, Select's, a game's options,
   // a question): a title and a list, the focused item marked. A list
   // taller than the screen scrolls, keeping the focused item in view. A
-  // click beside it closes it (`close`), as B does.
-  let { menu, press, close } = $props();
+  // click beside it closes it (`close`), as B does; a mouse moved over an
+  // item takes the focus there (`point`), so there is one highlight, not two.
+  let { menu, press, close, point } = $props();
   let list = $state(null);
   $effect(() => {
     void menu.index;
@@ -17,7 +18,7 @@
     <h2>{menu.title}</h2>
     <div class="items" bind:this={list}>
       {#each menu.items as item, i}
-        <button role="menuitem" class:focus={i === menu.index} onclick={() => press(i)}>{item.label}</button>
+        <button role="menuitem" class:focus={i === menu.index} onpointermove={() => i !== menu.index && point?.(i)} onclick={() => press(i)}>{item.label}</button>
       {/each}
     </div>
   </div>

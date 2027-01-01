@@ -1711,7 +1711,11 @@ reads nod's; not yet against Dolphin itself or a real disc.
   shows large for a moment; in Recently played and Most played, and
   along a shelf, they go to the ends. A help
   bar shows the buttons (or keys: Enter, Esc, Tab, Space, O, PgUp/PgDn,
-  Home/End).
+  Home/End). A key held down only goes on moving, as a pad's held
+  direction does (Enter kept down doesn't open a game and then start it),
+  and a key pressed with Ctrl, Alt or the logo key is left to the desktop.
+  With a mouse, what it is over answers (a menu's focus follows it) and a
+  click never leaves a second focus ring behind.
   `romforge-app --fullscreen`, or Settings → **Start in the fullscreen
   mode**, opens it straight away. Start → **Theme** (or Settings →
   Display → **Fullscreen theme**) picks its look: SNES UK (the default,
@@ -1837,7 +1841,11 @@ there; **Rename & Cleanup all…** shows the plan for every identified game
 before anything moves. Click picks one game, Ctrl+click adds or drops one, Shift+click
 picks a run; Shift with the arrows, Home, End, Page Up or Page Down
 extends it, and Ctrl with them moves without picking (Ctrl+Space then
-adds or drops). **Ctrl+A** selects everything listed (the platform and
+adds or drops). In the picture views the arrows go to the picture beside,
+above or below; in the list, up and down. The keyboard's focus goes with
+the selection. The toolbar's ▾ menus open with the down arrow and are
+moved through with the arrows (Escape closes one, the focus back on its
+▾); Left and Right go along any row of tabs. **Ctrl+A** selects everything listed (the platform and
 filter in view), **Ctrl+Shift+A** nothing, **Ctrl+I** the others. A game
 whose versions are folded takes them along. The foot of the list says how
 many are selected.

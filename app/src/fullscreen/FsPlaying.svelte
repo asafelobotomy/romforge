@@ -32,4 +32,8 @@
   .meta { margin: 0; color: var(--fs-muted); font-size: calc(2.2vh * var(--fs-scale)); }
   button { margin-top: 1.4vh; padding: 1.2vh 2.4vw; border: 0.3vh solid var(--fs-focus); border-radius: var(--fs-radius); background: color-mix(in srgb, var(--fs-focus) 15%, transparent); color: var(--fs-text); font: inherit; font-size: calc(2.4vh * var(--fs-scale)); cursor: pointer; }
   button.quiet { margin-top: 0; border-color: transparent; background: none; }
+  @media (hover: hover) {
+    button:hover { background: color-mix(in srgb, var(--fs-focus) 28%, transparent); }
+    button.quiet:hover { background: color-mix(in srgb, var(--fs-focus) 12%, transparent); }
+  }
 </style>

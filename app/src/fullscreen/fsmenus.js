@@ -20,10 +20,18 @@ import { inCollectionNow, marks, setInCollection, setStatus, statusOf } from "./
 // Not marked → playing → finished → dropped → not marked.
 const nextStatus = (s) => [...STATUSES.map(([v]) => v), null][STATUSES.findIndex(([v]) => v === s) + 1];
 
-export function mainMenu(act, { sort, art }) {
+// `now()` gives the sort and the art kind as they are: pressing either
+// changes it and keeps the menu open on that item, as Start → Theme does.
+export function mainMenu(act, now, index = 0) {
+  const { sort, art } = now();
+  const again = (change, label) => {
+    change();
+    const m = mainMenu(act, now);
+    return { ...m, index: Math.max(0, m.items.findIndex((i) => i.label.startsWith(label))) };
+  };
   return {
     title: "romforge",
-    index: 0,
+    index,
     items: [
       { label: "Search", run: () => act.search() },
       { label: "Random game", run: () => act.random() },
@@ -35,8 +43,8 @@ export function mainMenu(act, { sort, art }) {
       { label: "Details…", run: () => detailsMenu(act, act.details()) },
       ...(act.bookshelf?.() ? [{ label: "Bookshelf…", run: () => bookshelfMenu(act, act.bookshelf()) }] : []),
       { label: active(fs.filters) ? `Filters (${active(fs.filters)} on)…` : "Filters…", run: () => filterMenu(act.all()) },
-      { label: `Sort: ${sortLabel(sort)} (change)`, run: () => act.sort(nextSort(sort)) },
-      { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => act.art(art === "box3d" ? "boxart" : "box3d") },
+      { label: `Sort: ${sortLabel(sort)} (change)`, run: () => again(() => act.sort(nextSort(sort)), "Sort:") },
+      { label: `Art: ${art === "box3d" ? "3D box" : "Box"} (change)`, run: () => again(() => act.art(art === "box3d" ? "boxart" : "box3d"), "Art:") },
       ...(act.hidden?.() ? [{ label: "Hidden games…", run: () => act.hidden() }] : []),
       // A job cut off by quitting is said so first (its label, without the "…").
       { label: "Quit romforge", run: () => ask(jobs.active ? `${jobs.active.label.replace(/…$/, "")} is still running. Quit romforge and stop it?` : "Quit romforge?", () => act.quit()) },

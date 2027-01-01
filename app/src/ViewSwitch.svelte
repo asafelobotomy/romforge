@@ -17,6 +17,7 @@
   .views { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
   .views button { display: inline-flex; align-items: center; gap: 0.3rem; border: none; border-radius: 0; padding: 0.25rem 0.55rem; font-size: 0.8rem; background: none; color: var(--muted); }
   .views button + button { border-left: 1px solid var(--line); }
+  .views button:hover:not(.active) { background: var(--accent-bg); color: var(--text); }
   .views button.active { background: var(--accent); color: #fff; }
   .views.centered { display: flex; width: max-content; margin: 0 auto 0.6rem; }
 </style>

@@ -1,7 +1,7 @@
 // The fullscreen mode's focus moves (node --test app/test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carouselMove, gridMove, homeAction, keyAction, listMove, resultMove, shelfMove } from "../src/fullscreen/fsnav.js";
+import { carouselMove, gridMove, homeAction, keyAction, listMove, resultMove, shelfMove, shortcut } from "../src/fullscreen/fsnav.js";
 
 test("the carousel wraps round", () => {
   assert.equal(carouselMove(0, 4, "left"), 3);
@@ -118,6 +118,15 @@ test("keys stand in for the pad", () => {
   assert.equal(keyAction(" "), "context");
   assert.equal(keyAction("PageDown"), "page_down");
   assert.equal(keyAction("x"), null);
+});
+
+test("a key held down only goes on moving", () => {
+  assert.equal(keyAction("ArrowDown", true), "down");
+  assert.equal(keyAction("PageDown", true), "page_down");
+  for (const k of ["Enter", "Escape", "Tab", " ", "f", "o", "Home"]) assert.equal(keyAction(k, true), null, k);
+  assert.equal(shortcut({ ctrlKey: true }), true);
+  assert.equal(shortcut({ altKey: true }), true);
+  assert.ok(!shortcut({ shiftKey: true }));
 });
 
 test("the search's results move by row and column", () => {

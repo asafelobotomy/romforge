@@ -6,7 +6,7 @@
   import FsToast from "./FsToast.svelte";
   import Wordmark from "../Wordmark.svelte";
   import { fs, leave, remembered, remember } from "./fs.svelte.js";
-  import { homeAction, keyAction, listMove, menuMove } from "./fsnav.js";
+  import { homeAction, keyAction, listMove, menuMove, shortcut } from "./fsnav.js";
   import { alwaysRunMenu, ask, contextMenu, emulatorMenu, hiddenMenu, mainMenu, optionsMenu, playMenu, storeMenu, unpackMenu } from "./fsmenus.js";
   import { canStart } from "../unpack.js";
   import { run } from "../jobs.svelte.js";
@@ -300,7 +300,7 @@
     if (action === "menu") {
       // Themes added to the folder since show up in Start → Theme.
       loadThemes();
-      return void (menu = mainMenu(act, { sort, art }));
+      return void (menu = mainMenu(act, () => ({ sort, art })));
     }
     if (screen === "game") {
       if (action === "back") screen = from;
@@ -363,21 +363,21 @@
   onpointerdown={() => ((input = "pointer"), poke() && wokeOn(attractGame))}
   onkeydown={(e) => {
     input = "key";
-    // Any key holds attract mode off (typing a search too), and one that
-    // wakes it does nothing else.
+    // Any key holds attract mode off (typing a search too), and one that wakes it does nothing else.
     if (poke()) return void (e.preventDefault(), wokeOn(attractGame));
+    if (shortcut(e)) return;
     if (screen === "search" && !menu && !playing) return finder?.key(e);
     if (e.key === "/" && !menu && !playing) return void (e.preventDefault(), (screen = "search"));
-    const a = keyAction(e.key);
+    const a = keyAction(e.key, e.repeat);
     if (!a) return;
     e.preventDefault();
     handle(a);
   }}
 />
 
-<div class="fs" data-fs-root data-fs-screen={screen} data-fs-layout={layout} data-fs-shelf-details={layout === "bookshelf" && shelfPrefs.details !== "top" ? shelfPrefs.details : undefined} data-fs-aspect={aspect} bind:this={root}>
+<div class="fs" data-fs-root data-fs-screen={screen} data-fs-layout={layout} data-fs-shelf-details={layout === "bookshelf" && shelfPrefs.details !== "top" ? shelfPrefs.details : undefined} data-fs-aspect={aspect} bind:this={root} onmousedown={(e) => e.preventDefault()}>
   {#if backdrop}<img class="backdrop" src={backdrop} alt="" data-fs-detail="backdrop" />{/if}
-  <FsToast {note} {error} /><FsJump at={jump} />
+  <FsToast {note} {error} top={!!menu} /><FsJump at={jump} />
   {#if screen === "home"}
     <header class="top" data-fs-wordmark><Wordmark height="3.2vh" /></header>
     <FsCarousel {platforms} index={pIndex} focused={focus === "carousel" && !menu} {icons} {iconStyle} pick={(i) => ((platformKey = platforms[i].system), (gameId = null), (focus = "carousel"))} />
@@ -394,6 +394,6 @@
     <FsBox {game} {detail} turn={boxTurn} accent={accents[game.system]} turnBy={(d) => (boxTurn += d)} close={() => (boxOpen = false)} open={openBox} />
   {/if}
   {#if playing && !ui.splash}<FsPlaying {playing} stop={askStop} picture={() => (menu = pictureMenu(act))} />{/if}
-  {#if menu}<FsMenu {menu} press={pressMenu} close={() => (menu = null)} />{/if}
+  {#if menu}<FsMenu {menu} press={pressMenu} point={(i) => menu && (menu.index = i)} close={() => (menu = null)} />{/if}
   {#if idle.mode}<FsAttract {all} saver={idle.mode === "saver"} shown={(g) => (attractGame = g)} />{/if}
 </div>

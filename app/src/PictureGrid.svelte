@@ -78,6 +78,28 @@
     else if (l.top + l.h + GAP > scroller.scrollTop + height) scroller.scrollTop = l.top + l.h + GAP - height;
   }
 
+  /// Where an arrow key goes from the picture `id`: the one beside it (on to
+  /// the next line at a line's end), or the nearest one on the line above
+  /// or below (lines hold pictures of different widths). Undefined for
+  /// another key, or a picture that isn't shown.
+  export function step(id, key) {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[key];
+    const cards = lines.lines.filter((l) => !l.head);
+    const at = cards.findIndex((l) => l.items.some((r) => r.id === id));
+    if (!by || at < 0) return undefined;
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      const all = cards.flatMap((l) => l.items);
+      return all[Math.max(0, Math.min(all.length - 1, all.findIndex((r) => r.id === id) + by))].id;
+    }
+    const to = cards[at + by];
+    if (!to) return id;
+    // Each picture's middle along its line.
+    const middles = (l) => l.items.map((r, i) => l.items.slice(0, i).reduce((x, p) => x + boxW(p) + GAP, 0) + boxW(r) / 2);
+    const x = mode === "banner" ? 0 : middles(cards[at])[cards[at].items.findIndex((r) => r.id === id)];
+    const near = middles(to).map((m, i) => [Math.abs(m - x), i]).sort((a, b) => a[0] - b[0])[0][1];
+    return to.items[mode === "banner" ? 0 : near].id;
+  }
+
   const visible = $derived(
     scroll ? lines.lines.filter((l) => l.top + l.h >= scrollTop - 400 && l.top <= scrollTop + height + 400) : lines.lines,
   );
@@ -157,6 +179,10 @@
   /* Nothing but the picture: no card behind it, no title under it. */
   .pic { position: relative; display: block; padding: 0; border: none; border-radius: var(--radius-badge); background: none; cursor: pointer; user-select: none; overflow: hidden; box-shadow: 0 2px 8px #0005; transition: transform 0.12s, box-shadow 0.12s; }
   .pic:hover { transform: translateY(-2px); box-shadow: 0 6px 14px #0006; }
+  @media (prefers-reduced-motion: reduce) {
+    .pic { transition: none; }
+    .pic:hover { transform: none; }
+  }
   .pic.sel { outline: 3px solid var(--accent); outline-offset: 2px; }
   .pic.focus:not(.sel) { outline: 2px dashed var(--accent); outline-offset: 2px; }
   .pic.missing { opacity: 0.5; }

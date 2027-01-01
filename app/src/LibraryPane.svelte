@@ -1,5 +1,5 @@
 <script>
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import PictureGrid from "./PictureGrid.svelte";
   import GameTable from "./GameTable.svelte";
   import SortButton from "./SortButton.svelte";
@@ -54,6 +54,22 @@
   });
   // Cleared from outside (a game shown from another page): the box too.
   $effect(() => void (filter === "" && untrack(() => typed) && (typed = "")));
+
+  // The keyboard's focus goes with the selection: an arrow key from a row
+  // that has it (clicked, or reached with Tab) takes it to the row now
+  // selected, so there is one highlighted row, not a ring left behind.
+  let pane = $state(null);
+  $effect.pre(() => {
+    const id = selected;
+    const at = document.activeElement;
+    if (id == null || !at?.matches?.("[data-pad-row]") || !pane?.contains(at) || at.dataset.padRow === String(id)) return;
+    const move = (tries) => {
+      const row = pane?.querySelector(`[data-pad-row="${CSS.escape(String(id))}"]`);
+      if (row) row.focus({ preventScroll: true });
+      else if (tries && selected === id) requestAnimationFrame(() => move(tries - 1));
+    };
+    tick().then(() => move(3));
+  });
 
   // A game's menu: a right click on its row, the Menu key or a pad's
   // Select there. The row is picked first, as any click does.
@@ -111,6 +127,7 @@
 <!-- A double click plays, as a pad's A does. -->
 <section
   class="list"
+  bind:this={pane}
   onpad={(e) => onRow(e, e.detail)}
   onpadfocus={(e) => onRow(e, "focus")}
   ondblclick={(e) => rowOf(e) && padRow?.("accept", rowOf(e).dataset.padRow)}

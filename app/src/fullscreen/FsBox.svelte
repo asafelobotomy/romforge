@@ -84,6 +84,9 @@
   .actions { position: relative; z-index: 1; display: flex; gap: 1.2vw; margin-top: var(--lift, 0); }
   .actions button { padding: 0.8vh 1.4vw; border: 1px solid var(--fs-line); border-radius: var(--fs-radius); background: var(--fs-panel); color: inherit; font: inherit; font-size: calc(2vh * var(--fs-scale)); cursor: pointer; }
   .actions .go { border-color: var(--fs-accent); }
+  @media (hover: hover) {
+    .actions button:hover { border-color: var(--fs-focus); background: color-mix(in srgb, var(--fs-focus) 18%, var(--fs-panel)); }
+  }
   /* The box turns about its middle; a little off square so its depth shows. */
   .box {
     position: relative;

@@ -6,14 +6,22 @@
   let { menu = $bindable(null) } = $props();
   let box = $state(null);
   let at = $state({ left: 0, top: 0 });
+  // What had the focus as it opened gets it back when it closes without a
+  // choice (Escape, a pad's B), so the keyboard isn't left on nothing.
+  let before = null;
   // Kept on the page: up and left of the pointer when it would run off.
   $effect(() => {
     if (!menu || !box) return;
     const r = box.getBoundingClientRect();
     at = { left: Math.max(4, Math.min(menu.x, innerWidth - r.width - 4)), top: Math.max(4, Math.min(menu.y, innerHeight - r.height - 4)) };
+    if (!box.contains(document.activeElement)) before = document.activeElement;
     box.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   });
-  const close = () => (menu = null);
+  function close() {
+    const inside = box?.contains(document.activeElement);
+    menu = null;
+    if (inside && before?.isConnected && before !== document.body) before.focus({ preventScroll: true });
+  }
   function pick(item) {
     close();
     item.run();

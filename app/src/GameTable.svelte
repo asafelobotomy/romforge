@@ -124,6 +124,7 @@
   .yr { color: var(--muted); font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
   .thead { position: sticky; top: 0; background: var(--panel); font-size: 0.75rem; color: var(--muted); border-bottom: 1px solid var(--line); text-align: left; z-index: 2; }
   .trow { position: relative; text-align: left; }
+  .twisty:hover { color: var(--text); }
   .twisty { position: absolute; left: 0; top: 0; height: 32px; width: 1.2rem; padding: 0; border: none; border-radius: 0; color: var(--muted); z-index: 1; background: none; }
   .tr { width: 100%; height: 32px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; border: none; border-radius: 0; border-bottom: 1px solid var(--line); text-align: left; background: none; user-select: none; }
   .tr:hover { background: var(--accent-bg); }

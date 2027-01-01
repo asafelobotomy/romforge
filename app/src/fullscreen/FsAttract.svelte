@@ -69,5 +69,8 @@
   .wake { position: absolute; right: 4vw; bottom: 4vh; margin: 0; font-size: calc(1.8vh * var(--fs-scale)); opacity: 0.6; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes drift { from { transform: scale(1.08); } to { transform: scale(1); } }
-  @media (prefers-reduced-motion: reduce) { .slide, .hero { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .attract { transition: none; }
+    .slide, .hero { animation: none; }
+  }
 </style>

@@ -202,6 +202,10 @@
   .row { display: flex; gap: 0.8vw; justify-content: center; }
   .key { min-width: 6.2vh; height: 6.2vh; padding: 0 1vw; border: 1px solid var(--fs-line); border-radius: calc(var(--fs-radius) * 0.8); background: var(--fs-panel); color: var(--fs-text); font: inherit; font-size: calc(2.6vh * var(--fs-scale)); font-weight: 600; cursor: pointer; }
   .key.wide { min-width: 18vh; }
+  @media (hover: hover) {
+    .key:hover:not(.on) { border-color: var(--fs-focus); }
+    .hit:hover:not(.on) { background: color-mix(in srgb, var(--fs-focus) 12%, transparent); }
+  }
   .key.on, .hit.on { background: var(--fs-accent); color: var(--fs-accent-text); outline: 0.4vh solid var(--fs-focus); outline-offset: 0.2vh; }
   .results { list-style: none; margin: 0; padding: 0.4vh; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 0.6vh 2vw; }
   .hit { display: flex; gap: 1vw; align-items: baseline; width: 100%; padding: 0.8vh 1vw; border: 0; border-radius: calc(var(--fs-radius) * 0.6); background: none; color: var(--fs-text); font: inherit; font-size: calc(2.2vh * var(--fs-scale)); text-align: left; cursor: pointer; }

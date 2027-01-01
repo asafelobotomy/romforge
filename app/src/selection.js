@@ -35,8 +35,10 @@ export function click(sel, rows, id, e) {
 // The keys: arrows, Home, End, Page Up/Down move (with Shift they pick
 // the run, with Ctrl only the focus moves); Ctrl+A picks everything
 // listed, Ctrl+Shift+A nothing, Ctrl+I the others, Ctrl+Space adds or
-// drops the focused row. Null for any other key.
-export function key(sel, rows, e) {
+// drops the focused row. Null for any other key. `step(id, key)`: where an
+// arrow goes from a row in a view that isn't one column (the pictures: the
+// one beside it, or under it), undefined where the list's order decides.
+export function key(sel, rows, e, step = null) {
   const ctrl = e.ctrlKey || e.metaKey;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const list = ids(rows);
@@ -53,8 +55,9 @@ export function key(sel, rows, e) {
     Home: 0,
     End: list.length - 1,
   }[k];
-  if (to === undefined || !list.length) return null;
-  const id = list[Math.max(0, Math.min(list.length - 1, to))];
+  const beside = list.length && i >= 0 ? step?.(sel.focus, k) : undefined;
+  if ((to === undefined && beside === undefined) || !list.length) return null;
+  const id = beside ?? list[Math.max(0, Math.min(list.length - 1, to))];
   if (e.shiftKey) {
     const anchor = sel.anchor ?? sel.focus ?? id;
     return { picked: run(rows, anchor, id), anchor, focus: id };

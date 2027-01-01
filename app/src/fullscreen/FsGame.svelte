@@ -57,6 +57,9 @@
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: blur(0.4vh); will-change: transform; }
   .page :global(video.fs-video) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0.32; animation: fs-video-in 0.8s ease-out; }
   @keyframes fs-video-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .page :global(video.fs-video) { animation: none; }
+  }
   .body { position: relative; display: grid; grid-template-columns: minmax(0, 34vw) minmax(0, 1fr); gap: 4vw; height: 100%; padding: 4vh 5vw; align-items: center; }
   .box { display: grid; place-items: center; height: 100%; max-height: 66vh; }
   .box img { max-width: 100%; max-height: 66vh; object-fit: contain; filter: drop-shadow(0 2vh 2.4vh var(--fs-shadow)); }
@@ -71,5 +74,8 @@
   .buttons { display: flex; flex-wrap: wrap; gap: 1.2vh 1.2vw; margin-top: 1.6vh; }
   .buttons button { padding: 1.2vh 2.4vw; border: 0.3vh solid var(--fs-line); border-radius: var(--fs-radius); background: var(--fs-panel); color: var(--fs-text); font-size: calc(2.4vh * var(--fs-scale)); white-space: nowrap; cursor: pointer; }
   .buttons button.primary { background: var(--fs-accent); border-color: var(--fs-accent); color: var(--fs-accent-text); }
+  @media (hover: hover) {
+    .buttons button:hover { border-color: var(--fs-focus); }
+  }
   .buttons button:where(.focus) { outline: 0.45vh solid var(--fs-focus); outline-offset: 0.4vh; }
 </style>

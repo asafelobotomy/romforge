@@ -46,7 +46,7 @@
     await tick();
     const s = [...(body()?.querySelectorAll(".setting") ?? [])].find((x) => heading(x) === r.heading);
     if (!s) return;
-    s.scrollIntoView({ block: "start", behavior: "smooth" });
+    s.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     s.classList.add("found");
     setTimeout(() => s.classList.remove("found"), 2000);
     s.querySelector("input, select, button, textarea")?.focus({ preventScroll: true });
